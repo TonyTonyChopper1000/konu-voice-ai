@@ -167,6 +167,7 @@ main { position: relative; min-width: 0; padding: 40px 40px 48px 28px; max-width
 .readout button { pointer-events: auto; justify-self: center; min-height: 40px; margin-top: 2px; padding: 0 16px; border-radius: 12px; background: var(--cloud); box-shadow: var(--lift); font-weight: 600; }
 .legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 24px; font-size: 15px; }
 .flat .legend { margin-top: -34px; }
+.flat[data-small='true'] .legend { margin-top: -6px; }
 .day:not(.flat) .legend { margin-left: 22%; }
 .legend li { display: inline-flex; align-items: center; gap: 8px; }
 

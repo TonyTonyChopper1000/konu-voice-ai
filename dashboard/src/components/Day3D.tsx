@@ -16,6 +16,12 @@ const LABELS = TALKS.map((c) => ({ name: c.name, side: c.at > 13 ? 'out' as cons
 
 /** The day's calls on KONU's phone lines, in 3D. Falls back to the flat curve where WebGL is missing. */
 export function Day3D() {
+  const [flat, setFlat] = useState(false)
+  // two separate components, so the scene takes its measurements with it when it leaves
+  return flat ? <DayCurve /> : <DayScene3D onFail={() => setFlat(true)} />
+}
+
+function DayScene3D({ onFail }: { onFail: () => void }) {
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const scene = useRef<DayScene | null>(null)
@@ -24,7 +30,8 @@ export function Day3D() {
   const now = useRef<HTMLSpanElement>(null)
   const [width, setWidth] = useState(0)
   const [near, setNear] = useState<Call | null>(null)
-  const [state, setState] = useState<'loading' | 'ready' | 'flat'>('loading')
+  const [state, setState] = useState<'loading' | 'ready'>('loading')
+  const fail = useRef(onFail)
   const focus = useFocus()
   const paused = usePaused()
   const lines = useLines()
@@ -75,7 +82,7 @@ export function Day3D() {
       if (gone || !canvas.current) return
       scene.current = createDay(canvas.current, { beads: BEADS, labels: LABELS, now: NOW, hours: HOURS, still: still(), onFrame })
       setState('ready')
-    }).catch(() => { if (!gone) setState('flat') })
+    }).catch(() => { if (!gone) fail.current() })
     return () => { gone = true; scene.current?.dispose(); scene.current = null }
   }, [])
 
@@ -89,8 +96,6 @@ export function Day3D() {
   const talking = lines.slice(0, 3).map((l) => l.state === 'talking')
   const key = talking.join()
   useEffect(() => { scene.current?.setTalking(key.split(',').map((k) => k === 'true')) }, [key, state])
-
-  if (state === 'flat') return <DayCurve />
 
   const find = (e: PointerEvent<HTMLDivElement>, reach: number) => {
     const r = e.currentTarget.getBoundingClientRect()

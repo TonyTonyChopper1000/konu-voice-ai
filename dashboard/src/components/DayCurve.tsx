@@ -32,7 +32,7 @@ export function DayCurve() {
     return () => watch.disconnect()
   }, [])
 
-  const small = width > 0 && width < 780
+  const small = width > 0 && width < 900
   const horizon = !small ? 392 : width < 560 ? 168 : 232
   const tall = !small ? 318 : width < 560 ? 142 : 200
   const height = horizon + (small ? 58 : 92)
