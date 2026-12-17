@@ -1,4 +1,4 @@
-import { ANSWERED, CALLBACKS, CONVERSATIONS, DAY, NOW, PEAK, PEAK_TIMES, RESULTS, SCORES, VISITS, resultName, type Call, type Result, type Score } from '../data/day'
+import { ANSWERED, CALLBACKS, CONVERSATIONS, DAY, NOW, PEAK, PEAK_TIMES, RESULTS, SCORES, VISITS, lakh as money, resultName, type Call, type Result, type Score } from '../data/day'
 import { onNow, type Live } from './live'
 import { clock, spoken } from './time'
 
@@ -111,10 +111,6 @@ const names = (calls: { name?: string }[]) => {
 }
 const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`
 const share = (n: number, of: number) => `${Math.round((n / of) * 100)}%`
-const money = (s?: string) => {
-  const all = [...(s ?? '').matchAll(/([\d.]+)(?: to ([\d.]+))? (crore|lakh)/g)]
-  return all.length ? Math.max(Number(all[0][1]), Number(all[0][2] ?? 0)) * (all[0][3] === 'crore' ? 100 : 1) : 0 // in lakh
-}
 const ended = (calls: Call[]): Bar[] => RESULTS.map((r) => ({ name: r.name, n: calls.filter((c) => c.result === r.id).length })).filter((b) => b.n).sort((a, b) => b.n - a.n)
 
 function person(c: Call): Answer {

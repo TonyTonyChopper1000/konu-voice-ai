@@ -40,12 +40,21 @@ function useMic(onWords: (words: string, done: boolean) => void) {
   return { on, problem, toggle, can: Boolean(Speech) }
 }
 
-/** The question box. The line along its top is a phone line: still when idle, moving while it listens. */
-export function AskBox({ autoFocus = false, name }: { autoFocus?: boolean; name: string }) {
+/** The question box. Pressing / anywhere puts the cursor in the one in the top bar. */
+export function AskBox({ name, slash = false }: { name: string; slash?: boolean }) {
   const [text, setText] = useState('')
   const field = useRef<HTMLInputElement>(null)
   const mic = useMic((words, done) => { if (done) { setText(''); askNow(words) } else setText(words) })
-  useEffect(() => { if (autoFocus) field.current?.focus({ preventScroll: true }) }, [autoFocus])
+  useEffect(() => {
+    if (!slash) return
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest('input, textarea')) return
+      e.preventDefault()
+      field.current?.focus()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [slash])
   const send = (e: FormEvent) => { e.preventDefault(); if (text.trim()) { askNow(text); setText('') } }
   return (
     <form className="ask-box" onSubmit={send} data-listening={mic.on}>
@@ -64,20 +73,6 @@ const Chips = ({ list }: { list: string[] }) => (
   <ul className="chips">{list.map((q) => <li key={q}><button type="button" onClick={() => askNow(q)}>{q}</button></li>)}</ul>
 )
 
-/** What sits under the headline on Today. */
-export function AskHero() {
-  const box = useRef<HTMLDivElement>(null)
-  // on a phone the round Ask button waits until this box has scrolled away
-  useEffect(() => {
-    const app = box.current?.closest<HTMLElement>('.app')
-    if (!app || !box.current) return
-    const watch = new IntersectionObserver(([e]) => { app.dataset.asking = String(e.isIntersecting) })
-    watch.observe(box.current)
-    return () => { watch.disconnect(); delete app.dataset.asking }
-  }, [])
-  return <div className="ask-hero" ref={box}><AskBox name="ask-hero" /><Chips list={[STARTERS[0], STARTERS[1]]} /></div>
-}
-
 // ---------------------------------------------------------------- answers
 function CallRows({ calls, by }: { calls: Call[]; by?: 'visit' | 'next' | 'length' | 'budget' }) {
   const [all, setAll] = useState(false)
@@ -88,7 +83,7 @@ function CallRows({ calls, by }: { calls: Call[]; by?: 'visit' | 'next' | 'lengt
       <ul className="ans-calls">
         {shown.map((c) => {
           const inside = <><i data-kind={kindOf(c.result)} /><span><b>{c.name}</b>{c.wants}</span><span>{note(c)}</span></>
-          return <li key={c.name}>{c.talk ? <Link to={`/calls/${c.talk}`}>{inside}</Link> : <div>{inside}</div>}</li>
+          return <li key={c.name}><Link to={`/calls/${c.id}`}>{inside}</Link></li>
         })}
       </ul>
       {calls.length > shown.length && <button type="button" className="ans-all" onClick={() => setAll(true)}>Show all {calls.length}</button>}
@@ -99,8 +94,8 @@ function CallRows({ calls, by }: { calls: Call[]; by?: 'visit' | 'next' | 'lengt
 function Bars({ bars }: { bars: Bar[] }) {
   const most = Math.max(1, ...bars.map((b) => b.n))
   return (
-    <ul className="ans-bars">
-      {bars.map((b) => <li key={b.name}><span>{b.name}</span><i style={{ width: `${(b.n / most) * 100}%` }} data-none={!b.n || b.name === 'No answer'} data-visit={b.name === 'Visit booked'} /><b>{b.n}{b.note && <small> {b.note}</small>}</b></li>)}
+    <ul className="bars">
+      {bars.map((b) => <li key={b.name}><span>{b.name}</span><i style={{ width: `${(b.n / most) * 100}%` }} data-kind={b.name === 'Visit booked' ? 'visit' : !b.n || b.name === 'No answer' ? 'missed' : 'spoke'} /><b>{b.n}{b.note && <small> {b.note}</small>}</b></li>)}
     </ul>
   )
 }
@@ -114,7 +109,7 @@ function Reply({ answer }: { answer: Answer }) {
         <div className="reply-show">
           {answer.show.kind === 'calls' && <CallRows calls={answer.show.calls} by={answer.show.by} />}
           {answer.show.kind === 'bars' && <Bars bars={answer.show.bars} />}
-          {answer.show.kind === 'lines' && <LiveLines brief />}
+          {answer.show.kind === 'lines' && <LiveLines />}
           {answer.show.kind === 'together' && <Together />}
         </div>
       )}
@@ -129,11 +124,11 @@ export function AskDock() {
   const last: Said | undefined = said[said.length - 1]
   const done = Boolean(last?.answer)
 
-  // where the dock lies on top of the page, following a link has to uncover it
+  // where the panel lies on top of the page, following a link has to uncover it
   const path = usePath()
   const was = useRef(path)
   useEffect(() => {
-    if (was.current !== path && window.matchMedia('(max-width: 1180px)').matches) closeDock()
+    if (was.current !== path && window.matchMedia('(max-width: 1100px)').matches) closeDock()
     was.current = path
   }, [path])
   useEffect(() => {
@@ -149,31 +144,29 @@ export function AskDock() {
   }, [open])
 
   return (
-    <aside className="dock" data-open={open} aria-label="Ask" inert={!open}>
-      <div className="dock-in">
-        <header>
-          <h2>Ask</h2>
-          {said.length > 0 && <button type="button" className="dock-clear" onClick={clearDock}>Clear</button>}
-          <button type="button" className="dock-close" aria-label="Close" onClick={closeDock}><X size={20} aria-hidden="true" /></button>
-        </header>
-        <div className="dock-list" ref={list} aria-live="polite">
-          {said.length === 0 && (
-            <div className="dock-empty">
-              <p>Ask in your own words. The answer is counted from this dashboard, and the calls it is about light up on the page.</p>
-              <p>{on === 1 ? '1 call is' : `${on} calls are`} on right now.</p>
-            </div>
-          )}
-          {said.map((s) => (
-            <section className="turn" key={s.id}>
-              <h3>{s.question}</h3>
-              {s.answer ? <Reply answer={s.answer} /> : <p className="thinking">Looking</p>}
-              {s === last && s.answer && s.answer.more.length > 0 && <Chips list={s.answer.more} />}
-            </section>
-          ))}
-          {said.length === 0 && <Chips list={STARTERS} />}
-        </div>
-        <AskBox key={String(open)} name="ask-dock" autoFocus={open && window.matchMedia('(hover: hover)').matches} />
+    <aside className="dock" data-open={open} aria-label="Answers" inert={!open}>
+      <header>
+        <h2>Answers</h2>
+        {said.length > 0 && <button type="button" className="quiet" onClick={clearDock}>Clear</button>}
+        <button type="button" className="dock-close" aria-label="Close" onClick={closeDock}><X size={19} aria-hidden="true" /></button>
+      </header>
+      <div className="dock-list" ref={list} aria-live="polite">
+        {said.length === 0 && (
+          <div className="dock-empty">
+            <p>Ask in your own words. The answer is counted from this dashboard, and the calls it is about are marked on the page.</p>
+            <p>{on === 1 ? '1 call is' : `${on} calls are`} on right now.</p>
+          </div>
+        )}
+        {said.map((s) => (
+          <section className="turn" key={s.id}>
+            <h3>{s.question}</h3>
+            {s.answer ? <Reply answer={s.answer} /> : <p className="thinking">Looking</p>}
+            {s === last && s.answer && s.answer.more.length > 0 && <Chips list={s.answer.more} />}
+          </section>
+        ))}
+        {said.length === 0 && <Chips list={STARTERS} />}
       </div>
+      <AskBox name="ask-dock" />
     </aside>
   )
 }

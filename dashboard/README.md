@@ -35,7 +35,9 @@ To let Claude Haiku 5.5 take the questions it cannot count, add `ANTHROPIC_API_K
 | The sample day of calls. Every number is counted from this list | `src/data/calls.json`, read by `src/data/day.ts` |
 | Who is on the phone now, in the sample | `src/lib/live.ts` |
 | The question box | `src/lib/ask.ts`, `src/components/Ask.tsx` |
-| The 3D scene (Three.js), and the flat curve for browsers without 3D | `src/scene/day.ts`, `src/components/DayCurve.tsx` |
+| The moving stream at the top | `src/components/Hero.tsx`, `src/lib/flow.ts` |
+| The charts | `src/components/charts.tsx` |
+| One call: recording, summary, words | `src/components/CallDetail.tsx` |
 | The four sample conversations, with English meaning | `src/data/conversations.json` |
 | Their summaries, written by Claude Haiku 5.5 from the conversations | `src/data/summaries.json` |
 | The recordings, and where each line starts | `public/audio/`, `src/data/audio.json` |

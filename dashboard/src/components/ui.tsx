@@ -1,24 +1,13 @@
 import type { ReactNode } from 'react'
 import { resultName, type Result, type Score } from '../data/day'
 
-export function Sheet({ title, aside, children, className = '' }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
+/** One ruled part of the sheet. */
+export function Part({ title, aside, children, className = '' }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`sheet ${className}`}>
-      <header className="sheet-head">
-        <h2>{title}</h2>
-        {aside}
-      </header>
+    <section className={`part ${className}`}>
+      <header><h2>{title}</h2>{aside}</header>
       {children}
     </section>
-  )
-}
-
-export function PageHead({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="page-head">
-      <h1>{title}</h1>
-      <p>{children}</p>
-    </div>
   )
 }
 
@@ -38,3 +27,11 @@ export function ScoreMark({ score }: { score: Score }) {
     </span>
   )
 }
+
+export const Key = () => (
+  <ul className="key">
+    <li><i data-kind="visit" />Visit booked</li>
+    <li><i data-kind="spoke" />Picked up</li>
+    <li><i data-kind="missed" />No answer</li>
+  </ul>
+)
