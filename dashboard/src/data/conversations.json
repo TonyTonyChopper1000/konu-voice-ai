@@ -1,0 +1,100 @@
+[
+  {
+    "id": "suresh",
+    "client": "Suresh",
+    "wants": "3 BHK flat, Kokapet",
+    "time": "10:25",
+    "language": "Telugu and English",
+    "code": "te-IN",
+    "agent": "Preeti",
+    "voices": { "agent": "priya", "client": "rohan" },
+    "turns": [
+      { "who": "agent", "text": "Hello, సురేష్ గారు ఆ?", "say": "హలో, సురేష్ గారా?", "en": "Hello, is that Suresh garu?" },
+      { "who": "client", "text": "ఆ, చెప్పండి. ఎవరు?", "say": "ఆ, చెప్పండి. ఎవరు?", "en": "Yes, tell me. Who is this?" },
+      { "who": "agent", "text": "Hi సురేష్ గారు! నేను ప్రీతి, KONU నుంచి, AI assistant ని. Kokapet flat కోసం enquiry పెట్టారు కదా, రెండు నిమిషాలు free ఆ?", "say": "హాయ్ సురేష్ గారు! నేను ప్రీతి, కోను నుంచి, ఏ ఐ అసిస్టెంట్ ని. కోకాపేట్ ఫ్లాట్ కోసం ఎంక్వైరీ పెట్టారు కదా, రెండు నిమిషాలు ఫ్రీ ఆ?", "en": "Hi Suresh garu! I'm Preeti from KONU, an AI assistant. You asked about the Kokapet flat. Do you have two minutes?" },
+      { "who": "client", "text": "ఓహ్, AI ఆ? సరే సరే, పర్వాలేదు, చెప్పండి.", "say": "ఓహ్, ఏ ఐ ఆ? సరే సరే, పర్వాలేదు, చెప్పండి.", "en": "Oh, an AI? Okay, okay, no problem. Go on." },
+      { "who": "agent", "text": "Thanks అండి. ఎన్ని BHK చూస్తున్నారు?", "say": "థాంక్స్ అండి. ఎన్ని బీ హెచ్ కే చూస్తున్నారు?", "en": "Thanks. How many BHK are you looking for?" },
+      { "who": "client", "text": "3 BHK కావాలి. అమ్మ నాన్న కూడా మాతోనే ఉంటారు. East facing అయితే better.", "say": "త్రీ బీ హెచ్ కే కావాలి. అమ్మ నాన్న కూడా మాతోనే ఉంటారు. ఈస్ట్ ఫేసింగ్ అయితే బెటర్.", "en": "I need a 3 BHK. My parents live with us too. East facing would be better." },
+      { "who": "agent", "text": "Nice అండి, family అంతా కలిసి అన్నమాట. Budget ఎంత వరకు అనుకుంటున్నారు?", "say": "నైస్ అండి, ఫ్యామిలీ అంతా కలిసి అన్నమాట. బడ్జెట్ ఎంత వరకు అనుకుంటున్నారు?", "en": "Nice, the whole family together then. How far can your budget go?" },
+      { "who": "client", "text": "1.3 నుంచి 1.4 crore వరకు okay. Bank లో loan already approve అయింది.", "say": "ఒకటి పాయింట్ మూడు నుంచి ఒకటి పాయింట్ నాలుగు కోట్ల వరకు ఓకే. బ్యాంక్ లో లోన్ ఆల్రెడీ అప్రూవ్ అయింది.", "en": "1.3 to 1.4 crore is okay. The bank has already approved my loan." },
+      { "who": "agent", "text": "Super అండి. East facing 3 BHK, 1.35 crore నుంచి ఉన్నాయి. ఎప్పటిలోపు తీసుకోవాలి అనుకుంటున్నారు?", "say": "సూపర్ అండి. ఈస్ట్ ఫేసింగ్ త్రీ బీ హెచ్ కే, ఒకటి పాయింట్ మూడు ఐదు కోట్ల నుంచి ఉన్నాయి. ఎప్పటిలోపు తీసుకోవాలి అనుకుంటున్నారు?", "en": "Super. We have east facing 3 BHKs from 1.35 crore. By when do you want to buy?" },
+      { "who": "client", "text": "రెండు నెలల్లో final చేయాలి. కానీ ముందు site చూడాలి.", "say": "రెండు నెలల్లో ఫైనల్ చేయాలి. కానీ ముందు సైట్ చూడాలి.", "en": "I want to finalise within two months. But I have to see the site first." },
+      { "who": "agent", "text": "అవును అండి, ఒకసారి site చూస్తే clarity వస్తుంది. Saturday పదకొండు okay ఆ, లేక Sunday better ఆ?", "say": "అవును అండి, ఒకసారి సైట్ చూస్తే క్లారిటీ వస్తుంది. సాటర్డే పదకొండు ఓకే ఆ, లేక సండే బెటర్ ఆ?", "en": "Yes, seeing the site once makes it clear. Is Saturday at 11 okay, or is Sunday better?" },
+      { "who": "client", "text": "Saturday పదకొండు okay. మా ఆవిడ కూడా వస్తుంది.", "say": "సాటర్డే పదకొండు ఓకే. మా ఆవిడ కూడా వస్తుంది.", "en": "Saturday at 11 is okay. My wife will come too." },
+      { "who": "agent", "text": "Done అండి, Saturday పదకొండు గంటలకి site visit book అయింది. Location WhatsApp లో పంపనా?", "say": "డన్ అండి, సాటర్డే పదకొండు గంటలకి సైట్ విజిట్ బుక్ అయింది. లొకేషన్ వాట్సాప్ లో పంపనా?", "en": "Done, your site visit is booked for Saturday at 11. Shall I send the location on WhatsApp?" },
+      { "who": "client", "text": "ఆ, పంపండి.", "say": "ఆ, పంపండి.", "en": "Yes, send it." },
+      { "who": "agent", "text": "Okay అండి, పంపిస్తున్నా. Thank you, bye!", "say": "ఓకే అండి, పంపిస్తున్నా. థాంక్యూ, బై!", "en": "Okay, sending it now. Thank you, bye!" }
+    ]
+  },
+  {
+    "id": "lakshmi",
+    "client": "Lakshmi",
+    "wants": "Plot, Shadnagar",
+    "time": "14:25",
+    "language": "Telugu and English",
+    "code": "te-IN",
+    "agent": "Rohit",
+    "voices": { "agent": "rahul", "client": "kavitha" },
+    "turns": [
+      { "who": "agent", "text": "Hello, లక్ష్మి గారు ఆ?", "say": "హలో, లక్ష్మి గారా?", "en": "Hello, is that Lakshmi garu?" },
+      { "who": "client", "text": "అవునండి, ఎవరు మాట్లాడుతున్నారు?", "say": "అవునండి, ఎవరు మాట్లాడుతున్నారు?", "en": "Yes, who is speaking?" },
+      { "who": "agent", "text": "Hi లక్ష్మి గారు! నేను రోహిత్, KONU నుంచి, AI assistant ని. Shadnagar plots గురించి అడిగారు కదా, ఇప్పుడు మాట్లాడొచ్చా?", "say": "హాయ్ లక్ష్మి గారు! నేను రోహిత్, కోను నుంచి, ఏ ఐ అసిస్టెంట్ ని. షాద్ నగర్ ప్లాట్స్ గురించి అడిగారు కదా, ఇప్పుడు మాట్లాడొచ్చా?", "en": "Hi Lakshmi garu! I'm Rohit from KONU, an AI assistant. You asked about the Shadnagar plots. Can we talk now?" },
+      { "who": "client", "text": "ఆ, మాట్లాడొచ్చు. అక్కడ rate ఎంత ఉంది?", "say": "ఆ, మాట్లాడొచ్చు. అక్కడ రేట్ ఎంత ఉంది?", "en": "Yes, we can. What is the rate there?" },
+      { "who": "agent", "text": "గజం 18,000 నుంచి ఉంది అండి. మీరు ఎంత size చూస్తున్నారు?", "say": "గజం పద్దెనిమిది వేల నుంచి ఉంది అండి. మీరు ఎంత సైజ్ చూస్తున్నారు?", "en": "It starts at 18,000 a square yard. What size are you looking for?" },
+      { "who": "client", "text": "ఒక 200 గజాలు. Investment కోసమే, ఇల్లు కట్టే plan ఇప్పుడు లేదు.", "say": "ఒక రెండు వందల గజాలు. ఇన్వెస్ట్మెంట్ కోసమే, ఇల్లు కట్టే ప్లాన్ ఇప్పుడు లేదు.", "en": "About 200 square yards. It is only for investment, I have no plan to build a house now." },
+      { "who": "agent", "text": "అచ్ఛా, investment కోసం అన్నమాట. ఎప్పుడు తీసుకోవాలి అనుకుంటున్నారు?", "say": "అచ్ఛా, ఇన్వెస్ట్మెంట్ కోసం అన్నమాట. ఎప్పుడు తీసుకోవాలి అనుకుంటున్నారు?", "en": "I see, for investment. When are you thinking of buying?" },
+      { "who": "client", "text": "మూడు నాలుగు నెలల్లో. ముందు ఇది చెప్పండి, HMDA approval ఉందా?", "say": "మూడు నాలుగు నెలల్లో. ముందు ఇది చెప్పండి, హెచ్ ఎం డీ ఏ అప్రూవల్ ఉందా?", "en": "In three or four months. First tell me this: does it have HMDA approval?" },
+      { "who": "agent", "text": "అది నాకు sure గా తెలియదు అండి. Team ని అడిగి WhatsApp లో పంపిస్తాను.", "say": "అది నాకు ష్యూర్ గా తెలియదు అండి. టీమ్ ని అడిగి వాట్సాప్ లో పంపిస్తాను.", "en": "I don't know that for sure. I'll ask the team and send it on WhatsApp." },
+      { "who": "client", "text": "సరే, అది ముఖ్యం. Brochure కూడా పంపండి, మా husband కి చూపిస్తాను.", "say": "సరే, అది ముఖ్యం. బ్రోచర్ కూడా పంపండి, మా హస్బెండ్ కి చూపిస్తాను.", "en": "Okay, that is important. Send the brochure too, I'll show my husband." },
+      { "who": "agent", "text": "తప్పకుండా అండి. ఇదే number కి పంపనా?", "say": "తప్పకుండా అండి. ఇదే నంబర్ కి పంపనా?", "en": "Of course. Shall I send it to this same number?" },
+      { "who": "client", "text": "ఆ, ఇదే number.", "say": "ఆ, ఇదే నంబర్.", "en": "Yes, this number." },
+      { "who": "agent", "text": "Okay అండి, ఇప్పుడే పంపిస్తున్నా. మీరు చూశాక మళ్ళీ call చేస్తాను. Thank you, bye!", "say": "ఓకే అండి, ఇప్పుడే పంపిస్తున్నా. మీరు చూశాక మళ్ళీ కాల్ చేస్తాను. థాంక్యూ, బై!", "en": "Okay, sending it now. I'll call again once you have seen it. Thank you, bye!" }
+    ]
+  },
+  {
+    "id": "naveen",
+    "client": "Naveen",
+    "wants": "Villa, Tellapur",
+    "time": "15:55",
+    "language": "Telugu and English",
+    "code": "te-IN",
+    "agent": "Preeti",
+    "voices": { "agent": "priya", "client": "anand" },
+    "turns": [
+      { "who": "agent", "text": "Hello, నవీన్ గారు ఆ?", "say": "హలో, నవీన్ గారా?", "en": "Hello, is that Naveen garu?" },
+      { "who": "client", "text": "ఆ, నవీనే. చెప్పండి.", "say": "ఆ, నవీనే. చెప్పండి.", "en": "Yes, this is Naveen. Tell me." },
+      { "who": "agent", "text": "Hi నవీన్ గారు! నేను ప్రీతి, KONU నుంచి, AI assistant ని. Tellapur villa enquiry కోసం call చేశాను, రెండు నిమిషాలు okay ఆ?", "say": "హాయ్ నవీన్ గారు! నేను ప్రీతి, కోను నుంచి, ఏ ఐ అసిస్టెంట్ ని. తెల్లాపూర్ విల్లా ఎంక్వైరీ కోసం కాల్ చేశాను, రెండు నిమిషాలు ఓకే ఆ?", "en": "Hi Naveen garu! I'm Preeti from KONU, an AI assistant. I'm calling about your Tellapur villa enquiry. Is two minutes okay?" },
+      { "who": "client", "text": "ఆ villa నా? Price చూశాను అండి, చాలా ఎక్కువ ఉంది. నాకు వద్దు.", "say": "ఆ విల్లానా? ప్రైస్ చూశాను అండి, చాలా ఎక్కువ ఉంది. నాకు వద్దు.", "en": "That villa? I saw the price, it is too high. I don't want it." },
+      { "who": "agent", "text": "No problem అండి. మీరు ఎంత range లో చూస్తున్నారు?", "say": "నో ప్రాబ్లం అండి. మీరు ఎంత రేంజ్ లో చూస్తున్నారు?", "en": "No problem. What range are you looking in?" },
+      { "who": "client", "text": "మాది 2 crore లోపే. అక్కడ 3 crore పైనే చెప్తున్నారు.", "say": "మాది రెండు కోట్ల లోపే. అక్కడ మూడు కోట్ల పైనే చెప్తున్నారు.", "en": "Ours is under 2 crore. There they are quoting above 3 crore." },
+      { "who": "agent", "text": "అర్థమైంది అండి. అదే area లో 2 crore లోపు ఏదైనా వస్తే, WhatsApp లో చెప్పనా?", "say": "అర్థమైంది అండి. అదే ఏరియా లో రెండు కోట్ల లోపు ఏదైనా వస్తే, వాట్సాప్ లో చెప్పనా?", "en": "Understood. If something under 2 crore comes up in the same area, shall I tell you on WhatsApp?" },
+      { "who": "client", "text": "ఆ, అది okay. కానీ రోజూ call చేయకండి, please.", "say": "ఆ, అది ఓకే. కానీ రోజూ కాల్ చేయకండి, ప్లీజ్.", "en": "Yes, that is okay. But please don't call every day." },
+      { "who": "agent", "text": "Sure అండి, call చేయము. మంచిది వస్తేనే ఒక message పెడతాం.", "say": "ష్యూర్ అండి, కాల్ చేయము. మంచిది వస్తేనే ఒక మెసేజ్ పెడతాం.", "en": "Sure, we won't call. We'll send one message, only if something good comes up." },
+      { "who": "client", "text": "సరే, thank you.", "say": "సరే, థాంక్యూ.", "en": "Okay, thank you." },
+      { "who": "agent", "text": "Thank you నవీన్ గారు, bye!", "say": "థాంక్యూ నవీన్ గారు, బై!", "en": "Thank you Naveen garu, bye!" }
+    ]
+  },
+  {
+    "id": "pooja",
+    "client": "Pooja",
+    "wants": "2 BHK flat, Miyapur",
+    "time": "17:05",
+    "language": "Hindi and English",
+    "code": "hi-IN",
+    "agent": "Rohit",
+    "voices": { "agent": "rahul", "client": "neha" },
+    "turns": [
+      { "who": "agent", "text": "Hello, पूजा जी?", "say": "हैलो, पूजा जी?", "en": "Hello, is that Pooja ji?" },
+      { "who": "client", "text": "हाँ जी, कौन बोल रहे हैं?", "say": "हाँ जी, कौन बोल रहे हैं?", "en": "Yes, who is speaking?" },
+      { "who": "agent", "text": "Hi पूजा जी! मैं रोहित, KONU से, AI assistant हूँ। आपने Miyapur flat के लिए enquiry की थी, दो minute बात कर सकते हैं?", "say": "हाय पूजा जी! मैं रोहित, कोनू से, ए आई असिस्टेंट हूँ। आपने मियापुर फ्लैट के लिए इन्क्वायरी की थी, दो मिनट बात कर सकते हैं?", "en": "Hi Pooja ji! I'm Rohit from KONU, an AI assistant. You asked about the Miyapur flat. Can we talk for two minutes?" },
+      { "who": "client", "text": "अभी मैं office से निकल रही हूँ। एक minute, आप robot हैं क्या?", "say": "अभी मैं ऑफिस से निकल रही हूँ। एक मिनट, आप रोबोट हैं क्या?", "en": "I'm just leaving the office. Wait a minute, are you a robot?" },
+      { "who": "agent", "text": "जी, मैं KONU का AI assistant हूँ। आप चाहें तो हमारी team से भी बात करवा सकता हूँ।", "say": "जी, मैं कोनू का ए आई असिस्टेंट हूँ। आप चाहें तो हमारी टीम से भी बात करवा सकता हूँ।", "en": "Yes, I'm KONU's AI assistant. If you like, I can connect you to our team too." },
+      { "who": "client", "text": "नहीं नहीं, ठीक है। बस अभी time नहीं है। 2 BHK चाहिए, 80 lakh तक।", "say": "नहीं नहीं, ठीक है। बस अभी टाइम नहीं है। टू बी एच के चाहिए, अस्सी लाख तक।", "en": "No no, it's fine. I just don't have time now. I need a 2 BHK, up to 80 lakh." },
+      { "who": "agent", "text": "अच्छा, 2 BHK, 80 lakh तक। Note कर लिया। कल किस time call करूँ?", "say": "अच्छा, टू बी एच के, अस्सी लाख तक। नोट कर लिया। कल किस टाइम कॉल करूँ?", "en": "Okay, 2 BHK, up to 80 lakh. Noted. What time should I call tomorrow?" },
+      { "who": "client", "text": "कल सुबह साढ़े दस बजे।", "say": "कल सुबह साढ़े दस बजे।", "en": "Tomorrow morning at half past ten." },
+      { "who": "agent", "text": "ठीक है, कल साढ़े दस बजे call करूँगा। तब तक brochure WhatsApp पर भेज दूँ?", "say": "ठीक है, कल साढ़े दस बजे कॉल करूँगा। तब तक ब्रोशर व्हाट्सएप पर भेज दूँ?", "en": "Okay, I'll call tomorrow at half past ten. Until then, shall I send the brochure on WhatsApp?" },
+      { "who": "client", "text": "हाँ, भेज दीजिए।", "say": "हाँ, भेज दीजिए।", "en": "Yes, please send it." },
+      { "who": "agent", "text": "Thank you पूजा जी, bye!", "say": "थैंक यू पूजा जी, बाय!", "en": "Thank you Pooja ji, bye!" }
+    ]
+  }
+]
