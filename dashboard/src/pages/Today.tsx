@@ -1,90 +1,98 @@
-import { AskHero } from '../components/Ask'
-import { Day3D } from '../components/Day3D'
+import { Endings, Hours, Properties, Voices } from '../components/charts'
+import { Hero } from '../components/Hero'
 import { LiveLines } from '../components/Live'
 import { Together } from '../components/Together'
-import { ResultMark, Sheet } from '../components/ui'
+import { Key, Part, ResultMark, ScoreMark } from '../components/ui'
 import { PlayButton, Wave } from '../components/Wave'
-import { ANSWERED, CALLBACKS, CONVERSATIONS, count, DAY, PEAK, RESULTS, VISITS } from '../data/day'
+import { CALLBACKS, conversation, CONVERSATIONS, DAY, PEAK, VISITS } from '../data/day'
+import { useFocus } from '../lib/focus'
 import { onNow, useLines } from '../lib/live'
 import { Link } from '../lib/router'
-import { length } from '../lib/time'
+import { clock, length } from '../lib/time'
 
-const ENDINGS = RESULTS.map((r) => ({ ...r, n: count(r.id) })).sort((a, b) => b.n - a.n)
-const MOST = Math.max(...ENDINGS.map((e) => e.n))
+const LATEST = [...DAY].reverse().slice(0, 6)
 
-function Now() {
+function OnNow() {
   const on = onNow(useLines()).length
-  return <p>{on === 0 ? 'Nobody is' : on === 1 ? '1 person is' : `${on} people are`} on the phone right now.<br />{ANSWERED.length} picked up earlier today.</p>
+  return <p>{on} of 4 lines</p>
 }
 
 export function Today() {
+  const focus = useFocus()
+  const lit = (name: string) => focus?.has(name)
   return (
     <>
-      <div className="hero">
-        <div className="today-head">
-          <h1>{DAY.length} calls,<br />{count('visit')} visits booked</h1>
-          <Now />
-          <AskHero />
+    <h1 className="sr">Today</h1>
+    <Hero />
+    <div className="split">
+      <div className="sheet">
+        <div className="pair">
+          <Part title="Calls by the hour" aside={<Key />}><Hours /></Part>
+          <Part title="How they ended"><Endings /></Part>
         </div>
-        <Day3D />
+
+        <div className="pair">
+          <Part title="By property" aside={<p>Each dot is one person’s budget</p>}><Properties /></Part>
+          <Part title="Preeti and Rohit"><Voices /></Part>
+        </div>
       </div>
 
-      <div className="today-grid">
-        <Sheet title="On the phone now" className="live">
+      <div className="side">
+        <Part title="On the phone now" aside={<OnNow />}>
           <LiveLines />
-        </Sheet>
+        </Part>
+        <Part title="Calls at the same time" aside={<p>{PEAK} at most</p>}><Together /></Part>
+      </div>
+    </div>
 
-        <Sheet title="Calls at the same time" className="most" aside={<p>{PEAK} at most</p>}>
-          <Together />
-        </Sheet>
+    <div className="pair coming">
+      <Part title="Site visits booked" className="visits by-day">
+        {VISITS.map((v) => (
+          <div key={v.day}>
+            <h3>{v.day}</h3>
+            <ul>{v.calls.map((c) => <li key={c.id} data-lit={lit(c.name)}><Link to={`/calls/${c.id}`}><span className="num">{c.visit![1]}</span><b>{c.name}</b><span>{c.wants}</span></Link></li>)}</ul>
+          </div>
+        ))}
+      </Part>
+      <Part title="Call back tomorrow" className="visits" aside={<Link to="/leads" className="more">All leads</Link>}>
+        <ul>{CALLBACKS.map((c) => <li key={c.id} data-lit={lit(c.name)}><Link to={`/calls/${c.id}`}><span className="num">{c.next!.replace('Call tomorrow, ', '')}</span><b>{c.name}</b><span>{c.wants}</span></Link></li>)}</ul>
+      </Part>
+    </div>
 
-        <Sheet title="Listen to a call" className="listen" aside={<Link to="/calls" className="more">All calls</Link>}>
+    <div className="pair lower">
+        <Part title="Listen to a call" className="listen">
           <ul>
-            {CONVERSATIONS.map((c) => {
-              const call = DAY.find((d) => d.talk === c.id)!
-              return (
-                <li key={c.id}>
-                  <PlayButton call={c} />
-                  <Link to={`/calls/${c.id}`} className="who"><b>{c.client}</b><span>{c.wants}</span></Link>
-                  <Wave call={c} />
-                  <span className="listen-end"><ResultMark result={call.result} /><span>{length(c.seconds)}</span></span>
-                </li>
-              )
-            })}
-          </ul>
-        </Sheet>
-
-        <Sheet title="How the calls ended" className="endings">
-          <ul>
-            {ENDINGS.map((e) => (
-              <li key={e.id}>
-                <span>{e.name}</span>
-                <i data-kind={e.id} style={{ width: `${(e.n / MOST) * 100}%` }} />
-                <b>{e.n}</b>
+            {CONVERSATIONS.map((c) => (
+              <li key={c.id} data-lit={lit(c.client)}>
+                <PlayButton call={c} />
+                <Link to={`/calls/${c.id}`} className="who"><b>{c.client}</b><span>{c.wants}</span></Link>
+                <Wave call={c} />
+                <span className="num">{length(c.seconds)}</span>
+                <ResultMark result={DAY.find((d) => d.talk === c.id)!.result} />
               </li>
             ))}
           </ul>
-        </Sheet>
+        </Part>
 
-        <Sheet title="Site visits booked" className="visits">
-          <div className="visit-days">
-            {VISITS.map((v) => (
-              <div key={v.day}>
-                <h3>{v.day}</h3>
-                <ul>
-                  {v.calls.map((c) => <li key={c.name}><b>{c.visit![1]}</b><span>{c.name}<small>{c.wants}</small></span></li>)}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </Sheet>
-
-        <Sheet title="Asked for a call back" className="backs" aside={<Link to="/leads" className="more">All leads</Link>}>
-          <ul>
-            {CALLBACKS.map((c) => <li key={c.name}><span><b>{c.name}</b>{c.wants}</span><span>{c.next!.replace('Call tomorrow', 'Tomorrow')}</span></li>)}
-          </ul>
-        </Sheet>
-      </div>
+        <Part title="Latest calls" className="latest" aside={<Link to="/calls" className="more">All {DAY.length} calls</Link>}>
+          <table className="calls">
+            <thead className="sr"><tr><th scope="col">Time</th><th scope="col">Name</th><th scope="col">Looking for</th><th scope="col">Length</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col">Recording</th></tr></thead>
+            <tbody>
+              {LATEST.map((c) => (
+                <tr key={c.id} data-missed={c.result === 'none'} data-lit={lit(c.name)}>
+                  <td className="c-time">{clock(c.at)}</td>
+                  <th scope="row" className="c-name"><Link to={`/calls/${c.id}`}>{c.name}</Link></th>
+                  <td className="c-wants">{c.wants}</td>
+                  <td className="c-length">{c.seconds > 0 && length(c.seconds)}</td>
+                  <td className="c-result"><ResultMark result={c.result} /></td>
+                  <td className="c-score">{c.score && <ScoreMark score={c.score} />}</td>
+                  <td className="c-talk">{c.talk && <PlayButton call={conversation(c.talk)!} />}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Part>
+    </div>
     </>
   )
 }

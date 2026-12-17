@@ -1,77 +1,77 @@
 # Design prompt: KONU Voice Agent dashboard
 
-Version 2, 17 December 2026. Version 1 explained the plan of the workflow and showed "unavailable" for every number. The owner asked for a working dashboard with sample data instead, then for a question box and a 3D scene. This is the prompt the site was rebuilt from.
+Version 3, 18 December 2026. Version 2 was a light blue sky with a 3D arch of calls. The owner found it too plain and empty, and did not want the sky, the 3D arch or that layout. He chose "clean white": white and compact, with clear numbers and charts and only touches of sky blue.
 
 ## The job
 
-Design and build the dashboard for KONU Proptech's AI voice agent. Two AI callers, Rohit and Preeti, phone property leads in Hyderabad in Telugu, Hindi and English, and book site visits.
+A dashboard for KONU Proptech's AI voice agent. Two AI callers, Rohit and Preeti, phone property leads in Hyderabad in Telugu, Hindi and English, and book site visits.
 
-**Who opens it.** KONU's sales team and founders, between meetings, on a laptop or on a phone at a site.
+**Who opens it.** KONU's sales team and founders, on a laptop or on a phone at a site.
 
-**What they need.** In five seconds: how the day is going, and who is on the phone now. In a minute: what was said on a call, and who to follow up. Anything else: ask, in their own words.
+**What they need.** At a glance: how many calls turned into visits, and who is on the phone now. In a minute: what was said on a call, and who to follow up. Anything else: ask, in their own words.
 
-**Not on the site.** How the automations work, setup steps, keys, addresses, phone numbers. New people get one short Guide page.
+**Not on the site.** How the automations work, setup steps, keys, addresses, phone numbers.
 
-## Data
+## The idea: one ruled sheet
 
-- Sample data, marked "Sample data" on every page. People, prices and calls are made up.
-- Every number is counted from one list of calls, so two parts of the site can never disagree.
-- Four sample conversations in natural Hyderabad Telugu and Hindi, with English underneath and a recording of both voices.
-- Claude Haiku 5.5 writes the summaries, in the same fields the n8n workflow asks for.
-- The question box counts. It never guesses. If it cannot find an answer, it says so.
+No floating cards, no shadows, no background picture. The whole page is one white sheet divided by thin rules, like a ledger, and every part carries numbers.
 
-## The idea: the calling day
+The one bold thing is the hero, **From call to visit**: 34 people called, 21 picked up, 18 still interested, 5 visits booked. It is a living stream across the whole page, as thick as the number of people still in it.
 
-Calls go out between morning and evening, so the dashboard opens on the sky over a working day. KONU's three calling lines are strung across it like cables, rising at 7 am and coming down at 7 pm. Each call is a bead on its line, at the minute it was made: pink for a visit booked, blue for picked up, a hollow ring for no answer. Longer calls are bigger beads. Where the day has got to, three pale beads hum for as long as somebody is talking, and signals run down the wire to them.
-
-The scene is also the answer to a question. Ask who booked a visit, and those five beads rise and grow while the rest fade.
-
-That is the one bold thing. Everything around it stays quiet.
+- It pours in when the page opens, and each number counts up as the stream reaches it.
+- Real names ride on it. Each person leaves at the step where their call really ended. A booked visit turns pink, with its day and time.
+- It bends under the pointer. Point at a name to stop it and read who it is; click to open that call.
+- **Play the day** runs 10 am to now in about 20 seconds. The stream starts as a thread and swells as people answer.
+- On a phone it runs down the page instead of across.
 
 ## Look
 
 | Token | Value | Use |
 |---|---|---|
-| Sky | `#8BD3FF` to `#DDF3FF` | The sky, drawn live with slow clouds |
-| Daylight | `#F4FAFF` | Page |
-| Cloud | `#FFFFFF` | Sheets |
-| Signal | `#4DBBFF` | Main button, selected item, live marks |
-| Deep sky | `#0A639C` | Links, calls that were picked up |
-| Ink | `#08283D` | Text |
-| Haze | `#48667B` | Secondary text |
+| Paper | `#FFFFFF` | Everything |
+| Rule | `#E3EAF0` | Lines between parts |
+| Blue | `#2F8FDC` | Picked up, bars, the chosen tab |
+| Deep blue | `#0D62A6` | Links, main buttons |
+| Pale blue | `#E4F1FB` | The open row, the next step, calls an answer is about |
+| Grey | `#BCCBD6` | No answer |
+| Ink, soft ink | `#0B2030`, `#526979` | Text |
 | KONU pink | `#F4004D` | The logo, and a booked visit. Nothing else |
 
-Always light blue, also in the evening. No orange, cream or purple, no gradient text, no glass panels.
+Blue and pink were tested with the dataviz checker: they stay apart for color-blind readers. Every color also has a word beside it.
 
-**Type.** Schibsted Grotesk, the same font as KONU's main dashboard, so the two read as one product. Headings are bold and set tight. Telugu and Hindi use Noto Sans.
+**Type.** Schibsted Grotesk, the same font as KONU's main dashboard. Telugu and Hindi use Noto Sans.
 
-**A call is drawn as two voices on one horizon:** the agent above the line, the client below it.
+## Layout
+
+- **Top bar:** logo, four pages, and the question box, always in reach. Pressing `/` jumps to it.
+- **Hero:** full width, at the top of Today.
+- **Left:** the charts. **Right, always the same column:** who is on the phone on Today, the chosen call on Calls, and the answer when you ask something.
+- **Below:** booked visits by day, call backs, recordings, latest calls.
+- On a phone there is one thing at a time, and the question box is behind an Ask button.
 
 ## Pages
 
-1. **Today.** The calling day in 3D, the question box, who is on the phone now, calls at the same time, four calls to play, how calls ended, visits, call backs.
-2. **Calls.** Every call, with filters. Open a recorded one to hear it, read it and see its summary.
-3. **Leads.** Who to follow up, closest to buying first, and what happens next.
+1. **Today.** From call to visit, calls by the hour, how they ended, by property with every budget on one scale, Preeti and Rohit side by side, live lines, calls at the same time, visits, call backs, four recordings, latest calls.
+2. **Calls.** The whole day in a table. Choose a name and the call opens beside it: recording, summary, next step, every word.
+3. **Leads.** Four columns from hot to cold.
 4. **Guide.** One page for new people.
 
-**Ask** is on every page. It opens beside the page and the page makes room for it. On a phone it fills the screen.
+## Data
+
+- Sample data, marked "Sample data" on every page. Every number is counted from one list of calls, so nothing can disagree.
+- Claude Haiku 5.5 wrote the four call summaries from the sample conversations.
+- The question box counts. It never guesses.
 
 ## Motion
 
-- One entrance: the lines are drawn from morning to now, and the beads arrive as the line reaches them.
-- After that only live things move: signals, live beads, live lines, clouds. One button stops all of it.
-- Pressing something answers within 250 ms. With reduced motion on, everything is still.
+The stream and the live lines keep moving, and one button in the hero stops both. Charts draw once. With reduced motion on, everything starts still, with the final numbers showing, and nothing moves until somebody presses Start motion or Play the day.
 
 ## Skills applied
 
-- **impeccable:** Operate mode, the craft floor, and the overdrive rule that a 3D effect must carry the data.
-- **interface-design:** domain first, one focal point per page.
-- **design-taste-frontend:** plain copy, equal edges, no stock AI look.
-- **emil-design-eng, animate, animation-performance:** springs for the beads, only transform and opacity elsewhere, nothing drawn while it is off screen.
+impeccable, interface-design, design-taste-frontend, emil-design-eng, dataviz.
 
 ## Done means
 
-- Works at 1920, 1440, 1200, 1024, 768, 390 and 320 wide with no sideways scroll.
-- Every control works by keyboard with a visible focus ring.
-- Without 3D support the same day shows as a flat curve.
+- Works from 1920 down to 320 wide with no sideways scroll.
+- Every control and every chart works by keyboard.
 - Asking works in English, and in common Telugu and Hindi words.

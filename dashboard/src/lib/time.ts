@@ -1,18 +1,3 @@
-import { useEffect, useState } from 'react'
-
-const IST = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', hourCycle: 'h23' })
-const isEvening = () => { const h = Number(IST.format(new Date())); return h < 7 || h >= 18 }
-
-/** True once the sun is down in Hyderabad. It only softens the sky. */
-export function useEvening(): boolean {
-  const [evening, set] = useState(isEvening)
-  useEffect(() => {
-    const timer = window.setInterval(() => set(isEvening()), 300_000)
-    return () => clearInterval(timer)
-  }, [])
-  return evening
-}
-
 export function clock(hour: number): string {
   const total = Math.round(hour * 60)
   const h = Math.floor(total / 60) % 24

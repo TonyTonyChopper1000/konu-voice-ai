@@ -51,7 +51,7 @@ export const CONVERSATIONS: Conversation[] = conversations.map((c) => {
 export const conversation = (id: string) => CONVERSATIONS.find((c) => c.id === id)
 
 export type Call = {
-  at: number; line: number; name: string; wants: string; agent: string; result: Result; seconds: number
+  id: string; at: number; line: number; name: string; wants: string; agent: string; result: Result; seconds: number
   score?: Score; budget?: string; next?: string; visit?: [day: string, time: string]; talk?: string
 }
 
@@ -65,11 +65,13 @@ type Row = { time: string; line: number; result: string; next?: string; visit?: 
 export const DAY: Call[] = (calls as Row[]).map((r) => {
   const c = r.talk ? conversation(r.talk)! : undefined
   return {
-    at: hour(r.time), line: r.line, result: r.result as Result, next: r.next && whole(r.next), talk: r.talk, visit: r.visit?.map(whole) as Call['visit'],
+    id: (c?.client ?? r.name!).toLowerCase(), at: hour(r.time), line: r.line, result: r.result as Result, next: r.next && whole(r.next), talk: r.talk, visit: r.visit?.map(whole) as Call['visit'],
     name: c?.client ?? r.name!, wants: c?.wants ?? r.wants!, agent: c?.agent ?? r.agent!, seconds: c?.seconds ?? r.seconds!,
     score: (c?.summary.score ?? r.score) as Score | undefined, budget: c ? c.summary.budget ?? 'Not said yet' : r.budget,
   }
 })
+
+export const callById = (id: string) => DAY.find((c) => c.id === id)
 
 /** The sample day is stopped at twenty to six, with the lines still busy. */
 export const NOW = 17 + 40 / 60
@@ -93,3 +95,13 @@ export const VISITS = ['Saturday', 'Sunday', 'Monday'].map((day) => ({ day, call
 const CLOCK = /(\d+):(\d+)\s(am|pm)/
 const due = (c: Call) => { const [, h, m, half] = CLOCK.exec(c.next!)!; return (Number(h) % 12) + (half === 'pm' ? 12 : 0) + Number(m) / 60 }
 export const CALLBACKS = DAY.filter((c) => c.result === 'callback').sort((a, b) => due(a) - due(b))
+
+/** People the agent still has something to do for. */
+export const LEADS = ANSWERED.filter((c) => c.next !== 'No more calls')
+export const PLACES = ['3 BHK flat, Kokapet', '2 BHK flat, Miyapur', 'Plot, Shadnagar', 'Villa, Tellapur']
+
+/** The most somebody said they would spend, in lakh. 0 when they gave no number. */
+export const lakh = (budget?: string) => {
+  const m = /([\d.]+)(?: to ([\d.]+))? (crore|lakh)/.exec(budget ?? '')
+  return m ? Math.max(Number(m[1]), Number(m[2] ?? 0)) * (m[3] === 'crore' ? 100 : 1) : 0
+}

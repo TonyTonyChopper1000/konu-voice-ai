@@ -1,9 +1,7 @@
 import { useSyncExternalStore } from 'react'
-import { flushSync } from 'react-dom'
 import { ask, type Answer } from './ask'
 import { focusOn } from './focus'
 import { linesNow } from './live'
-import { still } from './motion'
 
 export type Said = { id: number; question: string; answer: Answer | null }
 type State = { open: boolean; said: Said[] }
@@ -11,12 +9,6 @@ let state: State = { open: false, said: [] }
 const listeners = new Set<() => void>()
 const set = (next: Partial<State>) => { state = { ...state, ...next }; listeners.forEach((l) => l()) }
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
-
-/** The page makes room for the dock, so opening it is one smooth change of the whole page. */
-const swing = (change: () => void) => {
-  if (document.startViewTransition && !still()) document.startViewTransition(() => flushSync(change))
-  else change()
-}
 
 let count = 0
 let helper: 'unknown' | 'ready' | 'off' = 'unknown'
@@ -42,14 +34,13 @@ export function askNow(question: string) {
     set({ said: state.said.map((s) => (s.id === id ? { ...s, answer: a } : s)) })
     if (id === count) focusOn(a.focus ?? null)
   }
-  set({ said: [...state.said, { id, question: q, answer: null }] }) // first, so an answer never arrives before its question
-  if (!state.open) swing(() => set({ open: true }))
+  set({ open: true, said: [...state.said, { id, question: q, answer: null }] })
   if (answer.unsure && helper !== 'off') void askClaude(q).then((a) => finish(a ?? answer))
   else setTimeout(() => finish(answer), 60)
 }
 
-export const openDock = () => swing(() => set({ open: true }))
-/** The calls an answer lit up stay lit after the dock closes, so they can be seen on a phone too. */
-export const closeDock = () => swing(() => set({ open: false }))
+export const openDock = () => set({ open: true })
+/** The calls an answer marked stay marked after the panel closes, so they can be seen on a phone too. */
+export const closeDock = () => set({ open: false })
 export const clearDock = () => { set({ said: [] }); focusOn(null) }
 export const useDock = () => useSyncExternalStore(subscribe, () => state)
