@@ -1,6 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { startWaves } from '../lib/voicewave'
 
+const LINKS = [
+  { name: 'Zoho CRM', does: 'Leads and status' },
+  { name: 'WhatsApp', does: 'Brochures and reminders' },
+  { name: 'Sarvam', does: 'Telugu and Hindi voices' },
+  { name: 'n8n', does: 'Call workflow' },
+  { name: 'Supabase', does: 'Calls and live data' },
+]
+
 /** Hero: just the voice waves, moving on their own. The AI (blue) and the client (pink) take turns. */
 export function Theatre() {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -26,6 +34,11 @@ export function Theatre() {
         <h2 id="hero-title">Calls every lead, in their language</h2>
       </div>
       <canvas ref={canvas} aria-hidden="true" />
+      <ul className="vt-links" aria-label="Connected to">
+        {LINKS.map((l, i) => (
+          <li key={l.name} style={{ animationDelay: `${i * 0.6}s` }}><b>{l.name}</b><small>{l.does}</small></li>
+        ))}
+      </ul>
     </section>
   )
 }

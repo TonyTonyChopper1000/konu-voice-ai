@@ -846,3 +846,9 @@ li[data-step='3'] .rh-bar i { background: linear-gradient(90deg, #c4003e, var(--
 .vt-hero-text .rh-live { justify-content: center; }
 .vt-hero-text h2 { margin-top: 6px; }
 @media (max-width: 640px) { .vt-only canvas { height: 200px; } }
+
+.vt-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+.vt-links li { display: grid; padding: 7px 14px; border-radius: 12px; text-align: center; background: rgb(255 255 255 / 0.05); border: 1px solid rgb(120 190 255 / 0.2); animation: link-glow 3s ease-in-out infinite; }
+.vt-links b { font-size: 14px; font-weight: 650; color: #fff; }
+.vt-links small { font-size: 12px; color: rgb(190 222 250 / 0.65); }
+@keyframes link-glow { 50% { border-color: rgb(98 224 255 / 0.55); box-shadow: 0 0 18px -6px rgb(98 224 255 / 0.7); } }
