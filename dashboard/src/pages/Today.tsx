@@ -1,6 +1,6 @@
 import { Endings, Hours, Properties, Voices } from '../components/charts'
 import { Kpis } from '../components/Kpis'
-import { Radar } from '../components/Radar'
+import { Theatre } from '../components/Theatre'
 import { LiveLines } from '../components/Live'
 import { Together } from '../components/Together'
 import { Key, Part, ResultMark, ScoreMark } from '../components/ui'
@@ -24,7 +24,7 @@ export function Today() {
   return (
     <>
     <h1 className="sr">Today</h1>
-    <Radar />
+    <Theatre />
     <Kpis />
     <div className="split">
       <div className="sheet">

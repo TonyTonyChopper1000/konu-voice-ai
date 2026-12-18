@@ -1,5 +1,7 @@
 # Design prompt: KONU Voice Agent dashboard
 
+Version 5, 18 December 2026. The owner did not like the radar either. The hero is now a **voice wave theatre**: the four sample calls replay one after another as Siri-like voice waves driven by each recording's real loudness, blue when the AI speaks and pink when the client speaks, with the words appearing as chat bubbles in Telugu or Hindi with English underneath. When a call ends, its outcome card shows. Listen with sound plays the real recording in sync. The four funnel numbers sit underneath.
+
 Version 4, 18 December 2026. The owner wanted more features and detail, and a cooler hero than the stream. Changes from version 3:
 
 - **Hero:** a dark "live call centre" radar. Each of the day's calls is a blip at the time it was made; the closer to the glowing core, the further the call got (called, picked up, interested, visit). Visits glow pink with names. A sweep turns, calls drop in from the edge, the AI voices circle the core. Beside it, four glass funnel cards and a live feed. Play the day replays 10 am to now.
