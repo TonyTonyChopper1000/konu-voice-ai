@@ -837,3 +837,11 @@ li[data-step='3'] .rh-bar i { background: linear-gradient(90deg, #c4003e, var(--
   .vt-bubbles li { max-width: 96%; }
   .vt-bubbles p { font-size: 15px; }
 }
+
+/* v6: hero is only the animation */
+.vt-only { position: relative; overflow: hidden; padding: 28px var(--pad) 18px; background: radial-gradient(70% 80% at 50% 60%, rgb(40 110 220 / calc(0.12 + var(--lvl, 0.2) * 0.25)), transparent 70%); }
+.vt-only canvas { display: block; width: 100%; height: 300px; }
+.vt-hero-text { text-align: center; }
+.vt-hero-text .rh-live { justify-content: center; }
+.vt-hero-text h2 { margin-top: 6px; }
+@media (max-width: 640px) { .vt-only canvas { height: 200px; } }
