@@ -53,14 +53,17 @@ export const conversation = (id: string) => CONVERSATIONS.find((c) => c.id === i
 export type Call = {
   id: string; at: number; line: number; name: string; wants: string; agent: string; result: Result; seconds: number
   score?: Score; budget?: string; next?: string; visit?: [day: string, time: string]; talk?: string
+  /** The language they mostly spoke, and what held them back. Only for calls that were picked up. */
+  lang?: Lang; held?: string
 }
+export type Lang = 'Telugu' | 'Hindi' | 'English'
 
 /** Keeps 11:00 and am on one line. */
 const whole = (s: string) => s.replace(/ (am|pm)\b/g, '\u00a0$1')
 
 const hour = (t: string) => Number(t.split(':')[0]) + Number(t.split(':')[1]) / 60
 
-type Row = { time: string; line: number; result: string; next?: string; visit?: string[]; talk?: string; name?: string; wants?: string; agent?: string; seconds?: number; score?: string; budget?: string }
+type Row = { time: string; line: number; result: string; next?: string; visit?: string[]; talk?: string; name?: string; wants?: string; agent?: string; seconds?: number; score?: string; budget?: string; lang?: string; held?: string }
 
 export const DAY: Call[] = (calls as Row[]).map((r) => {
   const c = r.talk ? conversation(r.talk)! : undefined
@@ -68,6 +71,7 @@ export const DAY: Call[] = (calls as Row[]).map((r) => {
     id: (c?.client ?? r.name!).toLowerCase(), at: hour(r.time), line: r.line, result: r.result as Result, next: r.next && whole(r.next), talk: r.talk, visit: r.visit?.map(whole) as Call['visit'],
     name: c?.client ?? r.name!, wants: c?.wants ?? r.wants!, agent: c?.agent ?? r.agent!, seconds: c?.seconds ?? r.seconds!,
     score: (c?.summary.score ?? r.score) as Score | undefined, budget: c ? c.summary.budget ?? 'Not said yet' : r.budget,
+    lang: r.lang as Lang | undefined, held: r.held,
   }
 })
 
@@ -105,3 +109,25 @@ export const lakh = (budget?: string) => {
   const m = /([\d.]+)(?: to ([\d.]+))? (crore|lakh)/.exec(budget ?? '')
   return m ? Math.max(Number(m[1]), Number(m[2] ?? 0)) * (m[3] === 'crore' ? 100 : 1) : 0
 }
+
+// ---------------------------------------------------------------- more ways to read the same day
+
+export const LANGS: Lang[] = ['Telugu', 'Hindi', 'English']
+
+export type Mood = 'Keen' | 'Open' | 'Cool'
+/** How the call felt, read from how it ended. */
+export const moodOf = (c: Call): Mood | undefined =>
+  c.result === 'none' ? undefined : ['visit', 'person'].includes(c.result) || c.score === 'Hot' ? 'Keen' : ['no', 'stop'].includes(c.result) ? 'Cool' : 'Open'
+
+/** How close somebody is to a visit, out of 100. */
+export const intent = (c: Call) => {
+  const base = { Hot: 82, Warm: 62, Normal: 40, Cold: 14 }[c.score ?? 'Cold']
+  const bump = c.result === 'visit' ? 14 : c.result === 'person' ? 10 : c.result === 'interested' ? 6 : c.result === 'callback' ? 3 : 0
+  return Math.min(98, base + bump + Math.round(c.seconds / 30))
+}
+
+/** What held people back, most often first. */
+export const HELD = Object.entries(DAY.reduce<Record<string, number>>((m, c) => { if (c.held) m[c.held] = (m[c.held] ?? 0) + 1; return m }, {}))
+  .map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n)
+
+export const TALK_TOTAL = ANSWERED.reduce((n, c) => n + c.seconds, 0)

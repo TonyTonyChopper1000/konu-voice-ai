@@ -35,7 +35,10 @@ To let Claude Haiku 5.5 take the questions it cannot count, add `ANTHROPIC_API_K
 | The sample day of calls. Every number is counted from this list | `src/data/calls.json`, read by `src/data/day.ts` |
 | Who is on the phone now, in the sample | `src/lib/live.ts` |
 | The question box | `src/lib/ask.ts`, `src/components/Ask.tsx` |
-| The moving stream at the top | `src/components/Hero.tsx`, `src/lib/flow.ts` |
+| The radar at the top of Today | `src/components/Radar.tsx`, `src/lib/radar.ts` |
+| The tiles against yesterday, and the sample week | `src/components/Kpis.tsx`, `src/data/week.ts` |
+| The lead panel on Leads (notes stay in the browser) | `src/components/LeadDrawer.tsx` |
+| Analytics | `src/pages/Analytics.tsx` |
 | The charts | `src/components/charts.tsx` |
 | One call: recording, summary, words | `src/components/CallDetail.tsx` |
 | The four sample conversations, with English meaning | `src/data/conversations.json` |

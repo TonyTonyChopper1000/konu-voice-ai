@@ -1,5 +1,15 @@
 # Design prompt: KONU Voice Agent dashboard
 
+Version 4, 18 December 2026. The owner wanted more features and detail, and a cooler hero than the stream. Changes from version 3:
+
+- **Hero:** a dark "live call centre" radar. Each of the day's calls is a blip at the time it was made; the closer to the glowing core, the further the call got (called, picked up, interested, visit). Visits glow pink with names. A sweep turns, calls drop in from the edge, the AI voices circle the core. Beside it, four glass funnel cards and a live feed. Play the day replays 10 am to now.
+- **Tiles under the hero:** six numbers against yesterday with a 7-day sparkline.
+- **Calls:** filters for property, voice, score and language, a running total, and CSV export.
+- **Leads:** filters and sort, a chance-of-visit bar, and a lead panel with history, next step, copy-ready WhatsApp message and a private note.
+- **Analytics page:** last 7 days, best hours, each property's funnel, mood, what held people back, Preeti and Rohit scorecard, talk length against result, languages.
+
+Version 3 notes follow.
+
 Version 3, 18 December 2026. Version 2 was a light blue sky with a 3D arch of calls. The owner found it too plain and empty, and did not want the sky, the 3D arch or that layout. He chose "clean white": white and compact, with clear numbers and charts and only touches of sky blue.
 
 ## The job

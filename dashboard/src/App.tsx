@@ -3,6 +3,7 @@ import { AskBox, AskButton, AskDock } from './components/Ask'
 import { callById } from './data/day'
 import { useDock } from './lib/dock'
 import { Link, usePath } from './lib/router'
+import { Analytics } from './pages/Analytics'
 import { Calls } from './pages/Calls'
 import { Guide } from './pages/Guide'
 import { Leads } from './pages/Leads'
@@ -12,6 +13,7 @@ const PAGES = [
   { path: '/', name: 'Today' },
   { path: '/calls', name: 'Calls' },
   { path: '/leads', name: 'Leads' },
+  { path: '/analytics', name: 'Analytics' },
   { path: '/guide', name: 'Guide' },
 ]
 
@@ -42,6 +44,7 @@ export function App() {
         {path === '/' && <Today />}
         {(path === '/calls' || call) && <Calls open={call} />}
         {path === '/leads' && <Leads />}
+        {path === '/analytics' && <Analytics />}
         {path === '/guide' && <Guide />}
         {!page && !call && <div className="sheet missing"><h1>Page not found</h1><p>There is nothing at this address.</p><Link to="/" className="button">Go to Today</Link></div>}
       </main>
