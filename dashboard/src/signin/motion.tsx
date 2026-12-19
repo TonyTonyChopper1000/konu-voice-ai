@@ -24,7 +24,8 @@ export function Greeting({ className, every = 2600 }: { className: string; every
   // Telugu and Devanagari letters join up, so those go as one piece; English goes letter by letter.
   const parts = g.lang === 'en' ? [...g.text] : [g.text]
   return (
-    <p className={className} aria-label="Namaskaram, Namaste, Hello">
+    <p className={className}>
+      <span className="sr-only">Namaskaram, Namaste, Hello</span>
       <AnimatePresence mode="wait" initial={false}>
         <motion.span key={g.text} lang={g.lang} aria-hidden="true" className="mk-greet" exit={{ opacity: 0, y: '-0.2em', filter: 'blur(10px)', transition: { duration: 0.32, ease: EASE } }}>
           {parts.map((ch, k) => (

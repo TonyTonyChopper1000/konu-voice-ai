@@ -13,7 +13,7 @@ const TABS = [
 export function TabBar({ path, onMore }: { path: string; onMore: () => void }) {
   const here = navFor(path)
   return (
-    <nav className="tabbar" aria-label="Main">
+    <nav className="tabbar" aria-label="Quick links">
       {TABS.map((t) => (
         <Link key={t.to} to={t.to} current={here === t.to} className="tabbar-item"><t.icon size={21} aria-hidden="true" /><span>{t.name}</span></Link>
       ))}

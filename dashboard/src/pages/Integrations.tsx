@@ -36,7 +36,7 @@ async function check(kind: string): Promise<CheckResult> {
   const res = (error as { context?: Response }).context
   const body = res ? await res.clone().json().catch(() => null) : null
   if (body?.detail || body?.error) return { ok: false, detail: body.detail ?? body.error }
-  return { ok: false, detail: res?.status === 404 ? 'The integrations edge function is not deployed yet.' : 'The check could not run. Is the integrations edge function deployed?' }
+  return { ok: false, detail: res?.status === 404 ? 'The connection checker is not set up yet. Ask KONU support.' : 'The check could not run. Try again in a minute.' }
 }
 
 type State = 'connected' | 'saved' | 'problem' | 'off'

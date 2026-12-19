@@ -17,9 +17,9 @@ export async function dispatch(action: 'test_call' | 'call' | 'agent_sync' | 'pi
   if (res && typeof res.json === 'function') {
     const detail = await res.clone().json().catch(() => null)
     if (detail?.error || detail?.reason) return { ok: false, ...detail }
-    if (res.status === 404) return { ok: false, error: 'The dispatch edge function is not deployed yet (see Numbers & lines).' }
+    if (res.status === 404) return { ok: false, error: 'The calling service is not set up yet. Ask KONU support.' }
   }
-  return { ok: false, error: /Failed to send|fetch/i.test(error.message) ? 'The dispatch edge function could not be reached. Is it deployed?' : error.message }
+  return { ok: false, error: /Failed to send|fetch/i.test(error.message) ? 'The calling service could not be reached. Try again in a minute.' : error.message }
 }
 
 export type LiveCall = {
