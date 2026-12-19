@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
+import { useMotionLevel } from '../lib/motionPref'
 import { useState } from 'react'
 import { STATUS_NAME } from '../lib/db'
 import { useAgentsNav } from '../lib/queries'
@@ -11,7 +12,7 @@ const readClosed = (): string[] => { try { return JSON.parse(localStorage.getIte
 
 /** The highlight behind the current page, which slides to the new item when the page changes. */
 function Pill() {
-  const still = useReducedMotion()
+  const still = useMotionLevel() === 'off'
   return <motion.span layoutId="rail-pill" className="rail-pill" aria-hidden="true" transition={still ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }} />
 }
 

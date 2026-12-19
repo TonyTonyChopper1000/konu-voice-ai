@@ -22,7 +22,9 @@ const RIBBONS = [
   { speed: -0.6, k: 1.2, c: 0.5, a: 0.4, off: 5.3, s: 0.26 },
 ]
 
-export function startWaves(canvas: HTMLCanvasElement, read: (seconds: number) => { level: number; who: Who }, onWho?: (who: Who) => void) {
+export type Tune = { speed: number; amplitude: number; bursts: boolean }
+
+export function startWaves(canvas: HTMLCanvasElement, read: (seconds: number) => { level: number; who: Who }, onWho?: (who: Who) => void, tune: () => Tune = () => ({ speed: 1, amplitude: 1, bursts: true })) {
   const ctx = canvas.getContext('2d')!
   let w = 0, h = 0, dpr = 1, raf = 0, moving = false, seen = true
   const orb = createOrb()
@@ -77,11 +79,13 @@ export function startWaves(canvas: HTMLCanvasElement, read: (seconds: number) =>
   }
 
   function draw(s: number) {
-    const { level: target, who } = read(s)
+    const t = tune()
+    const { level: raw, who } = read(s)
+    const target = raw * t.amplitude
     level += (target - level) * 0.1
     if (who) tone += ((who === 'client' ? 1 : 0) - tone) * 0.05
     if (who && who !== lastWho) {
-      if (lastWho) rings.push({ r: 0, life: 1, c: mix(PALETTE.agent[0], PALETTE.client[0], who === 'client' ? 1 : 0) })
+      if (lastWho && t.bursts) rings.push({ r: 0, life: 1, c: mix(PALETTE.agent[0], PALETTE.client[0], who === 'client' ? 1 : 0) })
       lastWho = who
       onWho?.(who)
     }
@@ -120,7 +124,7 @@ export function startWaves(canvas: HTMLCanvasElement, read: (seconds: number) =>
     }
 
     // sparks thrown off when the voice is loud, drifting outwards
-    if (moving && level > 0.3 && Math.random() < level * 0.7) {
+    if (moving && t.bursts && level > 0.3 && Math.random() < level * 0.7) {
       const dir = Math.random() < 0.5 ? -1 : 1
       sparks.push({ x: w / 2 + dir * Math.random() * w * 0.08, y: mid + (Math.random() - 0.5) * h * 0.3 * level, vx: dir * (0.6 + Math.random() * 1.8), vy: (Math.random() - 0.5) * 0.8, life: 1, c: mix(PALETTE.agent[0], PALETTE.client[0], tone) })
     }
@@ -142,7 +146,7 @@ export function startWaves(canvas: HTMLCanvasElement, read: (seconds: number) =>
   }
 
   const frame = (now: number) => {
-    elapsed += Math.min(0.1, (now - previous) / 1000)
+    elapsed += Math.min(0.1, (now - previous) / 1000) * tune().speed
     previous = now
     draw(elapsed)
     raf = requestAnimationFrame(frame)

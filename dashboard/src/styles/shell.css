@@ -160,12 +160,11 @@ kbd { flex: none; padding: 2px 6px; border: 1px solid var(--line-firm); border-b
   .btn-primary:not(:disabled):hover { filter: brightness(1.08); }
   .simple-list li a:hover { background: var(--wash); }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .skeleton span { animation: shimmer 1.4s linear infinite; }
-  .live-pill[data-busy='true'] i { animation: beat 1.6s ease-out infinite; }
-  .pop, .cmdk[open] { animation: pop-in 160ms var(--out); }
-  .rail { transition: translate 220ms var(--out); }
-}
+.skeleton span { animation: shimmer 1.4s linear infinite; }
+.live-pill[data-busy='true'] i { animation: beat 1.6s ease-out infinite; }
+.pop, .cmdk[open] { animation: pop-in 160ms var(--out); }
+.rail { transition: translate 220ms var(--out); }
+
 @keyframes shimmer { to { background-position: -200% 0; } }
 @keyframes beat { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 55%, transparent); } 100% { box-shadow: 0 0 0 7px transparent; } }
 @keyframes pop-in { from { opacity: 0; translate: 0 -4px; } }
@@ -196,4 +195,3 @@ kbd { flex: none; padding: 2px 6px; border: 1px solid var(--line-firm); border-b
 .splash img { animation: splash 1.2s ease-in-out infinite alternate; }
 @keyframes splash { from { opacity: 0.45; } }
 .vt-logo { view-transition-name: konu-logo; }
-@media (prefers-reduced-motion: reduce) { .splash img { animation: none; } }

@@ -1,5 +1,6 @@
 // Motion pieces for the sign-in screen. Every one holds still for reduced motion.
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react'
+import { AnimatePresence, motion, useMotionValue, useSpring } from 'motion/react'
+import { useMotionLevel } from '../lib/motionPref'
 import { useEffect, useState, type ReactNode } from 'react'
 
 export const EASE = [0.22, 1, 0.36, 1] as const
@@ -12,7 +13,7 @@ export const GREETINGS = [
 
 /** Namaskaram, Namaste, Hello in turn, each letter rising out of a blur. */
 export function Greeting({ className, every = 2600 }: { className: string; every?: number }) {
-  const still = useReducedMotion()
+  const still = useMotionLevel() === 'off'
   const [i, setI] = useState(0)
   useEffect(() => {
     if (still) return
@@ -38,7 +39,7 @@ export function Greeting({ className, every = 2600 }: { className: string; every
 
 /** A button that leans towards the pointer, with its label leaning a little further. */
 export function Magnetic({ children, className, onClick, type = 'button', disabled, pull = 0.35 }: { children: ReactNode; className: string; onClick?: () => void; type?: 'button' | 'submit'; disabled?: boolean; pull?: number }) {
-  const still = useReducedMotion()
+  const still = useMotionLevel() === 'off'
   const x = useMotionValue(0), y = useMotionValue(0)
   const sx = useSpring(x, { stiffness: 220, damping: 16, mass: 0.4 }), sy = useSpring(y, { stiffness: 220, damping: 16, mass: 0.4 })
   const ix = useSpring(useMotionValue(0), { stiffness: 220, damping: 16 }), iy = useSpring(useMotionValue(0), { stiffness: 220, damping: 16 })

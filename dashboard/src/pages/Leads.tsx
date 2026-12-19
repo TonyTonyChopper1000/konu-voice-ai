@@ -1,7 +1,8 @@
 // Leads: a pipeline by stage, or a list. Open one for everything about them.
 import { Ban, Download, Flame, LayoutGrid, List, MessageCircle, Plus, Search, Users } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
+import { useMotionLevel } from '../lib/motionPref'
 import { useEffect, useState } from 'react'
 import { CallDrawer, CallsTable, CallNow, Pager, when } from '../app/calls'
 import { Empty, Failed, Loading } from '../app/states'
@@ -52,7 +53,7 @@ export function LeadsPage({ open }: { open?: string }) {
   const openLead = (id: string) => go(`/leads/${id}`, true)
   const qc = useQueryClient()
   const toast = useToast()
-  const still = useReducedMotion()
+  const still = useMotionLevel() === 'off'
   const [over, setOver] = useState<LeadStage | null>(null)
   // Drag a card to another column: moved at once on screen, then saved; put back if saving fails.
   const moveLead = async (id: string, from: LeadStage, to: LeadStage) => {

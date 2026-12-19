@@ -1,4 +1,5 @@
 import { ArrowUp, MessageCircleQuestion, Mic, X } from 'lucide-react'
+import { motionLevel } from '../lib/motionPref'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { STARTERS, type Answer } from '../lib/ask'
 import { askNow, clearDock, closeDock, openDock, useDock, type Said } from '../lib/dock'
@@ -64,7 +65,7 @@ export function AskDock() {
   useEffect(() => {
     const el = list.current
     const turn = el?.querySelector<HTMLElement>('.turn:last-of-type')
-    if (el && turn) el.scrollTo({ top: turn.offsetTop - 12, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    if (el && turn) el.scrollTo({ top: turn.offsetTop - 12, behavior: motionLevel() === 'full' ? 'smooth' : 'auto' })
   }, [last?.id, done])
   useEffect(() => {
     if (!open) return

@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { ADMIN_EMAIL, CONFIGURED, SKIP_AUTH } from './env'
+import { motionLevel } from './motionPref'
 import { supabase } from './supabase'
 
 export type Auth =
@@ -39,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The KONU logo morphs from the sign-in screen into the sidebar.
       const go = () => setAuth({ status: 'signed_in', email, session })
       const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown }
-      if (doc.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) doc.startViewTransition(() => flushSync(go))
+      if (doc.startViewTransition && motionLevel() !== 'off') doc.startViewTransition(() => flushSync(go))
       else go()
     }
 

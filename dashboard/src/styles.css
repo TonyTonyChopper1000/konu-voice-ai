@@ -210,12 +210,11 @@ li[data-state='talking'] .line-no { background: var(--deep); color: #fff; }
 .cord path { fill: none; stroke: var(--blue); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
 .lines li:is([data-state='free'], [data-state='kept']) .cord { display: none; }
 .cord[data-state='ringing'] svg { scale: 1 0.2; }
-@media (prefers-reduced-motion: no-preference) {
-  .cord svg { animation: run 5s linear infinite; }
-  .lines li:nth-child(2) .cord svg { animation-delay: -1.7s; animation-duration: 4.3s; }
-  .lines li:nth-child(3) .cord svg { animation-delay: -3.1s; animation-duration: 5.8s; }
-  .cord[data-paused='true'] svg { animation-play-state: paused; }
-}
+.cord svg { animation: run 5s linear infinite; }
+.lines li:nth-child(2) .cord svg { animation-delay: -1.7s; animation-duration: 4.3s; }
+.lines li:nth-child(3) .cord svg { animation-delay: -3.1s; animation-duration: 5.8s; }
+.cord[data-paused='true'] svg { animation-play-state: paused; }
+
 @keyframes run { to { transform: translateX(-50%); } }
 
 .side .part { display: flex; flex-direction: column; }
@@ -367,14 +366,13 @@ li[data-state='talking'] .line-no { background: var(--deep); color: #fff; }
 
 /* ---------------------------------------------------------------- motion and pointer */
 
-@media (prefers-reduced-motion: no-preference) {
-  .h-stack { transform-origin: bottom; animation: rise 560ms 120ms var(--out) backwards; }
-  .bars i, .voices i { transform-origin: left; animation: grow 560ms 120ms var(--out) backwards; }
-  .voices tr > :last-child i { transform-origin: right; }
-  .reply > * { animation: show 260ms var(--out) backwards; }
-  .reply > :nth-child(2) { animation-delay: 40ms; } .reply > :nth-child(3) { animation-delay: 90ms; }
-  .ask-mic[aria-pressed='true'] { animation: hear 1.3s ease-in-out infinite; }
-}
+.h-stack { transform-origin: bottom; animation: rise 560ms 120ms var(--out) backwards; }
+.bars i, .voices i { transform-origin: left; animation: grow 560ms 120ms var(--out) backwards; }
+.voices tr > :last-child i { transform-origin: right; }
+.reply > * { animation: show 260ms var(--out) backwards; }
+.reply > :nth-child(2) { animation-delay: 40ms; } .reply > :nth-child(3) { animation-delay: 90ms; }
+.ask-mic[aria-pressed='true'] { animation: hear 1.3s ease-in-out infinite; }
+
 @keyframes rise { from { transform: scaleY(0); } }
 @keyframes grow { from { transform: scaleX(0); } }
 @keyframes show { from { opacity: 0; transform: translateY(6px); } }
@@ -511,9 +509,8 @@ li[data-state='talking'] .line-no { background: var(--deep); color: #fff; }
   .hours li:nth-child(even) .h-name { color: transparent; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-}
+/* Motion "off" (Settings → Appearance): nothing moves. "Reduced" is in motion.css. */
+:root[data-motion='off'] *, :root[data-motion='off'] *::before, :root[data-motion='off'] *::after { animation: none !important; transition-duration: 0.01ms !important; }
 
 /* ================================================================ v4: the radar, tiles, drawer, analytics */
 
@@ -702,12 +699,11 @@ li[data-step='3'] .rh-bar i { background: linear-gradient(90deg, #c4003e, var(--
 
 /* ---------------------------------------------------------------- motion and sizes */
 
-@media (prefers-reduced-motion: no-preference) {
-  .rh-live i { animation: beat 1.6s ease-out infinite; }
-  .kpis li { animation: show 420ms var(--out) backwards; }
-  .kpis li:nth-child(2) { animation-delay: 50ms; } .kpis li:nth-child(3) { animation-delay: 100ms; } .kpis li:nth-child(4) { animation-delay: 150ms; } .kpis li:nth-child(5) { animation-delay: 200ms; } .kpis li:nth-child(6) { animation-delay: 250ms; }
-  .wk-col, .best-bar i { transform-origin: bottom; animation: rise 560ms 120ms var(--out) backwards; }
-}
+.rh-live i { animation: beat 1.6s ease-out infinite; }
+.kpis li { animation: show 420ms var(--out) backwards; }
+.kpis li:nth-child(2) { animation-delay: 50ms; } .kpis li:nth-child(3) { animation-delay: 100ms; } .kpis li:nth-child(4) { animation-delay: 150ms; } .kpis li:nth-child(5) { animation-delay: 200ms; } .kpis li:nth-child(6) { animation-delay: 250ms; }
+.wk-col, .best-bar i { transform-origin: bottom; animation: rise 560ms 120ms var(--out) backwards; }
+
 @keyframes beat { 70% { box-shadow: 0 0 0 7px rgb(255 45 111 / 0); } 100% { box-shadow: 0 0 0 0 rgb(255 45 111 / 0); } }
 @media (hover: hover) {
   .rh-btn:hover { filter: brightness(1.1); }
@@ -856,12 +852,11 @@ li[data-step='3'] .rh-bar i { background: linear-gradient(90deg, #c4003e, var(--
 .vt-hero-text h2 { color: white; font-size: clamp(32px, 3.5vw, 54px); letter-spacing: -.045em; line-height: 1.04; max-width: 14ch; }
 .vt-only canvas { grid-area: 1 / 2; height: 238px; }
 .vt-only .rh-live i { animation: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .spark-line { stroke-dasharray: 220; animation: trace .85s ease-out; }
-  .views + div { animation: show .32s ease-out; }
-  .kpis li { transition: transform .25s, box-shadow .25s; }
-  .kpis li:hover { transform: translateY(-3px); box-shadow: 0 10px 26px #173b5b0f; }
-}
+.spark-line { stroke-dasharray: 220; animation: trace .85s ease-out; }
+.views + div { animation: show .32s ease-out; }
+.kpis li { transition: transform .25s, box-shadow .25s; }
+.kpis li:hover { transform: translateY(-3px); box-shadow: 0 10px 26px #173b5b0f; }
+
 @keyframes trace { from { stroke-dashoffset: 220; } }
 
 .metrics { padding: 26px var(--pad); background: var(--wash); }
@@ -918,12 +913,11 @@ li[data-step='3'] .rh-bar i { background: linear-gradient(90deg, #c4003e, var(--
 .vt-eq i { width: 3px; height: 100%; border-radius: 2px; background: var(--glow); transform-origin: 50% 50%; transform: scaleY(0.35); transition: background-color 400ms; }
 .vt-only[data-who='client'] .vt-eq i { background: var(--pink-hot); }
 .vt-only canvas { cursor: crosshair; }
-@media (prefers-reduced-motion: no-preference) {
-  .vt-only .rh-live i { animation: beat 1.6s ease-out infinite; }
-  .vt-eq i { animation: eq 900ms ease-in-out infinite; }
-  .vt-eq i:nth-child(2) { animation-delay: -300ms; animation-duration: 700ms; }
-  .vt-eq i:nth-child(3) { animation-delay: -150ms; animation-duration: 1100ms; }
-  .vt-eq i:nth-child(4) { animation-delay: -450ms; animation-duration: 800ms; }
-}
+.vt-only .rh-live i { animation: beat 1.6s ease-out infinite; }
+.vt-eq i { animation: eq 900ms ease-in-out infinite; }
+.vt-eq i:nth-child(2) { animation-delay: -300ms; animation-duration: 700ms; }
+.vt-eq i:nth-child(3) { animation-delay: -150ms; animation-duration: 1100ms; }
+.vt-eq i:nth-child(4) { animation-delay: -450ms; animation-duration: 800ms; }
+
 @keyframes eq { 50% { transform: scaleY(1); } }
 @media (max-width: 680px) { .vt-speaker { justify-content: center; } .vt-title { justify-items: center; } }

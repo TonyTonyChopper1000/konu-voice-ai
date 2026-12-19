@@ -104,16 +104,15 @@
 /* ---------------------------------------------------------------- motion */
 .mk-greet { display: inline-block; transform-style: preserve-3d; }
 .mk-greet > span { display: inline-block; transform-origin: 50% 100%; white-space: pre; }
-@media (prefers-reduced-motion: no-preference) {
-  .si-tag i { animation: si-beat 1.8s ease-out infinite; }
-  .si-card-eq i { animation: si-eq 800ms ease-in-out infinite; }
-  .si-card-eq i:nth-child(2) { animation-delay: -200ms; animation-duration: 650ms; } .si-card-eq i:nth-child(3) { animation-delay: -400ms; }
-  .si-card-eq i:nth-child(4) { animation-delay: -100ms; animation-duration: 900ms; } .si-card-eq i:nth-child(5) { animation-delay: -300ms; animation-duration: 700ms; }
-  .si-busy i { animation: si-eq 600ms ease-in-out infinite; }
-  .si-busy i:nth-child(2) { animation-delay: -150ms; } .si-busy i:nth-child(3) { animation-delay: -300ms; } .si-busy i:nth-child(4) { animation-delay: -450ms; }
-  .si-avatar i { animation: si-beat 1.8s ease-out infinite; }
-}
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+.si-tag i { animation: si-beat 1.8s ease-out infinite; }
+.si-card-eq i { animation: si-eq 800ms ease-in-out infinite; }
+.si-card-eq i:nth-child(2) { animation-delay: -200ms; animation-duration: 650ms; } .si-card-eq i:nth-child(3) { animation-delay: -400ms; }
+.si-card-eq i:nth-child(4) { animation-delay: -100ms; animation-duration: 900ms; } .si-card-eq i:nth-child(5) { animation-delay: -300ms; animation-duration: 700ms; }
+.si-busy i { animation: si-eq 600ms ease-in-out infinite; }
+.si-busy i:nth-child(2) { animation-delay: -150ms; } .si-busy i:nth-child(3) { animation-delay: -300ms; } .si-busy i:nth-child(4) { animation-delay: -450ms; }
+.si-avatar i { animation: si-beat 1.8s ease-out infinite; }
+
+@media (hover: hover) {
   .si-submit:not(:disabled):hover { background-position: 100% 100%; box-shadow: 0 22px 40px -16px rgb(244 0 77 / 0.95); }
   .si-submit:not(:disabled):hover::after { transform: translateX(120%); transition: transform 800ms var(--si-ease); }
   .si-submit:not(:disabled):hover .si-arrow { transform: translateX(5px); }

@@ -1,10 +1,11 @@
 // The only page a signed-out visitor sees. Email and password of the Supabase user; only the KONU admin
 // account gets in. The brand panel shows what the console runs: an AI agent talking in three languages.
 import { AlertTriangle, Eye, EyeOff, Languages, Lock, Mail, PhoneCall, ShieldCheck, Timer } from 'lucide-react'
-import { AnimatePresence, motion, useAnimate, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
+import { AnimatePresence, motion, useAnimate, useMotionValue, useSpring, useTransform } from 'motion/react'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { signInWithPassword, useAuth } from '../lib/auth'
 import { ADMIN_EMAIL } from '../lib/env'
+import { useMotionLevel } from '../lib/motionPref'
 import { EASE, Greeting, Magnetic } from './motion'
 import { VoiceField } from './VoiceField'
 import './signin.css'
@@ -19,7 +20,7 @@ const LINES = [
 
 /** A glass card with the call going on right now: who is talking, a live equaliser and the line they said. */
 function LiveCard() {
-  const still = useReducedMotion()
+  const still = useMotionLevel() === 'off'
   const [i, setI] = useState(0)
   const [secs, setSecs] = useState(42)
   useEffect(() => {
@@ -65,7 +66,7 @@ export function SignIn() {
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const refused = auth.status === 'signed_out' && auth.refused
-  const still = useReducedMotion()
+  const still = useMotionLevel() === 'off'
   const pulse = useRef(0)
   const [formScope, animateForm] = useAnimate()
 

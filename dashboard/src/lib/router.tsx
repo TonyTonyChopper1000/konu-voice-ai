@@ -1,4 +1,5 @@
 import { useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
+import { motionLevel } from './motionPref'
 import { flushSync } from 'react-dom'
 
 // A preview that is not served from the root of its own address keeps the page in the hash: #/agents/abc/script
@@ -53,7 +54,7 @@ export function go(to: string, stay = false) {
     if (target) target.scrollIntoView()
     else window.scrollTo(0, 0)
   }
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const still = motionLevel() === 'off'
   if (document.startViewTransition && !still && !stay) document.startViewTransition(move)
   else move()
   if (!stay) document.getElementById('main')?.focus({ preventScroll: true })
