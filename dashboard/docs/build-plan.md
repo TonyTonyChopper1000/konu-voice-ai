@@ -20,6 +20,7 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 | 5 | Instant leads, Campaigns (lists, scheduler, retries) | **Done** |
 | 6 | Performance, Usage & cost, Home command center, notifications | **Done** |
 | 7 | Integrations, Settings (DNC, caller memory, notifications) | **Done** |
+| 10 | Ads: attribution on every lead, campaign → project in the console, a daily retry policy per source, lists from ad leads, conversions back to Meta and Google, cost per campaign, consent checked at dial time | **Built**: needs the Meta dataset ID and Google Ads customer and conversion action IDs on Integrations |
 | 11 | Google Sheets: import a tab into a campaign, call new rows live and write each result back, keep a sheet of every lead | **Built**: connect Google Sheets on Integrations and deploy the `sheets` function |
 | 13 | Follow-ups: every lead's next action, automatic follow-up calls, reminders, overdue alerts, pilot numbers | **Done**: WhatsApp reminders are sent once phase 12's sender is in |
 | 14a | Requirement-intake template and the 108-scenario test suite (Agent → Tests) | **Done**: runs need the KONU assistant switched on (ANTHROPIC_API_KEY in Vercel) |
@@ -144,3 +145,13 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 - **Export:** a tab is replaced with every lead, their latest call and a column per captured field, when anything changed (`sheet_lead_results` view).
 - **When it runs:** on every engine tick (n8n, every few minutes) before the dialler, and from *Sync now*; up to 200 rows per sheet per run. One sheet failing records its error and never stops the others.
 - **Deploy:** `npx supabase functions deploy sheets` (and redeploy `n8n-events` and `integrations`).
+
+## Phase 10 notes: ad-driven outbound
+
+- **Attribution** (`…0013_ads.sql`): `lead.created` takes `attribution` {platform, campaign_id, campaign_name, adset_id, ad_id, form_id, lead_id, gclid, fbclid, utm_*}. `apply_call_event` now wraps the old handler (`apply_call_event_core`) and calls `attribute_lead`, which keeps the lead's first ad, lists the campaign in `ad_campaigns`, and fills an empty project from the campaign's mapping. n8n's intake lane sends the attribution; the old `PROJECT_BY_CAMPAIGN` Code-node table is gone. Instant leads → *Ad campaigns* sets each campaign's project, and doing so fills the project on that campaign's earlier leads.
+- **Speed:** a lead is queued and dialled straight after `lead.created` (the existing path), inside the calling window; outside it, it waits for the window.
+- **Retry policy per source:** `lead_sources.retry_policy` is `{"mode": "agent"}` (the agent's delays) or `{"mode": "daily", "days": 4}`: one try on each of the next calling days, at the time of the first try. A requested callback replaces the plan. New Meta sources default to 4 days.
+- **Campaigns from ad leads:** New campaign → Leads already here can filter by ad campaign and arrival dates.
+- **Conversions:** reaching interested / visit scheduled / visited / booked records `QualifiedLead`, `VisitBooked`, `VisitAttended`, `Booked` (with any earlier milestone not yet sent) in `ad_conversions`. Each engine tick sends them (`_shared/ads.ts`): Meta Conversions API to the dataset (event_id `konu-<id>`, Meta lead id or hashed phone and email, within 7 days), Google Ads `uploadClickConversions` (gclid, else hashed phone and email; one conversion action per milestone; within 90 days). Failures retry up to 5 times; without the keys they wait.
+- **Cost per campaign:** spend for the last 30 days is pulled hourly (Meta insights, Google Ads `googleAds:search`) into `ad_spend`. Performance → *Ad campaigns* shows spend, leads, qualified, visits and bookings, with cost per lead, per qualified lead and per visit (`ad_campaign_report`).
+- **Consent at dial time:** `start_call` checks permission again, separately from "able to dial" (a valid number not on DNC): an ad lead that did not agree to calls is not dialled, and a campaign marked *Promotional* (people who never enquired) cannot start, or dial, until Settings → Calling confirms the registered 140-series number and DLT.

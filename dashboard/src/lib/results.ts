@@ -127,9 +127,10 @@ export type Lead = {
   stage: LeadStage; score: number | null; is_hot: boolean; assigned_to: string | null; captured: Record<string, unknown>; tags: string[]
   notes: string | null; consent: boolean; dnc: boolean; last_contacted_at: string | null; next_action: string | null; next_action_at: string | null
   created_at: string; updated_at: string; project?: { name: string } | null
+  ad_platform?: string | null; attribution?: Record<string, string>
 }
 export type LeadFilter = { q?: string; project?: string; source?: string; hot?: boolean; owner?: string; stage?: LeadStage | '' }
-const LEAD_COLS = 'id, phone, name, email, project_id, source, channel, stage, score, is_hot, assigned_to, captured, tags, notes, consent, dnc, last_contacted_at, next_action, next_action_at, created_at, updated_at, project:projects(name)'
+const LEAD_COLS = 'id, phone, name, email, project_id, source, channel, stage, score, is_hot, assigned_to, captured, tags, notes, consent, dnc, last_contacted_at, next_action, next_action_at, created_at, updated_at, ad_platform, attribution, project:projects(name)'
 
 function leadQuery(f: LeadFilter, count = false) {
   let q = supabase.from('leads').select(LEAD_COLS, count ? { count: 'exact' } : undefined)

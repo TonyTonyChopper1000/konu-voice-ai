@@ -8,7 +8,7 @@ It replaces "KONU AI calling and lead workflow (lanes K, Ads, Social, 1-10)". Th
 
 | Lane | Starts from | What it does |
 |---|---|---|
-| 1. Lead intake | Meta Lead Ads trigger, `POST /webhook/konu/lead/google`, `POST /webhook/konu/lead/web` | Cleans the number (E.164) and finds the project from the campaign name. Sends `lead.created`; the console dedupes, queues and dials straight away. WhatsApp: a pre-call message, or a request for permission if the lead didn't agree to calls. |
+| 1. Lead intake | Meta Lead Ads trigger, `POST /webhook/konu/lead/google`, `POST /webhook/konu/lead/web` | Cleans the number (E.164) and sends `lead.created` with its attribution (platform, campaign, ad set, ad, form, lead id, gclid). The console maps each ad campaign to a project (Instant leads → Ad campaigns); the console dedupes, queues and dials straight away. WhatsApp: a pre-call message, or a request for permission if the lead didn't agree to calls. |
 | 2. call.start | The console (`POST /webhook/konu/call.start`, signed) | Checks the signature and fetches the agent from `agent-runtime`. Fills `{name}`, `{project}` and the other variables, then `POST https://VOICE_AGENT_URL/calls/start`. If the voice service fails, it answers 502, so the console frees the line and plans the retry. |
 | 3. Call ended | The voice service (`POST /webhook/konu/voice/call-ended`, header key) | Sends `call.answered` and `call.ended`, which frees the line and moves retries and campaigns along. A Claude Haiku summary (using the agent's own outcomes and fields) becomes `call.analyzed`. Then a WhatsApp brochure and location if the client agreed, and a WhatsApp alert to a sales rep for a booked visit, a hot or angry client, or a request for a person. |
 | 4. In-call tools | The voice service, during the call (header key) | `save-answer` sends `call.fields`, so the lead is updated live. `slots` offers 2 free slots from the reps' Google Calendars and holds them for 10 minutes. `book` creates the Calendar event and tells the console. `transfer` returns the agent's transfer number, or a rep who takes transfers. |
@@ -44,7 +44,6 @@ It replaces "KONU AI calling and lead workflow (lanes K, Ads, Social, 1-10)". Th
    - `YOUR_WA_PHONE_NUMBER_ID`
    - `YOUR_GOOGLE_LEAD_FORM_KEY`
    - the reps in every node named `Reps …`
-   - `PROJECT_BY_CAMPAIGN` in *Clean lead and sign*
 4. **WhatsApp templates** to have approved: `konu_pre_call`, `konu_ask_permission`, `konu_brochure`, `konu_rep_alert`, `konu_stop_confirm`, `konu_callback_confirm`.
 5. **Activate** the workflow. The webhooks with header auth (*Voice: call ended* and the four *Tool* webhooks) only register once their header-auth credential is chosen: until then they answer 404, and calls cannot report back. In the console, open Numbers & lines: set the webhook path to `/webhook/konu` and click **Check connection**.
 6. In the console, publish an agent from the *New-lead instant caller* template. Then post a test lead to `/webhook/konu/lead/web`:

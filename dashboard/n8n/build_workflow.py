@@ -159,6 +159,9 @@ if (Array.isArray(j.field_data)) { for (const x of j.field_data) f[x.name] = (x.
 const pick = (...ks) => { for (const k of ks) if (f[k] !== undefined && f[k] !== '') return f[k]; return ''; };
 return { json: { source: 'meta', name: pick('full_name', 'name', 'first_name'), phone: pick('phone_number', 'phone', 'mobile_number', 'mobile'), email: pick('email'),
   campaign: (j.campaign && j.campaign.name) || j.campaign_name || pick('campaign'), project: pick('project', 'which_project', 'project_name'),
+  attribution: { platform: 'meta', campaign_id: String((j.campaign && j.campaign.id) || j.campaign_id || ''), campaign_name: (j.campaign && j.campaign.name) || j.campaign_name || '',
+    adset_id: String((j.adset && j.adset.id) || j.adset_id || ''), adset_name: (j.adset && j.adset.name) || '', ad_id: String((j.ad && j.ad.id) || j.ad_id || ''),
+    form_id: String((j.form && j.form.id) || j.form_id || ''), lead_id: String(j.id || j.leadgen_id || '') },
   ref: 'meta:' + String(j.id || j.leadgen_id || pick('id') || ''), consent_call: pick('okay_to_call_and_whatsapp_me', 'consent', 'permission', 'okay_to_call'),
   consent_whatsapp: pick('okay_to_call_and_whatsapp_me', 'consent', 'permission', 'okay_to_whatsapp') } };""", X(1), Y, each=True)
 webhook('Google lead form', 'konu/lead/google', X(0), Y + 180)
@@ -170,27 +173,31 @@ for (const c of (b.user_column_data || [])) f[(c.column_id || c.column_name || '
 const consent = Object.entries(f).find(([k]) => /CONSENT|PERMISSION|OKAY/.test(k));
 return [{ json: { source: 'google', name: f.FULL_NAME || [f.FIRST_NAME, f.LAST_NAME].filter(Boolean).join(' '), phone: f.PHONE_NUMBER || '', email: f.EMAIL || '',
   campaign: String(b.campaign_id || ''), project: f.PROJECT || '', ref: 'google:' + (b.lead_id || ''), gclid: b.gcl_id || b.gclid || '',
+  attribution: { platform: 'google', campaign_id: String(b.campaign_id || ''), adset_id: String(b.adgroup_id || ''), ad_id: String(b.creative_id || ''),
+    form_id: String(b.form_id || ''), lead_id: String(b.lead_id || ''), gclid: b.gcl_id || b.gclid || '' },
   consent_call: consent ? consent[1] : '', consent_whatsapp: consent ? consent[1] : '', is_test: !!b.is_test } }];""", X(3), Y + 120)
 webhook('Website or social lead', 'konu/lead/web', X(0), Y + 380)
 respond('Web: 200 OK', '={{ JSON.stringify({ ok: true }) }}', X(1), Y + 440)
 code('Map web lead', r"""const b = $('Website or social lead').first().json.body || {};
 return [{ json: { source: ['website', 'social', 'portal', 'manual'].includes(b.source) ? b.source : 'website', name: b.name || '', phone: b.phone || b.whatsapp || '', email: b.email || '',
   campaign: b.campaign || b.utm_campaign || '', project: b.project || '', ref: b.ref ? 'web:' + b.ref : '', gclid: b.gclid || '',
+  attribution: { platform: b.gclid ? 'google' : b.fbclid ? 'meta' : '', campaign_id: String(b.campaign_id || b.utm_campaign || ''), campaign_name: b.utm_campaign || '',
+    gclid: b.gclid || '', fbclid: b.fbclid || '', utm_source: b.utm_source || '', utm_medium: b.utm_medium || '', utm_campaign: b.utm_campaign || '' },
   consent_call: b.permission_call ?? b.consent ?? '', consent_whatsapp: b.permission_whatsapp ?? b.consent ?? '' } }];""", X(2), Y + 380)
 code('Clean lead and sign', KONU + r"""
-// EDIT HERE: words in a campaign name or id -> project name, when the form has no project field.
-const PROJECT_BY_CAMPAIGN = { 'moonglade': 'IRA Moonglade' };
+// The project for an ad campaign is set in the console (Instant leads → Ad campaigns), from the attribution sent below.
 const yes = (v) => v === true || /^(y|yes|true|1|agree|agreed|ok|okay|on|checked)/i.test(String(v || '').trim());
 const j = $input.first().json;
 let p = String(j.phone || '').replace(/[^\d+]/g, '');
 if (p.startsWith('00')) p = '+' + p.slice(2);
 if (!p.startsWith('+')) { p = p.replace(/^0+/, ''); if (p.length === 10) p = '+91' + p; else if (p.length === 12 && p.startsWith('91')) p = '+' + p; else p = '+' + p; }
 if (!/^\+[1-9]\d{9,14}$/.test(p) || j.is_test) return [];
-let project = String(j.project || '').trim();
-if (!project) { const c = String(j.campaign || '').toLowerCase(); for (const [k, v] of Object.entries(PROJECT_BY_CAMPAIGN)) if (c.includes(k.toLowerCase())) project = v; }
+const project = String(j.project || '').trim();
+const attribution = Object.fromEntries(Object.entries(j.attribution || {}).filter(([, v]) => v !== '' && v !== null && v !== undefined));
 const call = yes(j.consent_call);
 const lead = { event: 'lead.created', phone: p, name: String(j.name || '').trim(), email: String(j.email || '').trim().toLowerCase(), source: j.source,
-  source_ref: j.gclid || null, ref: j.ref || null, consent: call, call, channel: j.source, project_name: project || null };
+  source_ref: j.gclid || null, ref: j.ref || null, consent: call, call, channel: j.source, project_name: project || null,
+  ...(Object.keys(attribution).length ? { attribution } : {}) };
 return [{ json: { ...toConsole(lead), lead, whatsapp_ok: yes(j.consent_whatsapp) || call } }];""", X(4), Y + 180)
 send('Send lead to console', X(5), Y + 180)
 code('After intake', r"""const c = $('Clean lead and sign').first().json; let r = $json || {};
@@ -485,7 +492,7 @@ sticky('SETUP', '## SETUP (search the workflow for these)\n'
        '- The KONU voice service: set the n8n Variable `KONU_VOICE_URL` (e.g. https://voice.konu.in), or replace `https://VOICE_AGENT_URL` in **Start call**. Credential: header auth `x-konu-voice-key` = the server\'s VOICE_API_KEY, on **Start call** and on the voice/tool webhooks (same key).\n'
        '- Anthropic: header auth credential (`x-api-key`) on both **Claude Haiku** nodes.\n'
        '- WhatsApp Cloud API credential + `YOUR_WA_PHONE_NUMBER_ID`; approved templates: konu_pre_call, konu_ask_permission, konu_brochure, konu_rep_alert, konu_stop_confirm, konu_callback_confirm.\n'
-       '- Google Calendar credential; reps in every node named `Reps ...`; `YOUR_GOOGLE_LEAD_FORM_KEY`; `PROJECT_BY_CAMPAIGN` in **Clean lead and sign**.\n'
+       '- Google Calendar credential; reps in every node named `Reps ...`; `YOUR_GOOGLE_LEAD_FORM_KEY`.\n'
        '- In the console, Numbers & lines: webhook path `/webhook/konu`, then Check connection.\n'
        '- The voice service must echo `konu_call_id` (or the `call_id` it returned) in call-ended and tool calls.', 120, -720, w=1400, h=560, color=3)
 

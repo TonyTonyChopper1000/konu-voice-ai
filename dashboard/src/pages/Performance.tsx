@@ -10,6 +10,7 @@ import { customPeriod, delta, presetPeriod, rate, useReport, type Period } from 
 import { downloadCsv } from '../lib/results'
 import { Link } from '../lib/router'
 import { SOURCE_KINDS } from '../lib/queue'
+import { costPer, PLATFORM_NAME, useAdReport } from '../lib/ads'
 
 export const PRESETS = ['today', '7d', '30d', '90d'] as const
 const dayLabel = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
@@ -154,8 +155,51 @@ export function PerformancePage() {
               )}
             </div>
           )}
+          <AdCosts period={period} />
         </>
       )}
     </div>
+  )
+}
+
+/** Cost per lead, per qualified lead and per visit, by ad campaign, with spend from Meta and Google. */
+function AdCosts({ period }: { period: Period }) {
+  const ads = useAdReport(period.from, period.to)
+  const rows = ads.data ?? []
+  const total = rows.reduce((t, r) => ({ spend: t.spend + r.spend_inr, leads: t.leads + r.leads, q: t.q + r.qualified, v: t.v + r.visits }), { spend: 0, leads: 0, q: 0, v: 0 })
+  const money = (n: number | null) => (n === null ? <span className="muted">—</span> : inr(n))
+  return (
+    <section className="part panel flush-x" aria-labelledby="ads-h">
+      <div className="pad-x">
+        <h2 id="ads-h">Ad campaigns</h2>
+        <p className="muted">Spend comes from Meta and Google Ads (hourly, once their keys are on Integrations). Qualified leads, booked visits, visits and bookings are sent back to the platforms as conversions.</p>
+      </div>
+      {ads.isPending ? <Loading rows={2} /> : ads.isError ? <Failed what="the ad numbers" retry={() => ads.refetch()} /> : rows.length === 0 ? <p className="muted pad-x">No leads from ads and no ad spend in this period.</p> : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr>
+              <th>Campaign</th><th className="num right">Spend</th><th className="num right">Leads</th><th className="num right">Per lead</th>
+              <th className="num right">Qualified</th><th className="num right">Per qualified</th><th className="num right">Visits</th><th className="num right">Per visit</th><th className="num right">Booked</th>
+            </tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={`${r.platform}:${r.campaign_id}`}>
+                  <td><span className="who"><b>{r.name}</b><small className="muted">{PLATFORM_NAME[r.platform] ?? r.platform}{r.project ? ` · ${r.project}` : ''}{r.conversions_sent ? ` · ${r.conversions_sent} conversions sent` : ''}</small></span></td>
+                  <td className="num right">{money(r.spend_inr || null)}</td><td className="num right">{r.leads}</td><td className="num right">{money(costPer(r.spend_inr, r.leads))}</td>
+                  <td className="num right">{r.qualified}</td><td className="num right">{money(costPer(r.spend_inr, r.qualified))}</td>
+                  <td className="num right">{r.visits}</td><td className="num right">{money(costPer(r.spend_inr, r.visits))}</td><td className="num right">{r.bookings}</td>
+                </tr>
+              ))}
+            </tbody>
+            {rows.length > 1 && (
+              <tfoot><tr>
+                <th>All campaigns</th><td className="num right">{money(total.spend || null)}</td><td className="num right">{total.leads}</td><td className="num right">{money(costPer(total.spend, total.leads))}</td>
+                <td className="num right">{total.q}</td><td className="num right">{money(costPer(total.spend, total.q))}</td><td className="num right">{total.v}</td><td className="num right">{money(costPer(total.spend, total.v))}</td><td />
+              </tr></tfoot>
+            )}
+          </table>
+        </div>
+      )}
+    </section>
   )
 }

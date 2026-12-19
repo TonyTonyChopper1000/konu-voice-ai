@@ -266,7 +266,7 @@ create temp table d2 as select public.pick_dials(4) as r;
 select public.apply_call_event(jsonb_build_object('event', 'call.ended', 'call_id', (select r -> 0 ->> 'call_id' from d2), 'status', 'busy'));
 select pg_temp.check((select status = 'failed' and error like 'Not reached after 2%' from public.instant_queue where lead_id = (select (r ->> 'lead_id')::uuid from nl)), 'after the agent''s most tries it gives up');
 -- answered on a later lead
-create temp table nl2 as select public.apply_call_event('{"event": "lead.created", "phone": "9870000003", "source": "meta", "ref": "fb-78"}') as r;
+create temp table nl2 as select public.apply_call_event('{"event": "lead.created", "phone": "9870000003", "source": "meta", "ref": "fb-78", "consent": true}') as r;
 create temp table d3 as select public.pick_dials(4) as r;
 select public.apply_call_event(jsonb_build_object('event', 'call.answered', 'call_id', (select r -> 0 ->> 'call_id' from d3)));
 select public.apply_call_event(jsonb_build_object('event', 'call.fields', 'call_id', (select r -> 0 ->> 'call_id' from d3), 'fields', jsonb_build_object('budget_range', '₹1–1.5Cr', 'name', 'Kiran')));
@@ -287,7 +287,7 @@ select pg_temp.check((select status from public.instant_queue where lead_id = (s
 select pg_temp.check((public.apply_call_event('{"event": "whatsapp.in", "phone": "9870000005", "text": "10 am tomorrow", "intent": "callback", "callback_at": "2030-01-01T04:30:00Z", "ref": "wa-3"}') ->> 'action') = 'callback', 'a time on WhatsApp becomes a callback');
 -- outside the calling window, an instant lead waits for the window to open
 update public.settings set calling_window_end = '00:00:01';
-select public.apply_call_event('{"event": "lead.created", "phone": "9870000006", "source": "meta", "ref": "fb-79"}');
+select public.apply_call_event('{"event": "lead.created", "phone": "9870000006", "source": "meta", "ref": "fb-79", "consent": true}');
 select pg_temp.check(jsonb_array_length(public.pick_dials(4)) = 0, 'no calls outside the window');
 select pg_temp.check((select next_attempt_at > now() from public.instant_queue where lead_id = (select id from public.leads where phone = '+919870000006')), 'the lead waits for the window to open');
 update public.settings set calling_window_end = '23:59:59';
@@ -521,6 +521,74 @@ select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000
 select pg_temp.check((select count(*) from public.sheet_syncs) = 1 and (select count(*) from public.sheet_lead_results) > 0, 'the admin sees sheet syncs and results');
 select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000002", "email": "someone@else.com", "role": "authenticated"}', false);
 select pg_temp.check((select count(*) from public.sheet_syncs) = 0 and (select count(*) from public.sheet_rows) = 0 and (select count(*) from public.sheet_lead_results) = 0, 'another account sees no sheets or leads in them');
+reset role;
+
+-- Phase 10: ads
+set role service_role;
+update public.settings set calling_window_start = '00:00', calling_window_end = '23:59:59', no_sundays = false;
+insert into public.agents (id, name, job, status, taking_calls, published_version, current_version)
+  values ('00000000-0000-0000-0000-0000000000ad', 'Ad caller', 'instant', 'live', true, 1, 1) on conflict do nothing;
+update public.agents set taking_calls = false where job = 'instant' and id <> '00000000-0000-0000-0000-0000000000ad';
+insert into public.lead_sources (kind, name, enabled, agent_id, retry_policy) values ('meta', 'Meta (daily)', true, '00000000-0000-0000-0000-0000000000ad', '{"mode": "daily", "days": 4}');
+do $$ begin
+  insert into public.lead_sources (kind, name, retry_policy) values ('google', 'Bad policy', '{"mode": "daily", "days": 12}');
+  raise exception 'FAILED: a 12-day policy was accepted';
+exception when check_violation then raise notice 'ok: a daily policy is 1 to 7 days';
+end $$;
+create temp table ad1 as select public.apply_call_event('{"event": "lead.created", "phone": "9871100001", "name": "Ad Lead", "source": "meta", "ref": "meta:5551", "consent": true,
+  "attribution": {"platform": "meta", "campaign_id": "2385001", "campaign_name": "Moonglade Dec", "adset_id": "77", "ad_id": "88", "form_id": "99", "lead_id": "5551", "junk": "x"}}') as r;
+select pg_temp.check((select ad_platform = 'meta' and ad_campaign_id = '2385001' and attribution ->> 'form_id' = '99' and not attribution ? 'junk' from public.leads where phone = '+919871100001'), 'an ad lead keeps its campaign, ad set, ad and form');
+select pg_temp.check((select leads = 1 and name = 'Moonglade Dec' and project_id is null from public.ad_campaigns where campaign_id = '2385001'), 'its campaign is listed for mapping');
+update public.ad_campaigns set project_id = (select id from public.projects order by created_at limit 1) where campaign_id = '2385001';
+select pg_temp.check((select project_id is not null from public.leads where phone = '+919871100001'), 'mapping the campaign to a project fills its leads');
+select public.apply_call_event('{"event": "lead.created", "phone": "9871100002", "source": "meta", "ref": "meta:5552", "consent": true, "attribution": {"platform": "meta", "campaign_id": "2385001"}}');
+select pg_temp.check((select project_id is not null from public.leads where phone = '+919871100002'), 'and new leads from it get the project straight away');
+-- unanswered: one try a day for four days
+create temp table ad2 as select public.pick_dials(4) as r;
+select public.apply_call_event(jsonb_build_object('event', 'call.ended', 'call_id', e ->> 'call_id', 'status', 'no_answer')) from ad2, jsonb_array_elements(ad2.r) e;
+select pg_temp.check((select status = 'pending' and next_attempt_at > now() + interval '1 hour' and (next_attempt_at at time zone 'Asia/Kolkata')::date = (now() at time zone 'Asia/Kolkata')::date + 1
+  from public.instant_queue where lead_id = (select id from public.leads where phone = '+919871100001')), 'no answer on a daily policy: the next try is tomorrow');
+do $$ declare i int; begin
+  for i in 2..4 loop
+    update public.instant_queue set next_attempt_at = now() where lead_id = (select id from public.leads where phone = '+919871100001') and status = 'pending';
+    perform public.apply_call_event(jsonb_build_object('event', 'call.ended', 'call_id', e ->> 'call_id', 'status', 'no_answer')) from jsonb_array_elements(public.pick_dials(4)) e;
+  end loop;
+end $$;
+select pg_temp.check((select status = 'failed' and attempts = 4 from public.instant_queue where lead_id = (select id from public.leads where phone = '+919871100001')), 'after four days of tries it stops');
+-- consent is checked when dialling
+select public.apply_call_event('{"event": "lead.created", "phone": "9871100003", "source": "meta", "ref": "meta:5553", "attribution": {"platform": "meta", "campaign_id": "2385001"}}');
+update public.instant_queue set status = 'canceled' where status = 'pending' and lead_id <> (select id from public.leads where phone = '+919871100003');
+select public.pick_dials(4);
+select pg_temp.check((select status = 'failed' and error = 'no_consent' from public.instant_queue where lead_id = (select id from public.leads where phone = '+919871100003')), 'an ad lead without permission to call is not dialled');
+update public.settings set promo_calling_ready = false;
+insert into public.campaigns (id, name, agent_id, list_id, consent_basis) values ('00000000-0000-0000-0000-0000000000c9', 'Cold list', '00000000-0000-0000-0000-0000000000ad', (select list_id from public.campaigns where list_id is not null limit 1), 'promotional');
+do $$ begin
+  update public.campaigns set status = 'running' where id = '00000000-0000-0000-0000-0000000000c9';
+  raise exception 'FAILED: a promotional campaign started without DLT';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a promotional campaign needs the 140-series number and DLT first';
+end $$;
+-- conversions: reaching a milestone records it and the ones before
+update public.leads set stage = 'visit_scheduled' where phone = '+919871100002';
+select pg_temp.check((select array_agg(event order by id) = array['QualifiedLead', 'VisitBooked'] from public.ad_conversions where lead_id = (select id from public.leads where phone = '+919871100002')), 'a booked visit sends qualified and visit booked');
+update public.leads set stage = 'interested' where phone = '+919871100002';
+select pg_temp.check((select count(*) from public.ad_conversions where lead_id = (select id from public.leads where phone = '+919871100002')) = 2, 'going back does not send again');
+select pg_temp.check((select count(*) from public.conversions_to_send()) >= 2, 'they wait to be sent');
+insert into public.ad_spend (platform, campaign_id, day, campaign_name, spend_inr) values ('meta', '2385001', (now() at time zone 'Asia/Kolkata')::date, 'Moonglade Dec', 3000);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+select pg_temp.check((select spend_inr = 3000 and leads = 3 and qualified = 1 and visits_booked = 1 from public.ad_campaign_report(current_date - 1, current_date + 1) where campaign_id = '2385001'), 'cost per campaign: spend, leads, qualified and visits add up');
+select pg_temp.check(((public.create_list_from_leads('Re-engage Moonglade ads', '{"ad_platform": "meta", "ad_campaign_id": "2385001"}')) ->> 'rows')::int = 3, 'a calling list from one ad campaign''s leads');
+do $$ begin
+  perform public.attribute_lead((select id from public.leads limit 1), '{"campaign_id": "x"}');
+  raise exception 'FAILED: the browser could set attribution';
+exception when insufficient_privilege then raise notice 'ok: only the server records attribution';
+end $$;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000002", "email": "someone@else.com", "role": "authenticated"}', false);
+select pg_temp.check((select count(*) from public.ad_campaigns) = 0 and (select count(*) from public.ad_conversions) = 0 and (select count(*) from public.ad_spend) = 0
+  and (select count(*) from public.ad_campaign_report(current_date - 1, current_date + 1)) = 0, 'another account sees no ad data');
 reset role;
 
 -- Realtime

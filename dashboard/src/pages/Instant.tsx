@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { CallDrawer } from '../app/calls'
 import { Kpi } from '../app/charts'
 import { Alert, SectionHead } from '../app/kit'
+import { AdCampaignsPanel } from '../app/AdCampaigns'
 import { SheetSyncsPanel } from '../app/SheetSyncs'
 import { Empty, Failed, Loading } from '../app/states'
 import { Drawer, Field, Switch, useAction } from '../app/ui'
@@ -89,6 +90,7 @@ export function InstantPage() {
           </div>
 
           <Sources />
+          <AdCampaignsPanel />
           <SheetSyncsPanel />
         </>
       )}
@@ -138,7 +140,7 @@ function Sources() {
           <SectionHead id="sources-h" icon={Radio} title="Lead sources" count={sources.data?.length} />
           <p className="muted">Leads arrive from Meta and Google lead forms, the website and WhatsApp. Choose which agent calls each source; without one, any live instant caller that takes that source does.</p>
         </div>
-        <button type="button" className="btn" onClick={() => setEditing({ kind: 'meta', name: 'Meta lead ads', enabled: true, agent_id: null })}><Plus size={15} aria-hidden="true" />Add source</button>
+        <button type="button" className="btn" onClick={() => setEditing({ kind: 'meta', name: 'Meta lead ads', enabled: true, agent_id: null, retry_policy: { mode: 'daily', days: 4 } })}><Plus size={15} aria-hidden="true" />Add source</button>
       </div>
       {sources.isPending ? <Loading rows={2} /> : (sources.data ?? []).length === 0 ? <p className="muted top-gap">No sources set yet, so leads from every source go to your live instant caller.</p> : (
         <ul className="queue">
@@ -169,6 +171,13 @@ function Sources() {
               <select id={id} value={editing.agent_id ?? ''} onChange={(e) => setEditing({ ...editing, agent_id: e.target.value || null })}>
                 <option value="">Any live instant caller</option>
                 {live.map((a) => <option key={a.id} value={a.id}>{a.name}{a.status !== 'live' ? ` (${a.status})` : ''}</option>)}
+              </select>
+            )}</Field>
+            <Field label="When a lead does not answer" hint="A requested callback always replaces these tries.">{(id) => (
+              <select id={id} value={editing.retry_policy?.mode === 'daily' ? String(editing.retry_policy.days) : 'agent'}
+                onChange={(e) => setEditing({ ...editing, retry_policy: e.target.value === 'agent' ? { mode: 'agent' } : { mode: 'daily', days: Number(e.target.value) } })}>
+                <option value="agent">Retry on the agent's schedule</option>
+                {[2, 3, 4, 5].map((n) => <option key={n} value={n}>Once a day for {n} calling days{n === 4 ? ' (recommended for ads)' : ''}</option>)}
               </select>
             )}</Field>
             <Switch label="Call leads from this source" checked={editing.enabled ?? true} onChange={(v) => setEditing({ ...editing, enabled: v })} />

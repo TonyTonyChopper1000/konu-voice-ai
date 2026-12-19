@@ -237,6 +237,11 @@ function LeadDrawer({ id, onClose }: { id: string; onClose: () => void }) {
           <header className="call-head">
             <p className="num">{showPhone(l.phone)}{l.email ? ` · ${l.email}` : ''}</p>
             <p className="muted">{[l.project?.name, l.source && `from ${l.source.replace(/_/g, ' ')}`, `added ${ago(l.created_at)}`].filter(Boolean).join(' · ')}</p>
+            {l.attribution && Object.keys(l.attribution).length > 0 && (
+              <p className="muted small">{[l.ad_platform === 'meta' ? 'Meta ad' : l.ad_platform === 'google' ? 'Google ad' : 'Ad',
+                l.attribution.campaign_name ?? (l.attribution.campaign_id && `campaign ${l.attribution.campaign_id}`), l.attribution.adset_name ?? (l.attribution.adset_id && `ad set ${l.attribution.adset_id}`),
+                l.attribution.ad_id && `ad ${l.attribution.ad_id}`, l.attribution.form_id && `form ${l.attribution.form_id}`].filter(Boolean).join(' · ')}</p>
+            )}
             {l.dnc && <p className="notice-line bad"><Ban size={15} aria-hidden="true" /> On the do-not-call list{d.dncEntry?.reason ? `: ${d.dncEntry.reason}` : ''}. No agent will call this number.</p>}
           </header>
 

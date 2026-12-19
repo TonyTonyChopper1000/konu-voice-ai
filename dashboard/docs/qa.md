@@ -97,6 +97,11 @@ Automated checks: `npm test` (app, 131 tests), `npm run test:db` (database rules
 - **Automated:** `src/data/scenarios.test.ts` (108 cases, 12 × 9), the template test, the endpoint tests for `say_as` / `judge`, and the Phase 14a block in `access_test.sql`.
 - **By hand** (needs `ANTHROPIC_API_KEY` in Vercel): create an agent from *Requirement intake*, open Tests, run one group in all three languages, then all 108. Target: 95% per language on intent, amount, unit and locality. Fix the script or training for any failure, publish, and run again.
 
+## 12. Ads (phase 10)
+
+- **Automated:** `tests/ads.test.ts` (Meta and Google payloads, hashing, partial failures, retries, skipping old events, spend from both platforms and the hourly limit) and the Phase 10 block in `access_test.sql` (attribution, campaign → project, the 4-day policy, consent at dial time, the promotional block, conversions, the cost report, lists from an ad campaign, and that no other account sees any of it).
+- **By hand:** submit a Meta test lead (Lead Ads Testing Tool) that ticks the call permission: it is called within 30 s inside the window and its campaign appears under Instant leads → Ad campaigns; set the project and check the lead. Leave it unanswered: the next try is tomorrow at the same time, for 4 days. Move a lead to *Visit scheduled*: within a tick, Events Manager → Test events shows `QualifiedLead` and `VisitBooked`. After an hour, Performance → Ad campaigns shows spend and cost per lead.
+
 ## 11. Google Sheets (phase 11)
 
 - **Automated:** `tests/sheets.test.ts` (token signing verified with a real RSA key; a fake Google: new rows become leads, results written to the right row and only again when the lead changes, a broken sheet does not stop the others, export replaces the tab only on change, the endpoint answers only the admin) and the Phase 11 block in `access_test.sql`.

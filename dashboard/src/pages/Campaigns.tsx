@@ -15,6 +15,7 @@ import {
 import { downloadCsv, STAGES } from '../lib/results'
 import { go, Link } from '../lib/router'
 import { SheetPicker } from '../app/SheetSyncs'
+import { PLATFORM_NAME, useAdCampaigns } from '../lib/ads'
 import { checkRows, guessColumns, readTable, type Checked, type ColumnMap, type Table } from '../lib/sheet'
 
 const badge = (s: CampaignStatus) => (s === 'running' ? 'live' : s === 'paused' ? 'paused' : s === 'scheduled' ? 'testing' : undefined)
@@ -83,7 +84,8 @@ type Source = 'upload' | 'sheet' | 'leads' | 'list'
 type Plan = {
   source: Source
   table: Table | null; map: ColumnMap | null; fileName: string
-  stages: string[]; project: string; leadSource: string; hot: boolean
+  stages: string[]; project: string; leadSource: string; hot: boolean; adCampaign: string; from: string; to: string
+  basis: 'enquired' | 'promotional'
   listId: string
   name: string; agent: string; start: string; end: string; noSundays: boolean; attempts: number; delays: string[]; share: number; when: 'now' | 'later' | 'draft'; at: string
 }
@@ -93,13 +95,14 @@ export function NewCampaignPage() {
   const agents = useAgents()
   const projects = useProjects()
   const lists = useLists()
+  const adCampaigns = useAdCampaigns()
   const refresh = useQueueRefresh()
   const { busy, run } = useAction()
   const file = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState(1)
   const [readErr, setReadErr] = useState('')
   const [p, setP] = useState<Plan>({
-    source: 'upload', table: null, map: null, fileName: '', stages: ['new', 'contacted', 'interested'], project: '', leadSource: '', hot: false, listId: '',
+    source: 'upload', table: null, map: null, fileName: '', stages: ['new', 'contacted', 'interested'], project: '', leadSource: '', hot: false, adCampaign: '', from: '', to: '', basis: 'enquired', listId: '',
     name: '', agent: '', start: '10:00', end: '19:00', noSundays: true, attempts: 3, delays: ['30', '180', '1440'], share: 2, when: 'now', at: '',
   })
   const set = (patch: Partial<Plan>) => setP((x) => ({ ...x, ...patch }))
@@ -130,7 +133,9 @@ export function NewCampaignPage() {
       const r = await uploadList(name, good.map((c) => ({ phone: c.phone!, name: c.name || undefined, variables: c.variables })), { file: p.fileName, phone: p.table!.header[p.map!.phone], name: p.map!.name === null ? null : p.table!.header[p.map!.name] })
       listId = r.list_id
     } else if (p.source === 'leads') {
-      const r = await listFromLeads(name, { stages: p.stages, project_id: p.project || undefined, source: p.leadSource || undefined, hot: p.hot })
+      const [adPlatform, ...adId] = p.adCampaign ? p.adCampaign.split(':') : []
+      const r = await listFromLeads(name, { stages: p.stages, project_id: p.project || undefined, source: p.leadSource || undefined, hot: p.hot,
+        ad_platform: adPlatform || undefined, ad_campaign_id: adId.join(':') || undefined, from: p.from || undefined, to: p.to || undefined })
       if (!r.rows) throw new Error('No leads match those choices (people on the DNC list are left out).')
       listId = r.list_id
     }
@@ -138,7 +143,7 @@ export function NewCampaignPage() {
     const id = await createCampaign({
       name, agent_id: agentId, list_id: listId, window_start: p.start, window_end: p.end, no_sundays: p.noSundays,
       max_attempts: p.attempts, concurrency_share: p.share, starts_at: startsAt,
-      retry_policy: { delays_min: p.delays.map(Number).filter((n) => n > 0) },
+      retry_policy: { delays_min: p.delays.map(Number).filter((n) => n > 0) }, consent_basis: p.basis,
     })
     if (p.when !== 'draft') await launch(id)
     refresh()
@@ -246,7 +251,15 @@ export function NewCampaignPage() {
                 </select>
               )}</Field>
               <Field label="Source" hint="e.g. meta, website (leave empty for all)">{(id) => <input id={id} value={p.leadSource} onChange={(e) => set({ leadSource: e.target.value.trim() })} />}</Field>
+              <Field label="Ad campaign" hint="Re-engage the leads one ad campaign brought in.">{(id) => (
+                <select id={id} value={p.adCampaign} onChange={(e) => set({ adCampaign: e.target.value })}>
+                  <option value="">Any (or none)</option>
+                  {(adCampaigns.data ?? []).map((c) => <option key={`${c.platform}:${c.campaign_id}`} value={`${c.platform}:${c.campaign_id}`}>{PLATFORM_NAME[c.platform]} · {c.name ?? c.campaign_id} ({c.leads})</option>)}
+                </select>
+              )}</Field>
               <Switch label="Hot leads only" checked={p.hot} onChange={(v) => set({ hot: v })} />
+              <Field label="Arrived from" hint="Leave the dates empty for all time.">{(id) => <input id={id} type="date" value={p.from} onChange={(e) => set({ from: e.target.value })} />}</Field>
+              <Field label="Arrived until">{(id) => <input id={id} type="date" value={p.to} min={p.from || undefined} onChange={(e) => set({ to: e.target.value })} />}</Field>
               <p className="muted small is-wide">Leads on the do-not-call list are always left out.</p>
             </div>
           )}
@@ -294,11 +307,18 @@ export function NewCampaignPage() {
       {step === 3 && (
         <section className="part wizard">
           <dl className="kv">
-            <div><dt>Calling</dt><dd>{p.source === 'upload' ? `${good.length} people from ${p.fileName}` : p.source === 'leads' ? `Leads in ${p.stages.map((s) => STAGES.find((x) => x.id === s)?.name).join(', ') || 'any stage'}${p.hot ? ', hot only' : ''}` : lists.data?.find((l) => l.id === p.listId)?.name}</dd></div>
+            <div><dt>Calling</dt><dd>{fromTable ? `${good.length} people from ${p.fileName}` : p.source === 'leads' ? `Leads in ${p.stages.map((s) => STAGES.find((x) => x.id === s)?.name).join(', ') || 'any stage'}${p.hot ? ', hot only' : ''}` : lists.data?.find((l) => l.id === p.listId)?.name}</dd></div>
             <div><dt>Agent</dt><dd>{live.find((a) => a.id === agentId)?.name}</dd></div>
             <div><dt>When</dt><dd>{p.start}–{p.end} IST{p.noSundays ? ', not Sundays' : ''}, {p.share} line{p.share === 1 ? '' : 's'}</dd></div>
             <div><dt>Retries</dt><dd>Up to {p.attempts} tries, after {p.delays.join(', ')} minutes</dd></div>
           </dl>
+          <fieldset className="top-gap">
+            <legend>Who these people are</legend>
+            <div className="choice-row">
+              <label className="choice"><input type="radio" name="basis" checked={p.basis === 'enquired'} onChange={() => set({ basis: 'enquired' })} /><span><b>They enquired or are customers</b><small>They asked about a property or already deal with KONU.</small></span></label>
+              <label className="choice"><input type="radio" name="basis" checked={p.basis === 'promotional'} onChange={() => set({ basis: 'promotional' })} /><span><b>Promotional</b><small>People who never enquired. Needs a registered 140-series number and DLT (Settings → Calling).</small></span></label>
+            </div>
+          </fieldset>
           <fieldset className="top-gap">
             <legend>Start</legend>
             <div className="choice-row">

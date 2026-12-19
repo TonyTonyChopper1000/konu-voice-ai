@@ -113,8 +113,10 @@ describe('n8n-events', () => {
   })
   it('a tick dials without recording an event', async () => {
     const r = await run('{"event":"tick"}', undefined, undefined, [])
-    expect(await r.res.json()).toEqual({ ok: true, dialled: 0, failed: 0 })
-    expect(r.got.map((g) => g.fn)).toEqual(['pick_dials'])
+    expect(await r.res.json()).toMatchObject({ ok: true, dialled: 0, failed: 0, ads: { conversions: { sent: 0 } } })
+    const fns = r.got.map((g) => g.fn)
+    expect(fns[0]).toBe('pick_dials')
+    expect(fns).not.toContain('apply_call_event')
   })
   it('a repeated event does not dial again', async () => {
     const r = await run('{"event":"call.ended","call_id":"x"}', undefined, { ok: true, duplicate: true })

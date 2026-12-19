@@ -510,3 +510,10 @@
 .sheet-link { align-items: flex-end; flex-wrap: nowrap; gap: 10px; }
 .sheet-link .field { flex: 1; min-width: 0; }
 .sheet-link > .btn { flex: none; min-height: var(--ctl); }
+.queue .ad-project { width: auto; min-width: 200px; max-width: 46%; }
+.queue .ad-row .queue-who { flex: 1; min-width: 0; }
+@media (max-width: 600px) {
+  .queue .ad-row { flex-wrap: wrap; }
+  .queue .ad-row .queue-who { flex: 1 1 100%; }
+  .queue .ad-project { min-width: 0; max-width: none; flex: 1 1 100%; }
+}

@@ -59,7 +59,8 @@ export async function cancelQueued(id: string) {
   must(await supabase.from('instant_queue').update({ status: 'canceled', error: 'Cancelled by the admin' }).eq('id', id).in('status', ['pending']))
 }
 
-export type LeadSource = { id: string; kind: string; name: string; agent_id: string | null; config: Record<string, unknown>; enabled: boolean; last_event_at: string | null }
+export type RetryPolicy = { mode: 'agent' } | { mode: 'daily'; days: number }
+export type LeadSource = { id: string; kind: string; name: string; agent_id: string | null; config: Record<string, unknown>; enabled: boolean; last_event_at: string | null; retry_policy?: RetryPolicy }
 export const SOURCE_KINDS: { id: string; name: string; hint: string }[] = [
   { id: 'meta', name: 'Meta lead ads', hint: 'Facebook and Instagram lead forms' },
   { id: 'google', name: 'Google lead forms', hint: 'Google Ads lead form extension' },
@@ -76,7 +77,7 @@ export function useLeadSources() {
   return useQuery({
     queryKey: [...INSTANT_KEY, 'sources'],
     enabled: online,
-    queryFn: async () => must(await supabase.from('lead_sources').select('id, kind, name, agent_id, config, enabled, last_event_at').order('created_at')) as LeadSource[],
+    queryFn: async () => must(await supabase.from('lead_sources').select('id, kind, name, agent_id, config, enabled, last_event_at, retry_policy').order('created_at')) as LeadSource[],
   })
 }
 
@@ -170,7 +171,7 @@ export type ListResult = { list_id: string; rows: number; invalid: number; dupli
 export async function uploadList(name: string, rows: { phone: string; name?: string; variables?: Record<string, string> }[], columnMap: unknown): Promise<ListResult> {
   return must(await supabase.rpc('create_campaign_list', { p_name: name, p_rows: rows, p_column_map: columnMap })) as ListResult
 }
-export async function listFromLeads(name: string, filter: { stages?: string[]; project_id?: string; source?: string; hot?: boolean }): Promise<ListResult> {
+export async function listFromLeads(name: string, filter: { stages?: string[]; project_id?: string; source?: string; hot?: boolean; ad_platform?: string; ad_campaign_id?: string; from?: string; to?: string }): Promise<ListResult> {
   return must(await supabase.rpc('create_list_from_leads', { p_name: name, p_filter: filter })) as ListResult
 }
 
@@ -183,7 +184,7 @@ export function useLists() {
   })
 }
 
-export type NewCampaign = Pick<Campaign, 'name' | 'agent_id' | 'list_id' | 'window_start' | 'window_end' | 'no_sundays' | 'max_attempts' | 'concurrency_share' | 'starts_at'> & { retry_policy: { delays_min: number[] } }
+export type NewCampaign = Pick<Campaign, 'name' | 'agent_id' | 'list_id' | 'window_start' | 'window_end' | 'no_sundays' | 'max_attempts' | 'concurrency_share' | 'starts_at'> & { retry_policy: { delays_min: number[] }; consent_basis?: 'enquired' | 'promotional' }
 
 export async function createCampaign(c: NewCampaign): Promise<string> {
   return (must(await supabase.from('campaigns').insert(c).select('id').single()) as { id: string }).id

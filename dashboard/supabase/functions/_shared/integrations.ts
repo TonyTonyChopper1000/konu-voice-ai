@@ -24,7 +24,7 @@ const fail = (body: any, res: Response): CheckResult =>
   ({ ok: false, detail: String(body?.error?.message ?? body?.error_description ?? body?.message ?? body?.error ?? `${res.status} ${res.statusText}`).slice(0, 300) })
 
 /** Google: swaps the refresh token for an access token. */
-async function googleToken(v: Record<string, string>, f: Fetch): Promise<string | CheckResult> {
+export async function googleToken(v: Record<string, string>, f: Fetch): Promise<string | CheckResult> {
   const res = await f('https://oauth2.googleapis.com/token', {
     method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: v.client_id, client_secret: v.client_secret, refresh_token: v.refresh_token, grant_type: 'refresh_token' }),
@@ -59,8 +59,12 @@ export const INTEGRATIONS: IntegrationDef[] = [
   // ---------------------------------------------------------------- ads and social
   {
     kind: 'meta_ads', name: 'Meta Ads', category: 'Ads and social', auth: 'api_key',
-    blurb: 'Facebook and Instagram ad accounts: lead form results and sending booked visits back as conversions.',
-    fields: [{ key: 'ad_account_id', label: 'Ad account ID', placeholder: 'act_1234567890' }, { key: 'access_token', label: 'System user access token', secret: true, hint: 'Business Settings → System users, with ads_read and leads_retrieval.' }],
+    blurb: 'Facebook and Instagram ad accounts: lead form results, spend per campaign, and qualified leads, visits and bookings sent back as conversions.',
+    fields: [
+      { key: 'ad_account_id', label: 'Ad account ID', placeholder: 'act_1234567890' },
+      { key: 'access_token', label: 'System user access token', secret: true, hint: 'Business Settings → System users, with ads_read, leads_retrieval and ads_management (for conversions).' },
+      { key: 'dataset_id', label: 'Dataset (pixel) ID for conversions', optional: true, placeholder: '1234567890', hint: 'Events Manager → your CRM dataset. Qualified leads, booked visits, visits and bookings are sent to it.' },
+    ],
     how: 'Reads the ad account name.',
     check: async (v, f) => {
       const id = v.ad_account_id.startsWith('act_') ? v.ad_account_id : `act_${v.ad_account_id}`
@@ -93,8 +97,13 @@ export const INTEGRATIONS: IntegrationDef[] = [
   },
   {
     kind: 'google_ads', name: 'Google Ads', category: 'Ads and social', auth: 'oauth',
-    blurb: 'Lead form extensions and sending booked visits back as offline conversions.',
-    fields: [{ key: 'developer_token', label: 'Developer token', secret: true }, ...GOOGLE_OAUTH, { key: 'login_customer_id', label: 'Manager account ID', optional: true, placeholder: '1234567890' }],
+    blurb: 'Lead form extensions, spend per campaign, and qualified leads, visits and bookings sent back as offline conversions.',
+    fields: [
+      { key: 'developer_token', label: 'Developer token', secret: true }, ...GOOGLE_OAUTH,
+      { key: 'login_customer_id', label: 'Manager account ID', optional: true, placeholder: '1234567890' },
+      { key: 'customer_id', label: 'Ads account ID (for spend and conversions)', optional: true, placeholder: '1234567890' },
+      { key: 'conversion_actions', label: 'Conversion action IDs', optional: true, placeholder: 'QualifiedLead=111, VisitBooked=222, VisitAttended=333, Booked=444', hint: 'Tools → Conversions: one "Import → CRM / clicks" action per milestone. Leave a milestone out to not send it.' },
+    ],
     how: 'Lists the accounts the login can reach (scope: adwords).',
     check: async (v, f) => {
       const token = await googleToken(v, f)
