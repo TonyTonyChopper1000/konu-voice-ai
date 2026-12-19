@@ -406,7 +406,7 @@ ul.chips li { padding: 4px 10px; border-radius: 7px; background: var(--wash); fo
 .chart-card header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .chart-card h3 { font-size: 15px; }
 .table.compact :is(th, td) { padding: 6px 8px; font-size: 14px; }
-th.num, td.num { text-align: right; }
+th.right, td.right { text-align: right; }
 .columns { position: relative; padding: 18px 0 22px; }
 .columns-max { position: absolute; top: 0; left: 0; }
 .columns-plot { display: flex; align-items: flex-end; height: 100%; border-bottom: 1px solid var(--line-firm); }
@@ -440,3 +440,16 @@ th.num, td.num { text-align: right; }
 .progress.mini { width: 140px; height: 8px; flex: none; }
 @media (hover: hover) { .attention:hover { filter: brightness(0.97); } }
 @media (max-width: 860px) { .progress.mini { width: 80px; } .chart-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------------------------------------------------------------- integrations and settings */
+
+.cat-title { margin-bottom: 12px; font-size: 15px; color: var(--soft); text-transform: uppercase; letter-spacing: 0.05em; }
+.cards.integrations { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.integ .card-top { flex-wrap: wrap; }
+.integ .badge { gap: 4px; }
+.integ[data-state='connected'] { border-color: var(--good-wash); }
+.integ[data-state='problem'] { border-color: var(--bad-wash); }
+.integ-logo { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--pale); color: var(--deep); font-weight: 800; }
+.integ[data-state='connected'] .integ-logo { background: var(--good-wash); color: var(--good); }
+.notify-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 24px; }
+.page .dnc-phone { width: 220px !important; }

@@ -46,7 +46,7 @@ It replaces "KONU AI calling and lead workflow (lanes K, Ads, Social, 1-10)". Th
    - the reps in every node named `Reps …`
    - `PROJECT_BY_CAMPAIGN` in *Clean lead and sign*
 4. **WhatsApp templates** to have approved: `konu_pre_call`, `konu_ask_permission`, `konu_brochure`, `konu_rep_alert`, `konu_stop_confirm`, `konu_callback_confirm`.
-5. **Activate** the workflow. In the console, open Numbers & lines: set the webhook path to `/webhook/konu` and click **Check connection**.
+5. **Activate** the workflow. The webhooks with header auth (*Voice: call ended* and the four *Tool* webhooks) only register once their header-auth credential is chosen: until then they answer 404, and calls cannot report back. In the console, open Numbers & lines: set the webhook path to `/webhook/konu` and click **Check connection**.
 6. In the console, publish an agent from the *New-lead instant caller* template. Then post a test lead to `/webhook/konu/lead/web`:
    ```
    {"name": "Test", "phone": "98xxxxxxxx", "permission_call": true}

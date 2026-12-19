@@ -359,6 +359,47 @@ select public.morning_brief();
 reset role;
 select pg_temp.check((select count(*) from public.notifications where kind = 'morning_brief') = 1, 'the morning brief lands in the bell');
 
+-- Phase 7: integrations, notification choices, retention, forgetting a caller
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+select public.save_integration('meta_ads', 'Meta Ads', 'api_key', '{"ad_account_id": "act_123"}', '{"access_token": "tok-1", "app_secret": "s-1"}');
+select pg_temp.check((select secret_id is not null and config ->> 'ad_account_id' = 'act_123' from public.integrations where kind = 'meta_ads'), 'a new integration is saved with its keys in Vault');
+select public.save_integration('meta_ads', 'Meta Ads', 'api_key', '{}', '{"access_token": "tok-2"}');
+do $$ begin
+  perform public.get_integration_secret('meta_ads');
+  raise exception 'FAILED: the admin could read keys back';
+exception when insufficient_privilege then raise notice 'ok: the admin still cannot read keys back';
+end $$;
+reset role;
+select pg_temp.check((select public.get_integration_secret('meta_ads')::jsonb = '{"access_token": "tok-2", "app_secret": "s-1"}'::jsonb), 'changing one key keeps the others');
+set role authenticated;
+select public.disconnect_integration('meta_ads');
+select pg_temp.check((select secret_id is null and not enabled from public.integrations where kind = 'meta_ads'), 'disconnecting forgets the keys');
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000002", "email": "someone@else.com", "role": "authenticated"}', false);
+do $$ begin
+  perform public.save_integration('gmail', 'Gmail', 'oauth', '{}', '{"refresh_token": "x"}');
+  raise exception 'FAILED: another account saved an integration';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: another account cannot save an integration';
+end $$;
+reset role;
+select pg_temp.check(not exists (select 1 from vault.secrets where name = 'konu_integration_meta_ads'), 'its Vault secret is gone');
+update public.settings set notification_matrix = '{"hot_lead": false}';
+insert into public.notifications (kind, title) values ('hot_lead', 'muted'), ('visit_booked', 'kept');
+select pg_temp.check(not exists (select 1 from public.notifications where title = 'muted') and exists (select 1 from public.notifications where title = 'kept'), 'a notification switched off in Settings is not created');
+update public.settings set recording_retention_days = 1;
+update public.calls set ended_at = now() - interval '3 days', recording_url = 'https://rec.example/old' where id = (select id from rc);
+set role service_role;
+select pg_temp.check(public.apply_retention() >= 1, 'old recording links are dropped');
+reset role;
+select pg_temp.check((select recording_url is null from public.calls where id = (select id from rc)), 'the old call has no recording link');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+select public.forget_caller('98333 33333');
+select pg_temp.check(not exists (select 1 from public.caller_memory where phone = '+919833333333'), 'a caller can be forgotten');
+reset role;
+
 -- Realtime
 select pg_temp.check((select count(*) from pg_publication_tables where pubname = 'supabase_realtime') = 5, 'realtime covers the 5 live tables');
 

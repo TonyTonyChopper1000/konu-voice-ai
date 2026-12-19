@@ -17,7 +17,7 @@ export function ChartCard({ title, note, rows, columns, children }: { title: str
       {note && <p className="muted small">{note}</p>}
       {table ? (
         <div className="table-wrap"><table className="table compact"><thead><tr>{columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-          <tbody>{rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className={j ? 'num' : undefined}>{v}</td>)}</tr>)}</tbody></table></div>
+          <tbody>{rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className={j ? 'num right' : undefined}>{v}</td>)}</tr>)}</tbody></table></div>
       ) : children}
     </section>
   )

@@ -2,7 +2,7 @@
 
 The control room for KONU's AI voice agents, for incoming calls and outgoing campaigns. n8n places and receives the calls; this console is where agents are set up and where every call, lead and result is kept (Supabase). One workspace, one admin login.
 
-It is being built in phases (see `docs/build-plan.md`). **Phases 1–6 are in:** the database, the sign-in lock, the console shell, Projects, AI agents (list, new-agent wizard, the 8 agent tabs, rehearsal, versions and publishing), the n8n connection (test calls, Numbers & lines, signed edge functions), Conversations, Leads and Incoming calls on real data, Instant leads and Campaigns with a queue the console runs itself, and Home, Performance and Usage & cost on live numbers. Only the question box (Ask) still answers from the made-up sample day.
+It is being built in phases (see `docs/build-plan.md`). **Phases 1–7 are in:** the database, the sign-in lock, the console shell, Projects, AI agents (list, new-agent wizard, the 8 agent tabs, rehearsal, versions and publishing), the n8n connection (test calls, Numbers & lines, signed edge functions), Conversations, Leads and Incoming calls on real data, Instant leads and Campaigns with a queue the console runs itself, Home, Performance and Usage & cost on live numbers, and Integrations and Settings. Only the question box (Ask) still answers from the made-up sample day.
 
 ## Run it
 
@@ -19,7 +19,7 @@ To look around locally without signing in, add `VITE_DEV_SKIP_AUTH=true` to `.en
 
 ## Set up Supabase (once)
 
-1. **Apply the schema.** In the Supabase dashboard open SQL Editor and run each file in `supabase/migrations/` in name order (`…0001_konu_core.sql` through `…0007_reports.sql`). Or with the CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
+1. **Apply the schema.** In the Supabase dashboard open SQL Editor and run each file in `supabase/migrations/` in name order (`…0001_konu_core.sql` through `…0008_settings.sql`). Or with the CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
 2. **Turn on the sign-up lock.** Authentication, Hooks, add a *Before User Created* hook, type *Postgres*, schema `public`, function `hook_before_user_created`. From then on Supabase refuses to create any account except the allowed one.
 3. **Sign-in methods.** Authentication, Sign In / Providers: keep Email on. For Google, turn on Google and paste a Google OAuth client ID and secret (Google Cloud console, OAuth client for a web app, redirect URI `https://<ref>.supabase.co/auth/v1/callback`).
 4. **Addresses.** Authentication, URL Configuration: set Site URL to the console's address and add it (and `http://localhost:5173` for local work) to Redirect URLs.
@@ -46,6 +46,7 @@ The build asks Sarvam (Bulbul v3) for every line in `src/data/conversations.json
    npx supabase functions deploy agent-runtime --no-verify-jwt
    npx supabase functions deploy n8n-events --no-verify-jwt
    npx supabase functions deploy dispatch
+   npx supabase functions deploy integrations
    ```
 3. In n8n, import `n8n/konu-console-edition.json` and follow `n8n/README.md` (or build your own against `docs/n8n-contract.md`).
 4. In the console, open Numbers & lines: check the n8n address, click Check connection, add your KONU numbers, then try a Test call from an agent.
@@ -85,6 +86,7 @@ To let Claude Haiku 5.5 take the questions it cannot count, add `ANTHROPIC_API_K
 | Console → n8n, and n8n → console | `supabase/functions/dispatch/`, `supabase/functions/n8n-events/`, logic in `supabase/functions/_shared/` and `…0004_n8n.sql` |
 | The n8n contract | `docs/n8n-contract.md` |
 | The n8n workflow (console edition) and its builder | `n8n/konu-console-edition.json`, `n8n/build_workflow.py`, `n8n/README.md` |
+| Integrations (catalogue and checks), Settings | `src/pages/Integrations.tsx`, `supabase/functions/_shared/integrations.ts`, `supabase/functions/integrations/`, `src/pages/Settings.tsx` |
 | Home, Performance, Usage & cost, charts | `src/pages/Home.tsx`, `src/pages/Performance.tsx`, `src/pages/Usage.tsx`, `src/app/charts.tsx`, data in `src/lib/reports.ts` |
 | Instant leads, Campaigns | `src/pages/Instant.tsx`, `src/pages/Campaigns.tsx`, data in `src/lib/queue.ts`, sheet reading in `src/lib/sheet.ts` |
 | Numbers & lines, test calls | `src/pages/Numbers.tsx`, `src/app/TestCall.tsx`, `src/lib/calls.ts` |

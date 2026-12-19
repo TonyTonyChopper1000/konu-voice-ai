@@ -10,7 +10,7 @@ import { delta, presetPeriod, saveRates, useReport, useReportRefresh, type Perio
 import { PeriodPicker } from './Performance'
 
 const mins = (s: number) => Math.round(s / 60)
-const dayLabel = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+const dayLabel = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
 const per = (cost: number, n: number) => (n ? inr(cost / n, true) : '—')
 
 export function UsagePage() {

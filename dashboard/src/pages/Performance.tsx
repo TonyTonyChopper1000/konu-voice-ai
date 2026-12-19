@@ -11,7 +11,7 @@ import { Link } from '../lib/router'
 import { SOURCE_KINDS } from '../lib/queue'
 
 export const PRESETS = ['today', '7d', '30d', '90d'] as const
-const dayLabel = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+const dayLabel = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
 const sourceName = (s: string) => SOURCE_KINDS.find((k) => k.id === s)?.name ?? s.replace(/_/g, ' ')
 
 /** Today / 7 / 30 / 90 days, or two dates. One row, above everything it scopes. */
@@ -46,7 +46,7 @@ export function PerformancePage() {
 
   const exportNow = () => r && downloadCsv(`konu-performance-${period.from.toISOString().slice(0, 10)}.csv`,
     ['Day', 'Calls', 'Answered', 'Qualified', 'Visits booked', 'Minutes', 'Cost (₹)'],
-    r.daily.map((d) => [d.day, d.calls, d.answered, d.qualified, d.visits, Math.round(d.seconds / 60), d.cost]))
+    r.daily.map((d) => [d.day.slice(0, 10), d.calls, d.answered, d.qualified, d.visits, Math.round(d.seconds / 60), d.cost]))
 
   return (
     <div className="page">
@@ -95,17 +95,17 @@ export function PerformancePage() {
                     {r.agents.length === 0 ? <p className="muted pad-x">No agent made calls in this period.</p> : (
                       <div className="table-wrap">
                         <table className="table">
-                          <thead><tr><th>Agent</th><th className="num">Calls</th><th className="num">Answered</th><th className="num">Avg length</th><th className="num">Interested</th><th className="num">Qualified</th><th className="num">Visits</th><th className="num">Cost</th></tr></thead>
+                          <thead><tr><th>Agent</th><th className="num right">Calls</th><th className="num right">Answered</th><th className="num right">Avg length</th><th className="num right">Interested</th><th className="num right">Qualified</th><th className="num right">Visits</th><th className="num right">Cost</th></tr></thead>
                           <tbody>{r.agents.map((a) => (
                             <tr key={a.agent_id}>
                               <td><Link to={`/agents/${a.agent_id}`} className="link">{a.name}</Link> <small className="muted">{a.job}</small></td>
-                              <td className="num">{a.calls}</td>
-                              <td className="num">{rate(a.answered, a.calls)}% <small className="muted">({a.answered})</small></td>
-                              <td className="num">{a.avg_s ? duration(a.avg_s) : '—'}</td>
-                              <td className="num">{a.interested}</td>
-                              <td className="num">{a.qualified} <small className="muted">{a.answered ? `${rate(a.qualified, a.answered)}%` : ''}</small></td>
-                              <td className="num">{a.visits}</td>
-                              <td className="num">{inr(a.cost)}</td>
+                              <td className="num right">{a.calls}</td>
+                              <td className="num right">{rate(a.answered, a.calls)}% <small className="muted">({a.answered})</small></td>
+                              <td className="num right">{a.avg_s ? duration(a.avg_s) : '—'}</td>
+                              <td className="num right">{a.interested}</td>
+                              <td className="num right">{a.qualified} <small className="muted">{a.answered ? `${rate(a.qualified, a.answered)}%` : ''}</small></td>
+                              <td className="num right">{a.visits}</td>
+                              <td className="num right">{inr(a.cost)}</td>
                             </tr>
                           ))}</tbody>
                         </table>
@@ -120,12 +120,12 @@ export function PerformancePage() {
                       {r.sources.length === 0 ? <p className="muted pad-x">No new leads in this period.</p> : (
                         <div className="table-wrap">
                           <table className="table">
-                            <thead><tr><th>Source</th><th className="num">Leads</th><th className="num">Talked to</th><th className="num">Interested</th><th className="num">Visit</th><th className="num">Booked</th></tr></thead>
+                            <thead><tr><th>Source</th><th className="num right">Leads</th><th className="num right">Talked to</th><th className="num right">Interested</th><th className="num right">Visit</th><th className="num right">Booked</th></tr></thead>
                             <tbody>{r.sources.map((s) => (
                               <tr key={s.source}>
-                                <td>{sourceName(s.source)}</td><td className="num">{s.leads}</td>
-                                <td className="num">{rate(s.contacted, s.leads)}%</td><td className="num">{rate(s.interested, s.leads)}%</td>
-                                <td className="num">{s.visits} <small className="muted">{rate(s.visits, s.leads)}%</small></td><td className="num">{s.booked}</td>
+                                <td>{sourceName(s.source)}</td><td className="num right">{s.leads}</td>
+                                <td className="num right">{rate(s.contacted, s.leads)}%</td><td className="num right">{rate(s.interested, s.leads)}%</td>
+                                <td className="num right">{s.visits} <small className="muted">{rate(s.visits, s.leads)}%</small></td><td className="num right">{s.booked}</td>
                               </tr>
                             ))}</tbody>
                           </table>
@@ -137,11 +137,11 @@ export function PerformancePage() {
                       {r.campaigns.length === 0 ? <p className="muted pad-x">No campaign calls in this period.</p> : (
                         <div className="table-wrap">
                           <table className="table">
-                            <thead><tr><th>Campaign</th><th className="num">Calls</th><th className="num">Answered</th><th className="num">Qualified</th><th className="num">Cost</th></tr></thead>
+                            <thead><tr><th>Campaign</th><th className="num right">Calls</th><th className="num right">Answered</th><th className="num right">Qualified</th><th className="num right">Cost</th></tr></thead>
                             <tbody>{r.campaigns.map((c) => (
                               <tr key={c.campaign_id}>
-                                <td><Link to={`/campaigns/${c.campaign_id}`} className="link">{c.name}</Link></td><td className="num">{c.calls}</td>
-                                <td className="num">{rate(c.answered, c.calls)}%</td><td className="num">{c.qualified}</td><td className="num">{inr(c.cost)}</td>
+                                <td><Link to={`/campaigns/${c.campaign_id}`} className="link">{c.name}</Link></td><td className="num right">{c.calls}</td>
+                                <td className="num right">{rate(c.answered, c.calls)}%</td><td className="num right">{c.qualified}</td><td className="num right">{inr(c.cost)}</td>
                               </tr>
                             ))}</tbody>
                           </table>

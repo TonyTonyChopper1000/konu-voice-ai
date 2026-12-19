@@ -19,8 +19,8 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 | 4 | Conversations, Leads (pipeline, drawer), Incoming calls | **Done** |
 | 5 | Instant leads, Campaigns (lists, scheduler, retries) | **Done** |
 | 6 | Performance, Usage & cost, Home command center, notifications | **Done** |
-| 7 | Integrations, Settings (DNC, caller memory, notifications) | Next |
-| 8 | Landing page, in-app motion, demo seed data, QA against the acceptance list | |
+| 7 | Integrations, Settings (DNC, caller memory, notifications) | **Done** |
+| 8 | Landing page, in-app motion, demo seed data, QA against the acceptance list | Next |
 
 ## n8n contract (built in phase 3)
 
@@ -81,3 +81,8 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 - **Home** keeps the voice-wave hero, then today's numbers, *Needs you* (overdue callbacks, hot leads not called in 2 days, missed callers, a late instant queue, unreviewed calls, n8n failures, no live agent), the 4 lines, running campaigns and the latest calls.
 - **Bell:** `morning_brief()` at 09:01 IST through pg_cron posts yesterday's numbers, and an *agent struggling* note for an agent whose answered calls mostly ended badly (at least 5).
 - The sample-day Home and Analytics pages are gone. The question box (Ask) still answers from the sample day; it moves to live data with phase 8.
+
+## Phase 7 notes
+
+- **Integrations** (`supabase/functions/_shared/integrations.ts`, one catalogue for the page and the server): Meta Ads, Facebook Page, Instagram, Google Ads, YouTube, LinkedIn, WhatsApp Business, Gmail, Outlook, Slack, Google Calendar, Microsoft Teams, Zoho CRM, Exotel, Twilio, Plivo, Sarvam, Claude, n8n. Enable asks for the keys; `save_integration` stores non-secret settings in `config` and the keys as one JSON in Vault (merged, so changing one key keeps the rest); the `integrations` edge function then checks with the provider itself (a read-only call: the ad account name, the mailbox address, the organisation…) and records Connected or the provider's own error. The browser never gets keys back. Google and Microsoft use refresh-token / app credentials pasted in; a full "Sign in with Google" redirect flow can replace that later.
+- **Settings:** calling window, Sundays, lines in use (1–4), quiet hours, business name, default language; recording notice and AI disclosure; recording link retention (nightly `apply_retention`); which notifications reach the bell (enforced by a trigger, so a muted kind is never created); caller memory on/off and forgetting one caller; the do-not-call list (search, add, remove, CSV upload and export); the rules every agent follows; who can sign in (read-only).

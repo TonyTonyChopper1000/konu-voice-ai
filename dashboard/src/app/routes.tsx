@@ -5,7 +5,8 @@ import { ConversationsPage } from '../pages/Conversations'
 import { IncomingPage } from '../pages/Incoming'
 import { InstantPage } from '../pages/Instant'
 import { Guide } from '../pages/Guide'
-import { Integrations } from '../pages/Integrations'
+import { IntegrationsPage } from '../pages/Integrations'
+import { SettingsPage } from '../pages/Settings'
 import { LeadsPage } from '../pages/Leads'
 import { HomePage } from '../pages/Home'
 import { PerformancePage } from '../pages/Performance'
@@ -15,13 +16,9 @@ import { AgentsPage } from '../pages/Agents'
 import { NewAgentPage } from '../pages/NewAgent'
 import { NumbersPage } from '../pages/Numbers'
 import { ProjectPage, ProjectsPage } from '../pages/Projects'
-import { Planned } from './Planned'
 
 type Params = Record<string, string>
 export type Route = { pattern: string; title: (p: Params) => string; render: (p: Params) => ReactNode; legacy?: string }
-
-const planned = (title: string, phase: number, intro: string, will: string[]): Omit<Route, 'pattern'> =>
-  ({ title: () => title, render: () => <Planned title={title} phase={phase} intro={intro} will={will} /> })
 
 export const ROUTES: Route[] = [
   { pattern: '/', title: () => 'Home', render: () => <HomePage /> },
@@ -47,12 +44,8 @@ export const ROUTES: Route[] = [
   { pattern: '/projects/:id', title: (p) => (p.id === 'new' ? 'New project' : 'Project'), render: (p) => <ProjectPage id={p.id} /> },
   { pattern: '/numbers', title: () => 'Numbers & lines', render: () => <NumbersPage /> },
   { pattern: '/usage', title: () => 'Usage & cost', render: () => <UsagePage /> },
-  { pattern: '/integrations', title: () => 'Integrations', render: () => <Integrations /> },
-  { pattern: '/settings', ...planned('Settings', 7, 'How KONU Voice behaves everywhere.', [
-    'Business name, default language, calling window and quiet hours',
-    'Notifications: hot lead, visit booked, callback, campaign finished, agent struggling, n8n failure, morning brief',
-    'Caller memory, the DNC list, recording retention, consent and AI-disclosure wording',
-  ]) },
+  { pattern: '/integrations', title: () => 'Integrations', render: () => <IntegrationsPage /> },
+  { pattern: '/settings', title: () => 'Settings', render: () => <SettingsPage /> },
   { pattern: '/guide', title: () => 'Guide', legacy: '/guide', render: () => <Guide /> },
 ]
 
