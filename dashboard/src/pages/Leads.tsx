@@ -125,7 +125,7 @@ export function LeadsPage({ open }: { open?: string }) {
           {view === 'board' ? (
             <section className="part flush">
               {board.isPending ? <Loading rows={5} /> : board.isError ? <Failed what="the leads" retry={() => board.refetch()} />
-                : total === 0 && !filtered ? <Empty icon={Users} title="No leads yet" text="Leads arrive from calls, from n8n (Meta and website forms), or you can add one." action={<button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>Add lead</button>} />
+                : total === 0 && !filtered ? <Empty icon={Users} title="No leads yet" text="Leads arrive from calls, Meta and Google ads, and your website forms. You can also add one." action={<button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>Add lead</button>} />
                 : (
                   <>
                     <div className="pipeline" role="list">

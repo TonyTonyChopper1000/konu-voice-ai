@@ -69,7 +69,7 @@ export function ConversationsPage({ open }: { open?: string }) {
           </div>
           <section className="part flush">
             {feed.isPending ? <Loading rows={6} /> : feed.isError ? <Failed what="the calls" retry={() => feed.refetch()} />
-              : feed.data.total === 0 ? <Empty icon={MessagesSquare} title={f.q || f.outcome || f.status || f.agent || f.needsReview ? 'No call matches' : 'No calls yet'} text={f.q || f.outcome || f.status || f.agent || f.needsReview ? 'Try a wider date range or clear the filters.' : 'Calls appear here as soon as n8n reports them. Try a test call from an agent.'} />
+              : feed.data.total === 0 ? <Empty icon={MessagesSquare} title={f.q || f.outcome || f.status || f.agent || f.needsReview ? 'No call matches' : 'No calls yet'} text={f.q || f.outcome || f.status || f.agent || f.needsReview ? 'Try a wider date range or clear the filters.' : 'Calls appear here as soon as they finish. Try a test call from an agent.'} />
               : (
                 <>
                   <p className="result-count muted">{feed.data.total} call{feed.data.total === 1 ? '' : 's'}{feed.isFetching ? ' · updating…' : ''}</p>

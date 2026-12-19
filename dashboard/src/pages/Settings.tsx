@@ -29,7 +29,7 @@ const NOTIFY: { kind: string; name: string; hint: string }[] = [
   { kind: 'campaign_finished', name: 'Campaign finished', hint: 'Everyone on a campaign was tried.' },
   { kind: 'agent_struggling', name: 'Agent struggling', hint: 'Most of an agent\'s answered calls went badly yesterday.' },
   { kind: 'handover_failed', name: 'Handover did not connect', hint: 'An agent tried to pass a caller to a person and nobody picked up.' },
-  { kind: 'n8n_failure', name: 'n8n problem', hint: 'n8n reported an error.' },
+  { kind: 'n8n_failure', name: 'Automation problem', hint: 'A connected workflow reported an error.' },
   { kind: 'morning_brief', name: 'Morning brief', hint: 'Yesterday\'s numbers at 9:00 IST.' },
   { kind: 'system', name: 'System notes', hint: 'For example a campaign paused because its agent went offline.' },
 ]
@@ -98,7 +98,7 @@ function General() {
         <Switch label="No outgoing calls on Sundays" checked={d.no_sundays} onChange={(v) => set({ no_sundays: v })} />
         <Switch label="Call back missed incoming calls" checked={d.missed} onChange={(v) => set({ missed: v })} />
         <Field label={`Lines in use at once: ${d.lines} of 4`} hint="Inbound and outbound together.">{(id) => <input id={id} type="range" min={1} max={4} value={d.lines} onChange={(e) => set({ lines: Number(e.target.value) })} />}</Field>
-        <Field label="Quiet hours from" hint="No WhatsApp follow-ups from n8n in this time.">{(id) => <input id={id} type="time" value={d.quiet_start} onChange={(e) => set({ quiet_start: e.target.value })} />}</Field>
+        <Field label="Quiet hours from" hint="No WhatsApp follow-ups go out in this time.">{(id) => <input id={id} type="time" value={d.quiet_start} onChange={(e) => set({ quiet_start: e.target.value })} />}</Field>
         <Field label="Quiet hours until">{(id) => <input id={id} type="time" value={d.quiet_end} onChange={(e) => set({ quiet_end: e.target.value })} />}</Field>
       </section>
 

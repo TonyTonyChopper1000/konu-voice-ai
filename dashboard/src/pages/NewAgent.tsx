@@ -69,7 +69,7 @@ export function NewAgentPage() {
       projects: named.map((p) => ({ name: p.name, facts: projectFacts(p) })),
     })
     if (res.ok) setResult({ draft: fromClaude(res.data), by: 'claude' })
-    else setResult({ draft: fromTemplate(fallback, plan.description, defaults.data ?? []), by: 'template', note: res.off ? 'Claude is off, so this is the template as it is. You can edit everything after saving.' : `Claude could not write it (${res.error}). This is the template instead.` })
+    else setResult({ draft: fromTemplate(fallback, plan.description, defaults.data ?? []), by: 'template', note: res.off ? 'The KONU assistant is off, so this is the template as it is. You can edit everything after saving.' : `The KONU assistant could not write it (${res.error}). This is the template instead.` })
     setStep(3)
   })
 
@@ -182,7 +182,7 @@ export function NewAgentPage() {
 
       {step === 3 && result && (
         <section className="part wizard">
-          {result.note ? <p className="notice-line">{result.note}</p> : <p className="notice-line good"><Sparkles size={15} aria-hidden="true" /> Written by Claude from your description. Check it, then save.</p>}
+          {result.note ? <p className="notice-line">{result.note}</p> : <p className="notice-line good"><Sparkles size={15} aria-hidden="true" /> Written by the KONU assistant from your description. Check it, then save.</p>}
           <div className="form-grid">
             <Field label="Name">{(id) => <input id={id} value={result.draft.name} onChange={(e) => setResult({ ...result, draft: { ...result.draft, name: e.target.value } })} />}</Field>
             <Field label="Role">{(id) => <input id={id} value={result.draft.role} onChange={(e) => setResult({ ...result, draft: { ...result.draft, role: e.target.value } })} />}</Field>

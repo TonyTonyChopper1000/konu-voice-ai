@@ -312,7 +312,7 @@ function Rehearse({ d, onClose }: { d: Detail; onClose: () => void }) {
         <button type="submit" className="btn btn-primary" disabled={!compiled || waiting || ended || !text.trim()}><Send size={16} aria-hidden="true" /><span className="sr-only">Send</span></button>
       </form>
     }>
-      <p className="muted small">You play the caller; Claude plays the agent from its current draft (not the published version). Typed, not spoken: voice and timing are tested with a real test call in phase 3.</p>
+      <p className="muted small">You play the caller; the KONU assistant plays the agent from its current draft (not the published version). Typed, not spoken: voice and timing are tested with a real test call.</p>
       {problem && <p className="notice-line bad" role="alert"><X size={15} aria-hidden="true" /> {problem}</p>}
       <div className="chat" aria-live="polite">
         {lines.map((l, i) => <p key={i} className="bubble" data-who={l.role}>{l.content}</p>)}

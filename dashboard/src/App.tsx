@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CommandPalette } from './app/CommandPalette'
+import { NotFound } from './app/kit'
 import { MOVED, resolve } from './app/routes'
 import { Sidebar } from './app/Sidebar'
 import { TopBar } from './app/TopBar'
@@ -8,7 +9,7 @@ import { useAuth } from './lib/auth'
 import { useDock } from './lib/dock'
 import { useSpotlight } from './app/useSpotlight'
 import { SignIn } from './signin/SignIn'
-import { Link, replace, usePath } from './lib/router'
+import { replace, usePath } from './lib/router'
 
 function Console() {
   const path = usePath()
@@ -41,9 +42,7 @@ function Console() {
       <div className="app-body">
         <TopBar onMenu={() => setMenu(true)} onSearch={() => setPalette(true)} />
         <main id="main" tabIndex={-1}>
-          {hit ? hit.route.render(hit.params) : (
-            <div className="page"><div className="empty"><h1>Page not found</h1><p>There is nothing at this address.</p><Link to="/" className="btn">Go home</Link></div></div>
-          )}
+          {hit ? hit.route.render(hit.params) : <NotFound />}
         </main>
       </div>
       <AskDock />
@@ -53,7 +52,13 @@ function Console() {
 }
 
 function Splash() {
-  return <main className="splash" id="main" aria-busy="true"><img src={`${import.meta.env.BASE_URL}konu-logo.png`} width="104" height="25" alt="KONU" className="vt-logo" /><span className="sr-only">Loading KONU Voice</span></main>
+  return (
+    <main className="splash" id="main" aria-busy="true">
+      <img src={`${import.meta.env.BASE_URL}konu-logo.png`} width="104" height="25" alt="KONU" className="vt-logo" />
+      <span className="splash-bar" aria-hidden="true"><i /></span>
+      <span className="sr-only">Loading KONU Voice</span>
+    </main>
+  )
 }
 
 export function App() {

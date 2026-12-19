@@ -140,7 +140,7 @@ export function ScriptTab({ d }: { d: AgentDetail }) {
     setS({ ...s, opening_line: n.opening_line, end_rule: n.end_rule, variables: n.variables, steps: n.steps.map((x, i) => ({ id: steps[i]?.id ?? newId(), name: x.name, instruction: x.instruction, ...(x.example ? { example: x.example } : {}) })) })
     setSummary(res.data.summary)
     setAsk('')
-    toast('Changed by Claude. Check it, then save.')
+    toast('Changed by the KONU assistant. Check it, then save.')
   })
 
   return (
@@ -148,8 +148,8 @@ export function ScriptTab({ d }: { d: AgentDetail }) {
       <section className="part panel ai-bar">
         <form className="with-mic" onSubmit={(e) => { e.preventDefault(); if (ask.trim()) void edit(ask.trim()) }}>
           <Sparkles size={18} aria-hidden="true" />
-          <label htmlFor="ai-edit" className="sr-only">Tell Claude how to change the script</label>
-          <input id="ai-edit" value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Tell Claude what to change, e.g. ask for the budget before the configuration" />
+          <label htmlFor="ai-edit" className="sr-only">Tell the KONU assistant how to change the script</label>
+          <input id="ai-edit" value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Tell the assistant what to change, e.g. ask for the budget before the configuration" />
           {mic.can && <button type="button" className="icon-btn" aria-pressed={mic.on} aria-label={mic.on ? 'Stop listening' : 'Speak instead'} onClick={mic.toggle}><Mic size={18} /></button>}
           <button type="submit" className="btn btn-primary btn-small" disabled={busy !== null || !ask.trim()}>{busy === 'ai' ? 'Changing…' : 'Change'}</button>
         </form>
@@ -347,7 +347,7 @@ export function ActionsTab({ d }: { d: AgentDetail }) {
           <label className="check"><input type="checkbox" checked={send.includes('price_sheet')} onChange={(e) => toggleSend('price_sheet', e.target.checked)} />Price sheet</label>
         </div>
         <Field label="When" wide>{(id) => <input id={id} value={x.whatsapp?.when ?? ''} onChange={(e) => setX({ ...x, whatsapp: { ...x.whatsapp, enabled: true, when: e.target.value } })} placeholder="When the caller asks, or after booking a visit" />}</Field>
-        <p className="muted is-wide small">Messages go out through the WhatsApp integration in n8n (phase 3 and 7).</p>
+        <p className="muted is-wide small">Messages go out through the WhatsApp integration.</p>
       </fieldset>
       <fieldset className="part panel form-grid" disabled={!x.enabled}>
         <h2 className="is-wide">Site-visit calendar</h2>
@@ -356,10 +356,10 @@ export function ActionsTab({ d }: { d: AgentDetail }) {
       </fieldset>
       <fieldset className="part panel" disabled={!x.enabled}>
         <h2>Webhooks during the call</h2>
-        <p className="muted">The agent can send what it has learned to one of your n8n workflows mid-call, for example to check unit availability.</p>
+        <p className="muted">The agent can send what it has learned to one of your automation workflows mid-call, for example to check unit availability.</p>
         {hooks.map((h, i) => (
           <div key={i} className="row hook">
-            <input aria-label="Webhook URL" type="url" value={h.url} onChange={(e) => setX({ ...x, webhooks: hooks.map((y, j) => (j === i ? { ...y, url: e.target.value } : y)) })} placeholder="https://konuproptech.app.n8n.cloud/webhook/…" />
+            <input aria-label="Webhook URL" type="url" value={h.url} onChange={(e) => setX({ ...x, webhooks: hooks.map((y, j) => (j === i ? { ...y, url: e.target.value } : y)) })} placeholder="https://your-workflow-address/webhook/…" />
             <input aria-label="When" value={h.when ?? ''} onChange={(e) => setX({ ...x, webhooks: hooks.map((y, j) => (j === i ? { ...y, when: e.target.value } : y)) })} placeholder="When to call it" />
             <button type="button" className="icon-btn" aria-label="Remove" onClick={() => setX({ ...x, webhooks: hooks.filter((_, j) => j !== i) })}><Trash2 size={16} /></button>
           </div>
@@ -438,10 +438,10 @@ export function OutcomesTab({ d }: { d: AgentDetail }) {
 
       <section className="part panel">
         <h2>After the call</h2>
-        <p className="muted">Send the call's summary, fields and outcome to an n8n workflow (for example to update a CRM or alert a salesperson). Leave the outcomes empty to send every call.</p>
+        <p className="muted">Send the call's summary, fields and outcome to an automation workflow (for example to update a CRM or alert a salesperson). Leave the outcomes empty to send every call.</p>
         {hooks.map((h, i) => (
           <div key={i} className="row hook">
-            <input aria-label="Webhook URL" type="url" value={h.url} onChange={(e) => setHooks(hooks.map((y, j) => (j === i ? { ...y, url: e.target.value } : y)))} placeholder="https://konuproptech.app.n8n.cloud/webhook/…" />
+            <input aria-label="Webhook URL" type="url" value={h.url} onChange={(e) => setHooks(hooks.map((y, j) => (j === i ? { ...y, url: e.target.value } : y)))} placeholder="https://your-workflow-address/webhook/…" />
             <select aria-label="Only for outcome" value={h.outcomes?.[0] ?? ''} onChange={(e) => setHooks(hooks.map((y, j) => (j === i ? { ...y, outcomes: e.target.value ? [e.target.value] : [] } : y)))}>
               <option value="">Every call</option>
               {(outcomes.data ?? []).map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}

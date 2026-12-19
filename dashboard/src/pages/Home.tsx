@@ -78,7 +78,7 @@ export function HomePage() {
                     <Attention to="/incoming" icon={PhoneMissed} count={h.missed_waiting} text={`caller${h.missed_waiting === 1 ? '' : 's'} who did not get through`} />
                     <Attention to="/instant" icon={Timer} count={h.queue_late} text={`instant lead${h.queue_late === 1 ? ' is' : 's are'} waiting longer than 10 minutes`} />
                     <Attention to="/conversations" icon={MessagesSquare} count={h.to_review} text={`answered call${h.to_review === 1 ? '' : 's'} this week not reviewed yet`} />
-                    <Attention to="/numbers" icon={AlertTriangle} count={h.failures} tone="bad" text={`message${h.failures === 1 ? '' : 's'} with n8n failed in the last 24 hours`} />
+                    <Attention to="/numbers" icon={AlertTriangle} count={h.failures} tone="bad" text={`message${h.failures === 1 ? '' : 's'} to the calling engine failed in the last 24 hours`} />
                   </ul>
                 )}
                 {h.callbacks_due > h.callbacks_late && <p className="muted small">{h.callbacks_due - h.callbacks_late} more callback{h.callbacks_due - h.callbacks_late === 1 ? '' : 's'} due within the hour.</p>}

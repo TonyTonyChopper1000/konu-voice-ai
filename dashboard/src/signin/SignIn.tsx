@@ -98,7 +98,7 @@ export function SignIn() {
     setBusy(false)
     if (!error) return
     if (/invalid login credentials/i.test(error.message)) setProblem('Wrong email or password.')
-    else if (/not confirmed/i.test(error.message)) setProblem('This account is not confirmed yet. Confirm it in Supabase → Authentication → Users.')
+    else if (/not confirmed/i.test(error.message)) setProblem('This account is not active yet. Contact your KONU admin.')
     else if (/rate|too many/i.test(error.message)) setProblem('Too many attempts. Wait a minute and try again.')
     else setProblem(`Could not sign in: ${error.message}`)
   }
@@ -187,7 +187,7 @@ export function SignIn() {
           <AnimatePresence>
             {problem && <motion.p key={problem} className="si-msg is-bad" role="alert" initial={{ opacity: 0, height: 0, y: -6 }} animate={{ opacity: 1, height: 'auto', y: 0 }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3, ease: EASE }}>{problem}</motion.p>}
           </AnimatePresence>
-          <motion.p className="si-help" {...step(9)}>Forgot the password? Set a new one in Supabase → Authentication → Users.</motion.p>
+          <motion.p className="si-help" {...step(9)}>Forgot your password? Contact your KONU admin.</motion.p>
         </div>
         <motion.footer className="si-foot" {...step(10)}>KONU Voice is for the KONU (Kokku Proptech) team, Hyderabad.</motion.footer>
       </main>

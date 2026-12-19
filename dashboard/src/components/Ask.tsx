@@ -84,7 +84,7 @@ export function AskDock() {
       <div className="dock-list" ref={list} aria-live="polite">
         {said.length === 0 && (
           <div className="dock-empty">
-            <p>Ask in your own words, in English, Telugu or Hindi. Everyday questions are counted from today's live numbers; anything else goes to Claude with the same numbers, if it is switched on.</p>
+            <p>Ask in your own words, in English, Telugu or Hindi. Everyday questions are counted from today's live numbers; anything else is answered by the KONU assistant from the same numbers.</p>
           </div>
         )}
         {said.map((s) => (

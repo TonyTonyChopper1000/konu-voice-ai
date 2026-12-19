@@ -211,7 +211,7 @@ export function CallDrawer({ id, onClose }: { id: string; onClose: () => void })
                   </li>
                 ))}
               </ol>
-            ) : <p className="muted">{c.answered_at ? 'No transcript yet. It arrives with the call analysis from n8n.' : 'Nobody spoke on this call.'}</p>}
+            ) : <p className="muted">{c.answered_at ? 'No transcript yet. It arrives a minute or two after the call ends.' : 'Nobody spoke on this call.'}</p>}
           </section>
 
           <section>

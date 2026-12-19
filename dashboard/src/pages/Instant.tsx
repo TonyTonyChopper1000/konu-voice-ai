@@ -57,7 +57,7 @@ export function InstantPage() {
 
           <section className="part panel flush-x" aria-labelledby="recent-h">
             <h2 id="recent-h" className="pad-x">Last 7 days</h2>
-            {feed.isPending ? <Loading rows={4} /> : recent.length === 0 ? <p className="muted pad-x">No instant leads yet. They arrive through n8n from Meta, Google, the website and WhatsApp.</p> : (
+            {feed.isPending ? <Loading rows={4} /> : recent.length === 0 ? <p className="muted pad-x">No instant leads yet. They arrive from Meta, Google, the website and WhatsApp.</p> : (
               <div className="table-wrap">
                 <table className="table">
                   <thead><tr><th>Arrived</th><th>Who</th><th>Source</th><th>Agent</th><th>Speed</th><th>Tries</th><th>Result</th></tr></thead>
@@ -131,7 +131,7 @@ function Sources() {
         <h2 id="sources-h">Lead sources</h2>
         <button type="button" className="btn btn-small" onClick={() => setEditing({ kind: 'meta', name: 'Meta lead ads', enabled: true, agent_id: null })}><Plus size={15} aria-hidden="true" />Add source</button>
       </div>
-      <p className="muted small">Leads arrive through n8n (Meta and Google lead forms, the website, WhatsApp). Choose which agent calls each source; without one, any live instant caller that takes that source does.</p>
+      <p className="muted small">Leads arrive from Meta and Google lead forms, the website and WhatsApp. Choose which agent calls each source; without one, any live instant caller that takes that source does.</p>
       {sources.isPending ? <Loading rows={2} /> : (sources.data ?? []).length === 0 ? <p className="muted">No sources set. Leads from every source go to your live instant caller.</p> : (
         <ul className="queue">
           {sources.data!.map((s) => (

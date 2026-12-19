@@ -14,6 +14,7 @@ import './styles.css'
 import './styles/shell.css'
 import './styles/console.css'
 import './styles/motion.css'
+import './styles/polish.css'
 
 const queries = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: true } } })
 

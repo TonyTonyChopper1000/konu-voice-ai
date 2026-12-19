@@ -5,9 +5,10 @@ export function Loading({ rows = 3, label = 'Loading' }: { rows?: number; label?
   return <div className="skeleton" role="status" aria-label={label}>{Array.from({ length: rows }, (_, i) => <span key={i} />)}</div>
 }
 
-export function Empty({ icon: Icon, title, text, action }: { icon: LucideIcon; title: string; text: string; action?: ReactNode }) {
+/** An empty state: a tinted 48px icon, a title, one line of help and an action. `size="page"` centres it in the rest of the screen. */
+export function Empty({ icon: Icon, title, text, action, size = 'page' }: { icon: LucideIcon; title: string; text: string; action?: ReactNode; size?: 'page' | 'inline' }) {
   return (
-    <div className="empty">
+    <div className={`empty ${size === 'page' ? 'empty-page' : 'empty-inline'}`}>
       <span className="empty-icon" aria-hidden="true"><Icon size={22} /></span>
       <h2>{title}</h2>
       <p>{text}</p>

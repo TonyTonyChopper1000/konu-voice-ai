@@ -67,7 +67,7 @@ export function IntegrationsPage() {
         </div>
         {map && <span className="badge" data-status={connected ? 'live' : undefined}>{connected} connected</span>}
       </header>
-      <p className="notice-line pad-x top-gap"><ShieldCheck size={15} aria-hidden="true" /> Keys are stored encrypted in Supabase Vault. This page can save them but never shows them again; only the server uses them.</p>
+      <p className="notice-line pad-x top-gap"><ShieldCheck size={15} aria-hidden="true" /> Keys are stored encrypted. They can be saved here but never shown again.</p>
       {!online ? <section className="part"><Empty icon={Plug} title="Not connected" text="Sign in to manage integrations." /></section>
         : rows.isPending ? <section className="part"><Loading rows={6} /></section>
         : rows.isError ? <section className="part"><Failed what="the integrations" retry={() => rows.refetch()} /></section>

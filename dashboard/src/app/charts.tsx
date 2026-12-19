@@ -69,15 +69,22 @@ export function Bars({ data, format = String, max: forcedMax }: { data: (Point &
   )
 }
 
-/** A headline number with its change against the period before. */
-export function Kpi({ label, value, hint, change, goodWhenUp = true }: { label: string; value: string | number; hint?: string; change?: { text: string; up: boolean } | null; goodWhenUp?: boolean }) {
+/**
+ * A headline number. Always three rows (label, value, sub-line) so a row of them lines up. `vs` names what the
+ * change compares against ("vs yesterday"); with no earlier number the change reads +0. `pending` shows "—" with a
+ * tooltip, for ratios that need a first call before they mean anything.
+ */
+export function Kpi({ label, value, hint, change, goodWhenUp = true, vs, pending }: { label: string; value: string | number; hint?: string; change?: { text: string; up: boolean } | null; goodWhenUp?: boolean; vs?: string; pending?: string }) {
+  const shown = change ?? (vs ? { text: '+0', up: true, flat: true } : null)
+  const flat = !change
   return (
-    <div className="tile">
-      <span className="muted small">{label}</span>
-      <b className="num"><Ticker value={value} /></b>
-      <small className="muted">
-        {change && <span className={change.up === goodWhenUp ? 'good-text' : 'bad-text'}>{change.up ? '▲' : '▼'} {change.text}</span>}
-        {change && hint ? ' · ' : ''}{hint}
+    <div className="tile kpi">
+      <span className="kpi-label">{label}</span>
+      {pending ? <b className="num kpi-value" title={pending} aria-label={`${label}: no data yet. ${pending}`}>—</b> : <b className="num kpi-value"><Ticker value={value} /></b>}
+      <small className="kpi-sub">
+        {shown && <span className={flat ? 'muted' : shown.up === goodWhenUp ? 'good-text' : 'bad-text'}>{flat ? '' : shown.up ? '▲ ' : '▼ '}{shown.text}{vs ? ` ${vs}` : ''}</span>}
+        {shown && hint ? <span className="muted"> · </span> : ''}{hint && <span className="muted">{hint}</span>}
+        {!shown && !hint && '\u00a0'}
       </small>
     </div>
   )

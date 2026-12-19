@@ -25,7 +25,7 @@ export function UsagePage() {
       <header className="page-head">
         <div>
           <h1>Usage &amp; cost</h1>
-          <p>Minutes on calls and what they cost in ₹. Where n8n sends the provider's cost for a call, that is used; otherwise the rates below.</p>
+          <p>Minutes on calls and what they cost in ₹. Where the calling provider reports a cost, that is used; otherwise the rates below.</p>
         </div>
       </header>
       {!online ? <section className="part"><Empty icon={Wallet} title="Not connected" text="Sign in to see usage." /></section> : (
@@ -70,7 +70,7 @@ function RatesForm({ rates }: { rates: Rates }) {
   return (
     <section className="part panel form-grid" aria-labelledby="rates-h">
       <h2 id="rates-h" className="is-wide">Rates</h2>
-      <p className="muted small is-wide">Used for calls n8n did not send a cost for. Changing them recalculates every period shown here.</p>
+      <p className="muted small is-wide">Used when the provider doesn't report a cost. Changing them recalculates every period shown here.</p>
       <Field label="Telephony, ₹ per minute">{(id) => <input id={id} type="number" min={0} step="0.01" value={d.telephony} onChange={(e) => setD({ ...d, telephony: e.target.value })} />}</Field>
       <Field label="Voice (text to speech), ₹ per minute">{(id) => <input id={id} type="number" min={0} step="0.01" value={d.tts} onChange={(e) => setD({ ...d, tts: e.target.value })} />}</Field>
       <Field label="AI, ₹ per answered call" hint="The language model and the summary.">{(id) => <input id={id} type="number" min={0} step="0.01" value={d.llm} onChange={(e) => setD({ ...d, llm: e.target.value })} />}</Field>

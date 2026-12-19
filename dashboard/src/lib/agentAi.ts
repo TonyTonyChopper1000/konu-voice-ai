@@ -23,7 +23,7 @@ export type AiResult<T> = { ok: true; data: T } | { ok: false; off: boolean; err
 
 export async function agentAi<M extends keyof Modes>(mode: M, body: Modes[M]['in']): Promise<AiResult<Modes[M]['out']>> {
   const token = await accessToken()
-  if (!token) return { ok: false, off: false, error: 'Sign in again to use Claude.' }
+  if (!token) return { ok: false, off: false, error: 'Sign in again to use the KONU assistant.' }
   let res: Response
   try {
     res = await fetch('/api/agent-ai', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ mode, ...body }) })
@@ -31,7 +31,7 @@ export async function agentAi<M extends keyof Modes>(mode: M, body: Modes[M]['in
     return { ok: false, off: false, error: 'Could not reach the server.' }
   }
   // In local dev there is no serverless function, so a 404 means the same as "off".
-  if (res.status === 501 || res.status === 404) return { ok: false, off: true, error: 'Claude is not switched on. Add ANTHROPIC_API_KEY in Vercel to use it.' }
+  if (res.status === 501 || res.status === 404) return { ok: false, off: true, error: 'The KONU assistant is not switched on yet. Ask KONU support to turn it on.' }
   const data = await res.json().catch(() => null)
   if (!res.ok) return { ok: false, off: false, error: (data && typeof data.error === 'string' && data.error) || 'Something went wrong.' }
   return { ok: true, data }
