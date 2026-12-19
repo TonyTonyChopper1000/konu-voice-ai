@@ -102,15 +102,24 @@ export function TagInput({ id, value, onChange, placeholder }: { id?: string; va
 
 // ---------------------------------------------------------------- drawer
 
+// Open drawers, newest last: Escape closes only the top one when a drawer opens another.
+const openDrawers: symbol[] = []
+
 export function Drawer({ title, onClose, children, foot, wide }: { title: string; onClose: () => void; children: ReactNode; foot?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
+  // Callers often pass a new onClose each render; read the latest without re-running the effect,
+  // which would steal focus and reorder the drawer stack.
+  const close = useRef(onClose)
+  close.current = onClose
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null
+    const me = Symbol('drawer')
+    openDrawers.push(me)
     ref.current?.querySelector<HTMLElement>('input, textarea, select, button')?.focus()
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && openDrawers.at(-1) === me) close.current() }
     document.addEventListener('keydown', key)
-    return () => { document.removeEventListener('keydown', key); back?.focus() }
-  }, [onClose])
+    return () => { document.removeEventListener('keydown', key); openDrawers.splice(openDrawers.indexOf(me), 1); back?.focus() }
+  }, [])
   return (
     <div className="drawer-wrap">
       <button type="button" className="drawer-scrim" aria-label="Close" tabIndex={-1} onClick={onClose} />

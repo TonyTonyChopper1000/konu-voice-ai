@@ -8,6 +8,7 @@ import {
   type AgentDetail, type KnowledgeItem,
 } from '../../lib/agents'
 import { showPhone } from '../../lib/phone'
+import { Link } from '../../lib/router'
 import { ago } from '../../lib/format'
 import { useMic } from '../../lib/mic'
 import { variablesOf } from '../../lib/templates'
@@ -269,7 +270,7 @@ export function TrainingTab({ d, onTry }: { d: AgentDetail; onTry: () => void })
       <section className="part panel">
         <h2>Rules every agent follows</h2>
         <ul className="bullets">{(global.data ?? []).filter((k) => k.type === 'rule' && k.active).map((k) => <li key={k.id}>{k.body}</li>)}</ul>
-        <p className="muted small">Change these in Settings (phase 7).</p>
+        <p className="muted small">Change these in <Link to="/settings" className="link">Settings</Link>.</p>
       </section>
 
       <section className="part panel">

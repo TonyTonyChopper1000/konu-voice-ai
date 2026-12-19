@@ -16,11 +16,11 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 | 1 | Database, sign-in lock, console shell (sidebar, top bar, live lines, notifications, ⌘K, themes) | **Done** |
 | 2 | Projects, agents (list, wizard, the 8 tabs), agent compiler | **Done** |
 | 3 | n8n contract: edge functions, signed calls, Realtime, the line guard wired in, test call | **Built**: deploy and wire n8n to finish |
-| 4 | Conversations, Leads (pipeline, drawer), Incoming calls | Next |
-| 5 | Instant leads, Campaigns (lists, scheduler, retries) | |
-| 6 | Performance, Usage & cost, Home command center, notifications | |
-| 7 | Integrations, Settings (DNC, caller memory, notifications) | |
-| 8 | Landing page, in-app motion, demo seed data, QA against the acceptance list | |
+| 4 | Conversations, Leads (pipeline, drawer), Incoming calls | **Done** |
+| 5 | Instant leads, Campaigns (lists, scheduler, retries) | **Done** |
+| 6 | Performance, Usage & cost, Home command center, notifications | **Done** |
+| 7 | Integrations, Settings (DNC, caller memory, notifications) | **Done** |
+| 8 | Landing page, in-app motion, demo seed data, live question box, QA against the acceptance list | **Done** (QA steps that need real calls: `docs/qa.md`) |
 
 ## n8n contract (built in phase 3)
 
@@ -56,3 +56,42 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 - **Provider-agnostic:** nothing assumes Exotel, Plivo or Twilio. Once the existing workflow export and the provider are known, the n8n side is wrapped to post these events.
 - **Numbers** accept landlines and toll-free numbers (`any_e164`), so an incoming call to `040…` finds its agent.
 - **Housekeeping:** `konu_housekeeping()` every 5 minutes through pg_cron when it is available (frees stuck lines, forgets old nonces).
+
+## Phase 4 notes
+
+- **Real data only.** Conversations, Leads and Incoming calls read the database. The sample pages they replaced (and their drawers) are gone; Home and Performance still show the sample day until phase 6.
+- **Views** (`…0005_results.sql`): `call_feed` (each call with lead, agent and number names, for server-side search and filters), `lead_stage_counts`, `missed_callers` (inbound calls in the last 30 days that did not get through, and whether anyone reached them since). All run as the reader, so the admin-only rules still apply.
+- **Conversations:** server paging (50 a page), filters (direction, date, answered/missed/live, outcome, agent, needs review, test calls), search by name, phone or summary, CSV export (up to 5,000 rows, formulas neutralised). The call drawer has the recording (private bucket link or the provider's), summary, captured fields, insights, transcript, reviewed and training flags, notes, call now and do-not-call.
+- **Leads:** a pipeline by stage (up to 100 per column, newest first, hot first) or a paged list; add a lead; the drawer edits stage, hot, name, owner, project and next step (times entered in IST), shows calls and the timeline, takes notes, and can call now, open WhatsApp or set do-not-call.
+- **Incoming calls:** which number goes to which agent, callbacks owed (late ones in red), callers who did not get through with one-click call back, and All / Open / Resolved inbound calls (resolved = reviewed).
+- **Call now** everywhere goes through `dispatch`, so DNC, the calling window and the 4-line limit still apply.
+
+## Phase 5 notes
+
+- **The queue lives in the database** (`…0006_queue.sql`): `enqueue_instant` (source → agent, callbacks, sources switched off), `pick_dials` (instant first, callbacks first of all, then campaigns within their window and share of the lines; `FOR UPDATE SKIP LOCKED` so two ticks never take the same item), `after_dial` (done / retry at the next delay / given up; campaign completes and notifies), `launch_campaign`, `stop_campaign`, `create_campaign_list` (E.164, repeats, bad numbers and DNC counted), `create_list_from_leads`, plus the `campaign_progress` and `instant_feed` views.
+- **Event-driven dialler:** `n8n-events` dials after `lead.created`, `call.ended`, `error` and `whatsapp.in`; `tick` (from n8n every 15 minutes, or the console after launching a campaign or a manual retry) picks up whatever came due.
+- **n8n console edition** (`n8n/`): rebuilt from the original workflow's useful parts; its own tables, queue and dispatcher are gone. See `n8n/README.md` for what moved where and the voice-service contract.
+- **Uploads:** CSV (comma, semicolon or tab) or .xlsx, read in the browser; the phone column is guessed from the header or the values; other columns become call variables.
+
+## Phase 6 notes
+
+- **Numbers from the database** (`…0007_reports.sql`): `report(from, to)` returns totals with the previous equal period, a row per India day, answer rate per calling hour (8:00–21:00), outcomes, agents, campaigns and lead sources (how far leads that arrived in the period have got). `home_now()` returns today so far against yesterday at the same time, and what needs someone. Both run as the reader. Test calls never count.
+- **Cost:** the provider's `cost_inr` when n8n sends it, else the rates on Usage & cost (₹/min telephony + ₹/min voice + ₹ per answered call). Cost per lead, qualified lead and site visit follow.
+- **Charts:** single hue (the accent blue, checked against both surfaces), rounded data ends, 2px gaps, a tooltip on hover and keyboard focus, and a table view for each chart.
+- **Home** keeps the voice-wave hero, then today's numbers, *Needs you* (overdue callbacks, hot leads not called in 2 days, missed callers, a late instant queue, unreviewed calls, n8n failures, no live agent), the 4 lines, running campaigns and the latest calls.
+- **Bell:** `morning_brief()` at 09:01 IST through pg_cron posts yesterday's numbers, and an *agent struggling* note for an agent whose answered calls mostly ended badly (at least 5).
+- The sample-day Home and Analytics pages are gone. The question box (Ask) still answers from the sample day; it moves to live data with phase 8.
+
+## Phase 7 notes
+
+- **Integrations** (`supabase/functions/_shared/integrations.ts`, one catalogue for the page and the server): Meta Ads, Facebook Page, Instagram, Google Ads, YouTube, LinkedIn, WhatsApp Business, Gmail, Outlook, Slack, Google Calendar, Microsoft Teams, Zoho CRM, Exotel, Twilio, Plivo, Sarvam, Claude, n8n. Enable asks for the keys; `save_integration` stores non-secret settings in `config` and the keys as one JSON in Vault (merged, so changing one key keeps the rest); the `integrations` edge function then checks with the provider itself (a read-only call: the ad account name, the mailbox address, the organisation…) and records Connected or the provider's own error. The browser never gets keys back. Google and Microsoft use refresh-token / app credentials pasted in; a full "Sign in with Google" redirect flow can replace that later.
+- **Settings:** calling window, Sundays, lines in use (1–4), quiet hours, business name, default language; recording notice and AI disclosure; recording link retention (nightly `apply_retention`); which notifications reach the bell (enforced by a trigger, so a muted kind is never created); caller memory on/off and forgetting one caller; the do-not-call list (search, add, remove, CSV upload and export); the rules every agent follows; who can sign in (read-only).
+
+## Phase 8 notes
+
+- **Landing page** (`src/landing/`): hero with a live waveform, a ringing phone and a transcript typing in English, Telugu and Hindi, a magnetic Sign in; how it works (a path drawn by scroll, sources, ripple, calendar flip, pin drop); a console preview that tilts flat and counts up; the incoming/campaign toggle with a layout morph; a funnel; language chips orbiting a mic (Telugu and Hindi play lines from the sample recordings, English uses the browser voice and says so); a projects marquee led by IRA Moonglade that pauses on hover. Cursor glow, animated gradient borders, staggered fade-ups. It is lazy-loaded, so the console bundle does not grow; measured LCP about 1 s on desktop and mobile in a local build. Under reduced motion everything is still and the marquee becomes a scroll strip. After sign-in the KONU logo morphs into the sidebar's (View Transitions, where the browser has them).
+- **In the console:** KPI numbers tick up; live line slots and live status badges pulse; toasts slide in; skeletons shimmer; leads can be dragged between pipeline columns (moved at once, saved, put back with an error if saving fails; the drawer's stage menu stays the keyboard way); the call player has a waveform strip that fills as it plays and seeks on click. All of it respects reduced motion.
+- **Question box:** counted from live `home_now()`; the rest goes to Claude with live facts read under the admin's token.
+- **Demo seed:** `scripts/seed-demo.mjs` behind `SEED_DEMO=true`, with `--clear`. Checked by loading its rows into the migrated test database, where `report()` reads them back.
+- Removed the sample-day modules the question box was the last user of (`lib/live`, `lib/focus`, `lib/time`, `lib/motion`, `components/Live`, `components/Together`).
+

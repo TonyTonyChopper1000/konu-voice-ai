@@ -1,0 +1,2679 @@
+{
+  "name": "KONU Voice: console edition",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Lead intake: Meta, Google, website, social\nEvery new lead goes to the console as `lead.created`. The console saves it, dedupes on phone and, if it may be called, puts it in the instant queue and dials at once (within the calling window; outside it, when the window opens). With call permission: pre-call WhatsApp. Without: a WhatsApp asking permission; a \"yes\" reply calls them (lane 5).",
+        "height": 520,
+        "width": 1400,
+        "color": 7
+      },
+      "id": "4d6cd6f4-c2ce-5aac-8588-623efa9ab8e4",
+      "name": "Lane 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "page": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "form": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "id": "2d4a3f4b-791b-557b-bd40-54e4cc9e7d62",
+      "name": "Meta Lead Ads",
+      "type": "n8n-nodes-base.facebookLeadAdsTrigger",
+      "typeVersion": 1,
+      "position": [
+        200,
+        0
+      ],
+      "webhookId": "52164d75-5683-5941-9f5f-3b6885f01dd3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const j = $json; let f = {};\nif (Array.isArray(j.field_data)) { for (const x of j.field_data) f[x.name] = (x.values || [])[0]; } else Object.assign(f, j.data || {}, j);\nconst pick = (...ks) => { for (const k of ks) if (f[k] !== undefined && f[k] !== '') return f[k]; return ''; };\nreturn { json: { source: 'meta', name: pick('full_name', 'name', 'first_name'), phone: pick('phone_number', 'phone', 'mobile_number', 'mobile'), email: pick('email'),\n  campaign: (j.campaign && j.campaign.name) || j.campaign_name || pick('campaign'), project: pick('project', 'which_project', 'project_name'),\n  ref: 'meta:' + String(j.id || j.leadgen_id || pick('id') || ''), consent_call: pick('okay_to_call_and_whatsapp_me', 'consent', 'permission', 'okay_to_call'),\n  consent_whatsapp: pick('okay_to_call_and_whatsapp_me', 'consent', 'permission', 'okay_to_whatsapp') } };",
+        "mode": "runOnceForEachItem"
+      },
+      "id": "76ca014e-e6fb-514a-aaf5-d390deeacfc9",
+      "name": "Map Meta lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "konu/lead/google",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d5260ed8-1c35-55a2-a8a4-a4479a36ec2e",
+      "name": "Google lead form",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        180
+      ],
+      "webhookId": "d587676a-6e06-557a-9153-f3cd0c949290"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8584365c-8432-5fea-b5f3-84eb9f724c97",
+              "leftValue": "={{ $json.body && $json.body.google_key === 'YOUR_GOOGLE_LEAD_FORM_KEY' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fd7e0a83-9555-512f-8623-21c69014a57d",
+      "name": "Google key valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        460,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {}
+      },
+      "id": "8a003fd0-c207-5c38-a7a2-9697a9243059",
+      "name": "Google: 200 OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false }) }}",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "id": "98f896fc-0e4d-5566-8501-bad23e474ebb",
+      "name": "Google: 403",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $('Google lead form').first().json.body || {}; const f = {};\nfor (const c of (b.user_column_data || [])) f[(c.column_id || c.column_name || '').toUpperCase()] = c.string_value;\nconst consent = Object.entries(f).find(([k]) => /CONSENT|PERMISSION|OKAY/.test(k));\nreturn [{ json: { source: 'google', name: f.FULL_NAME || [f.FIRST_NAME, f.LAST_NAME].filter(Boolean).join(' '), phone: f.PHONE_NUMBER || '', email: f.EMAIL || '',\n  campaign: String(b.campaign_id || ''), project: f.PROJECT || '', ref: 'google:' + (b.lead_id || ''), gclid: b.gcl_id || b.gclid || '',\n  consent_call: consent ? consent[1] : '', consent_whatsapp: consent ? consent[1] : '', is_test: !!b.is_test } }];"
+      },
+      "id": "1a6c00a2-13e4-574b-8122-902dfcdcf297",
+      "name": "Map Google lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "konu/lead/web",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "3b964ad7-af92-51e3-810f-34721a0cef13",
+      "name": "Website or social lead",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        380
+      ],
+      "webhookId": "6aefffd7-c05a-5bf9-ad27-7f5de15cf86b"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {}
+      },
+      "id": "9b79edc7-d477-549b-95ff-d9cf851ea470",
+      "name": "Web: 200 OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $('Website or social lead').first().json.body || {};\nreturn [{ json: { source: ['website', 'social', 'portal', 'manual'].includes(b.source) ? b.source : 'website', name: b.name || '', phone: b.phone || b.whatsapp || '', email: b.email || '',\n  campaign: b.campaign || b.utm_campaign || '', project: b.project || '', ref: b.ref ? 'web:' + b.ref : '', gclid: b.gclid || '',\n  consent_call: b.permission_call ?? b.consent ?? '', consent_whatsapp: b.permission_whatsapp ?? b.consent ?? '' } }];"
+      },
+      "id": "251cf2c7-29e0-52fa-a6fd-d0abccfa906d",
+      "name": "Map web lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// KONU settings. Set the n8n Variables KONU_SECRET, KONU_SUPABASE_URL and KONU_N8N_URL,\n// or replace the placeholders below (search the workflow for PASTE_KONU_SECRET).\nconst crypto = require('crypto');\nconst pickVar = (k, d) => { try { if ($vars && $vars[k]) return $vars[k]; } catch (e) {} try { if ($env && $env[k]) return $env[k]; } catch (e) {} return d; };\nconst KONU = {\n  secret: pickVar('KONU_SECRET', 'PASTE_KONU_SECRET'),\n  supabase: pickVar('KONU_SUPABASE_URL', 'https://xrdrpvcbgctyydamhmnd.supabase.co'),\n  n8n: pickVar('KONU_N8N_URL', 'https://konuproptech.app.n8n.cloud'),\n};\nconst sign = (payload) => {\n  const t = Math.floor(Date.now() / 1000); const n = crypto.randomUUID();\n  return `t=${t},n=${n},v1=${crypto.createHmac('sha256', KONU.secret).update(`${t}.${n}.${payload}`).digest('hex')}`;\n};\nconst verify = (header, raw) => {\n  const h = Object.fromEntries(String(header || '').split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()]; }));\n  if (!h.t || !h.n || !/^[0-9a-f]{64}$/.test(h.v1 || '') || Math.abs(Date.now() / 1000 - Number(h.t)) > 300) return false;\n  const want = crypto.createHmac('sha256', KONU.secret).update(`${h.t}.${h.n}.${raw}`).digest('hex');\n  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(h.v1));\n};\n// One signed message for the console's n8n-events function.\nconst toConsole = (obj) => { const body = JSON.stringify(obj); return { url: `${KONU.supabase}/functions/v1/n8n-events`, body, signature: sign(body) }; };\n// The call a tool or the voice service refers to: the console's id when it is one, else the voice service's own.\nconst callRef = (b) => { const id = String(b.konu_call_id || b.call_id || ''); return /^[0-9a-f-]{36}$/i.test(id) ? { call_id: id } : { provider_call_id: id }; };\n\n// EDIT HERE: words in a campaign name or id -> project name, when the form has no project field.\nconst PROJECT_BY_CAMPAIGN = { 'moonglade': 'IRA Moonglade' };\nconst yes = (v) => v === true || /^(y|yes|true|1|agree|agreed|ok|okay|on|checked)/i.test(String(v || '').trim());\nconst j = $input.first().json;\nlet p = String(j.phone || '').replace(/[^\\d+]/g, '');\nif (p.startsWith('00')) p = '+' + p.slice(2);\nif (!p.startsWith('+')) { p = p.replace(/^0+/, ''); if (p.length === 10) p = '+91' + p; else if (p.length === 12 && p.startsWith('91')) p = '+' + p; else p = '+' + p; }\nif (!/^\\+[1-9]\\d{9,14}$/.test(p) || j.is_test) return [];\nlet project = String(j.project || '').trim();\nif (!project) { const c = String(j.campaign || '').toLowerCase(); for (const [k, v] of Object.entries(PROJECT_BY_CAMPAIGN)) if (c.includes(k.toLowerCase())) project = v; }\nconst call = yes(j.consent_call);\nconst lead = { event: 'lead.created', phone: p, name: String(j.name || '').trim(), email: String(j.email || '').trim().toLowerCase(), source: j.source,\n  source_ref: j.gclid || null, ref: j.ref || null, consent: call, call, channel: j.source, project_name: project || null };\nreturn [{ json: { ...toConsole(lead), lead, whatsapp_ok: yes(j.consent_whatsapp) || call } }];"
+      },
+      "id": "8d43f7af-4012-5904-8f9e-2fc56449279a",
+      "name": "Clean lead and sign",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Konu-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "f1f0ca3c-2459-51f6-b607-3673939506a6",
+      "name": "Send lead to console",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1500,
+        180
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Clean lead and sign').first().json; let r = $json || {};\nreturn [{ json: { phone: c.lead.phone.replace('+', ''), name: c.lead.name || 'there', project: c.lead.project_name || 'your property enquiry',\n  pre_call: !!r.queued && c.whatsapp_ok, ask_permission: !c.lead.call && c.whatsapp_ok && r.reason !== 'dnc' } }];"
+      },
+      "id": "226f6748-0c07-5425-9b9c-b819aee5b85b",
+      "name": "After intake",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f95be512-b1c1-55a0-a198-2c74426afd32",
+              "leftValue": "={{ $json.pre_call }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2deb671b-3278-5bba-88fe-8a546d550306",
+      "name": "Will we call?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2020,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "phoneNumberId": "YOUR_WA_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $json.phone }}",
+        "template": "konu_pre_call|en",
+        "components": {
+          "component": [
+            {
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "text": "={{ $json.name }}"
+                  },
+                  {
+                    "text": "={{ 'Our assistant from KONU will call you in a few minutes about ' + $json.project + '.' }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "2ef02117-87ea-528a-b9e0-3632f03bc687",
+      "name": "WA pre-call",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        2280,
+        40
+      ],
+      "webhookId": "7af6ef6e-ba8e-5220-8fdc-20c56c8dba4d",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "783f64cb-3369-5818-b940-8abeae4c83cf",
+              "leftValue": "={{ $json.ask_permission }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1d3d8993-6fc5-590f-aa47-dce16e4cf126",
+      "name": "Ask permission?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2280,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "phoneNumberId": "YOUR_WA_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $json.phone }}",
+        "template": "konu_ask_permission|en",
+        "components": {
+          "component": [
+            {
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "text": "={{ $('After intake').first().json.name }}"
+                  },
+                  {
+                    "text": "={{ $('After intake').first().json.project }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "77f8990f-6ff1-54f1-a03c-0dda58719e11",
+      "name": "WA ask permission",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        2540,
+        220
+      ],
+      "webhookId": "bbea68bf-eb84-5db3-9169-b49005e3d49e",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "content": "## 2. call.start from the console -> voice service\nThe console has already checked DNC, the calling window and the 4-line limit, and taken a line. This lane checks its signature, fetches the agent (prompt, voice, tools, fields) from agent-runtime, fills {name} and friends, and starts the call on the KONU voice service. If the voice service fails, it answers 502 and the console frees the line and plans the retry.",
+        "height": 520,
+        "width": 1400,
+        "color": 7
+      },
+      "id": "9fc6cc67-cb2f-50e6-ae81-8777fe525462",
+      "name": "Lane 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "konu/call.start",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "efe255ec-6eb6-5a88-ad27-b5cf92e0d38d",
+      "name": "call.start",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        800
+      ],
+      "webhookId": "e7d8c1ad-f244-5737-9d16-0a58bb9d4c41"
+    },
+    {
+      "parameters": {
+        "jsCode": "// KONU settings. Set the n8n Variables KONU_SECRET, KONU_SUPABASE_URL and KONU_N8N_URL,\n// or replace the placeholders below (search the workflow for PASTE_KONU_SECRET).\nconst crypto = require('crypto');\nconst pickVar = (k, d) => { try { if ($vars && $vars[k]) return $vars[k]; } catch (e) {} try { if ($env && $env[k]) return $env[k]; } catch (e) {} return d; };\nconst KONU = {\n  secret: pickVar('KONU_SECRET', 'PASTE_KONU_SECRET'),\n  supabase: pickVar('KONU_SUPABASE_URL', 'https://xrdrpvcbgctyydamhmnd.supabase.co'),\n  n8n: pickVar('KONU_N8N_URL', 'https://konuproptech.app.n8n.cloud'),\n};\nconst sign = (payload) => {\n  const t = Math.floor(Date.now() / 1000); const n = crypto.randomUUID();\n  return `t=${t},n=${n},v1=${crypto.createHmac('sha256', KONU.secret).update(`${t}.${n}.${payload}`).digest('hex')}`;\n};\nconst verify = (header, raw) => {\n  const h = Object.fromEntries(String(header || '').split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()]; }));\n  if (!h.t || !h.n || !/^[0-9a-f]{64}$/.test(h.v1 || '') || Math.abs(Date.now() / 1000 - Number(h.t)) > 300) return false;\n  const want = crypto.createHmac('sha256', KONU.secret).update(`${h.t}.${h.n}.${raw}`).digest('hex');\n  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(h.v1));\n};\n// One signed message for the console's n8n-events function.\nconst toConsole = (obj) => { const body = JSON.stringify(obj); return { url: `${KONU.supabase}/functions/v1/n8n-events`, body, signature: sign(body) }; };\n// The call a tool or the voice service refers to: the console's id when it is one, else the voice service's own.\nconst callRef = (b) => { const id = String(b.konu_call_id || b.call_id || ''); return /^[0-9a-f-]{36}$/i.test(id) ? { call_id: id } : { provider_call_id: id }; };\n\n// Checks the console's signature over the exact body it sent.\nconst it = $input.first();\nlet raw = '';\ntry { raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'); } catch (e) { raw = JSON.stringify(it.json.body ?? {}); }\nconst ok = verify((it.json.headers || {})['x-konu-signature'], raw);\nlet body = {}; try { body = JSON.parse(raw); } catch (e) { body = it.json.body || {}; }\nreturn [{ json: { ok, body } }];\n"
+      },
+      "id": "4b4901a1-9c09-5408-96b2-9029861ea878",
+      "name": "Check signature (call.start)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5f1888f1-d9b3-51e6-9482-df18b13af09e",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "76454df3-4bcf-5ac5-a4ba-3e9253b15ddb",
+      "name": "Signed? (call.start)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        720,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: \"bad signature\" }) }}",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "960665b2-1084-56af-a5ef-ff8ed9406e96",
+      "name": "call.start: 401",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        980,
+        980
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// KONU settings. Set the n8n Variables KONU_SECRET, KONU_SUPABASE_URL and KONU_N8N_URL,\n// or replace the placeholders below (search the workflow for PASTE_KONU_SECRET).\nconst crypto = require('crypto');\nconst pickVar = (k, d) => { try { if ($vars && $vars[k]) return $vars[k]; } catch (e) {} try { if ($env && $env[k]) return $env[k]; } catch (e) {} return d; };\nconst KONU = {\n  secret: pickVar('KONU_SECRET', 'PASTE_KONU_SECRET'),\n  supabase: pickVar('KONU_SUPABASE_URL', 'https://xrdrpvcbgctyydamhmnd.supabase.co'),\n  n8n: pickVar('KONU_N8N_URL', 'https://konuproptech.app.n8n.cloud'),\n};\nconst sign = (payload) => {\n  const t = Math.floor(Date.now() / 1000); const n = crypto.randomUUID();\n  return `t=${t},n=${n},v1=${crypto.createHmac('sha256', KONU.secret).update(`${t}.${n}.${payload}`).digest('hex')}`;\n};\nconst verify = (header, raw) => {\n  const h = Object.fromEntries(String(header || '').split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()]; }));\n  if (!h.t || !h.n || !/^[0-9a-f]{64}$/.test(h.v1 || '') || Math.abs(Date.now() / 1000 - Number(h.t)) > 300) return false;\n  const want = crypto.createHmac('sha256', KONU.secret).update(`${h.t}.${h.n}.${raw}`).digest('hex');\n  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(h.v1));\n};\n// One signed message for the console's n8n-events function.\nconst toConsole = (obj) => { const body = JSON.stringify(obj); return { url: `${KONU.supabase}/functions/v1/n8n-events`, body, signature: sign(body) }; };\n// The call a tool or the voice service refers to: the console's id when it is one, else the voice service's own.\nconst callRef = (b) => { const id = String(b.konu_call_id || b.call_id || ''); return /^[0-9a-f-]{36}$/i.test(id) ? { call_id: id } : { provider_call_id: id }; };\n\nconst b = $input.first().json.body; const qs = new URL(b.runtime_url).search.replace(/^\\?/, '');\nreturn [{ json: { ...b, runtime_signature: sign(qs) } }];"
+      },
+      "id": "67050f4d-f060-59d9-b30c-c6f86a154b42",
+      "name": "Sign runtime request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.runtime_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Konu-Signature",
+              "value": "={{ $json.runtime_signature }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "b2fc4c4d-3acd-5015-9fce-df00c5680fab",
+      "name": "Get agent (agent-runtime)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1240,
+        800
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// KONU settings. Set the n8n Variables KONU_SECRET, KONU_SUPABASE_URL and KONU_N8N_URL,\n// or replace the placeholders below (search the workflow for PASTE_KONU_SECRET).\nconst crypto = require('crypto');\nconst pickVar = (k, d) => { try { if ($vars && $vars[k]) return $vars[k]; } catch (e) {} try { if ($env && $env[k]) return $env[k]; } catch (e) {} return d; };\nconst KONU = {\n  secret: pickVar('KONU_SECRET', 'PASTE_KONU_SECRET'),\n  supabase: pickVar('KONU_SUPABASE_URL', 'https://xrdrpvcbgctyydamhmnd.supabase.co'),\n  n8n: pickVar('KONU_N8N_URL', 'https://konuproptech.app.n8n.cloud'),\n};\nconst sign = (payload) => {\n  const t = Math.floor(Date.now() / 1000); const n = crypto.randomUUID();\n  return `t=${t},n=${n},v1=${crypto.createHmac('sha256', KONU.secret).update(`${t}.${n}.${payload}`).digest('hex')}`;\n};\nconst verify = (header, raw) => {\n  const h = Object.fromEntries(String(header || '').split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()]; }));\n  if (!h.t || !h.n || !/^[0-9a-f]{64}$/.test(h.v1 || '') || Math.abs(Date.now() / 1000 - Number(h.t)) > 300) return false;\n  const want = crypto.createHmac('sha256', KONU.secret).update(`${h.t}.${h.n}.${raw}`).digest('hex');\n  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(h.v1));\n};\n// One signed message for the console's n8n-events function.\nconst toConsole = (obj) => { const body = JSON.stringify(obj); return { url: `${KONU.supabase}/functions/v1/n8n-events`, body, signature: sign(body) }; };\n// The call a tool or the voice service refers to: the console's id when it is one, else the voice service's own.\nconst callRef = (b) => { const id = String(b.konu_call_id || b.call_id || ''); return /^[0-9a-f-]{36}$/i.test(id) ? { call_id: id } : { provider_call_id: id }; };\n\nconst s = $('Sign runtime request').first().json; const rt = ($input.first().json || {}).payload;\nif (!rt) throw new Error('agent-runtime returned no payload');\nconst vars = Object.assign({ agent_name: rt.agent.name, project: (rt.projects[0] || {}).name || '' }, s.variables || {});\nconst fill = (t) => String(t || '').replace(/\\{(\\w+)\\}/g, (m, k) => (vars[k] !== undefined && vars[k] !== '' ? String(vars[k]) : m));\n// Remembered for the summary and the in-call tools (kept a day).\nconst sd = $getWorkflowStaticData('global'); sd.calls = sd.calls || {};\nfor (const [k, v] of Object.entries(sd.calls)) if (Date.now() - v.at > 86400000) delete sd.calls[k];\nconst pin = ((rt.projects[0] || {}).location_pin) || {};\nsd.calls[s.call_id] = { at: Date.now(), agent: rt.agent.name, phone: s.phone, name: vars.name || '', project: vars.project, test: !!s.test,\n  outcomes: rt.outcomes.map((o) => o.key), fields: rt.capture.fields.map((f) => f.key), maps: pin.maps_url || '',\n  transfer: (rt.job.transfer && rt.job.transfer.enabled && rt.job.transfer.number) || null, whatsapp: rt.tools.some((t) => t.name === 'whatsapp_send') };\nconst T = `${KONU.n8n}/webhook/konu/tool`;\nreturn [{ json: { body: {\n  konu_call_id: s.call_id, call_id: s.call_id, queue_id: s.queue_id, lead_id: s.lead_id, campaign_id: s.campaign_id, phone: s.phone, test: !!s.test,\n  name: vars.name || '', project: vars.project, reason: s.reason || (s.campaign_id ? 'campaign' : 'new_lead'), attempt: s.attempt || 1,\n  agent_name: rt.agent.name, agent_version: rt.agent.version, language_hint: rt.language.primary, languages: [rt.language.primary, ...rt.language.also],\n  system_prompt: fill(rt.system_prompt), opening_line: fill(rt.opening_line), say_and_end: rt.say_and_end ? fill(rt.say_and_end) : null,\n  voice: rt.voice, behaviour: rt.behaviour, limits: rt.limits, compliance: rt.compliance, tools: rt.tools, capture_schema: rt.capture.json_schema,\n  tool_urls: { save_answer: `${T}/save-answer`, slots: `${T}/slots`, book: `${T}/book`, transfer: `${T}/transfer` },\n  ended_url: `${KONU.n8n}/webhook/konu/voice/call-ended` } } }];"
+      },
+      "id": "d96abd6a-0b89-5338-bd50-0f8c4f6e018b",
+      "name": "Build voice request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://VOICE_AGENT_URL/calls/start",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 12000
+        }
+      },
+      "id": "8092413e-04bc-5498-946f-31ff4cacedfe",
+      "name": "Start call (voice service)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        800
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ provider_call_id: String($json.call_id || $json.id || $json.provider_call_id || \"\") || null }) }}",
+        "options": {}
+      },
+      "id": "86e086a7-4afe-5311-ad67-828e2c969dc1",
+      "name": "call.start: started",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2020,
+        740
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ message: \"voice service: \" + String(($json.error && ($json.error.message || $json.error)) || \"failed\").slice(0, 200) }) }}",
+        "options": {
+          "responseCode": 502
+        }
+      },
+      "id": "fef0ec98-8bb9-5e1c-b398-a901559e81b7",
+      "name": "call.start: failed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2020,
+        920
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Call ended (voice service -> console)\nThe voice service posts here (header key). The console gets `call.answered` + `call.ended`: that frees the line and plans retries. Answered calls get a Claude Haiku summary with the agent's own outcomes and fields -> `call.analyzed` (lead stage, hot lead, callbacks, DNC on opt-out). Then, if the client agreed: brochure and location on WhatsApp; for a booked visit, a hot or angry client, or a request for a person: a WhatsApp alert to the sales rep.",
+        "height": 520,
+        "width": 1400,
+        "color": 7
+      },
+      "id": "4d855f66-3f47-5898-ae04-cec5f11c0986",
+      "name": "Lane 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        1520
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "konu/voice/call-ended",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "id": "6daa2d91-48d1-5e54-b313-f90685d59155",
+      "name": "Voice: call ended",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        1600
+      ],
+      "webhookId": "7ad34b87-60a2-54a4-89ae-95d8f3ab8add"
+    },
+    {
+      "parameters": {
+        "jsCode": "// KONU settings. Set the n8n Variables KONU_SECRET, KONU_SUPABASE_URL and KONU_N8N_URL,\n// or replace the placeholders below (search the workflow for PASTE_KONU_SECRET).\nconst crypto = require('crypto');\nconst pickVar = (k, d) => { try { if ($vars && $vars[k]) return $vars[k]; } catch (e) {} try { if ($env && $env[k]) return $env[k]; } catch (e) {} return d; };\nconst KONU = {\n  secret: pickVar('KONU_SECRET', 'PASTE_KONU_SECRET'),\n  supabase: pickVar('KONU_SUPABASE_URL', 'https://xrdrpvcbgctyydamhmnd.supabase.co'),\n  n8n: pickVar('KONU_N8N_URL', 'https://konuproptech.app.n8n.cloud'),\n};\nconst sign = (payload) => {\n  const t = Math.floor(Date.now() / 1000); const n = crypto.randomUUID();\n  return `t=${t},n=${n},v1=${crypto.createHmac('sha256', KONU.secret).update(`${t}.${n}.${payload}`).digest('hex')}`;\n};\nconst verify = (header, raw) => {\n  const h = Object.fromEntries(String(header || '').split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()]; }));\n  if (!h.t || !h.n || !/^[0-9a-f]{64}$/.test(h.v1 || '') || Math.abs(Date.now() / 1000 - Number(h.t)) > 300) return false;\n  const want = crypto.createHmac('sha256', KONU.secret).update(`${h.t}.${h.n}.${raw}`).digest('hex');\n  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(h.v1));\n};\n// One signed message for the console's n8n-events function.\nconst toConsole = (obj) => { const body = JSON.stringify(obj); return { url: `${KONU.supabase}/functions/v1/n8n-events`, body, signature: sign(body) }; };\n// The call a tool or the voice service refers to: the console's id when it is one, else the voice service's own.\nconst callRef = (b) => { const id = String(b.konu_call_id || b.call_id || ''); return /^[0-9a-f-]{36}$/i.test(id) ? { call_id: id } : { provider_call_id: id }; };\n\nconst b = $input.first().json.body || {};\nconst ref = callRef(b);\nconst pickup = ['answered', 'no_answer', 'busy', 'switched_off', 'failed'].includes(b.pickup) ? b.pickup : 'no_answer';\nconst dur = Math.max(0, Number(b.duration_sec || b.duration_s || 0));\nconst ended = b.ended_at ? new Date(b.ended_at) : new Date();\nconst items = [];\nif (pickup === 'answered') items.push({ json: toConsole({ event: 'call.answered', ...ref, at: new Date(ended.getTime() - dur * 1000).toISOString() }) });\nitems.push({ json: toConsole({ event: 'call.ended', ...ref, at: ended.toISOString(), duration_s: dur, recording_url: b.recording_url || null,\n  status: { answered: 'completed', no_answer: 'no_answer', busy: 'busy', switched_off: 'no_answer', failed: 'failed' }[pickup],\n  end_reason: b.end_reason || (pickup === 'switched_off' ? 'switched_off' : null) }) });\nreturn items;"
+      },
+      "id": "4c24bb6e-9f04-5f52-9f8d-f31d14491551",
+      "name": "Call ended -> events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Konu-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "0e76f56d-036c-5886-b4a6-a3d7366cfab6",
+      "name": "Send call ended",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        1600
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {}
+      },
+      "id": "121c344c-73f9-56e8-928f-32e66dcbb245",
+      "name": "Voice: 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        980,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst b = $('Voice: call ended').first().json.body || {};\nif (b.pickup !== 'answered' || !Array.isArray(b.transcript) || !b.transcript.length) return [];\nconst id = String(b.konu_call_id || b.call_id || ''); const mem = ($getWorkflowStaticData('global').calls || {})[id] || {};\nconst outcomes = mem.outcomes && mem.outcomes.length ? mem.outcomes : ['qualified', 'interested', 'callback', 'not_interested', 'voicemail', 'wrong_number', 'dnc_requested'];\nconst fields = mem.fields && mem.fields.length ? mem.fields : ['budget_range', 'configuration', 'purpose', 'possession_timeline', 'visit_at'];\nconst transcript = b.transcript.map((t) => `${t.role || t.speaker}: ${t.text}`).join('\\n').slice(0, 40000);\nconst system = `You review KONU real-estate sales calls (Hyderabad; Telugu/Hindi/English mixed). Reply with ONLY one JSON object, no prose, no code fences.\nKeys: summary (max 3 short English sentences), outcome (exactly one of: ${outcomes.join(', ')}),\nextracted (object; only these keys, only when clearly said: ${fields.join(', ')}, name, callback_at as ISO 8601 with +05:30, visit_at as ISO 8601 with +05:30, visit_booked true/false),\ninsights (object: score Hot|Warm|Normal|Cold, sentiment positive|neutral|negative, objections array, next_step, promised, angry true/false, wants_person true/false, brochure_ok true only if the client said yes to brochure/location on WhatsApp),\nopt_out (true if the client said stop / don't call / don't contact).\nRules: qualified = a site visit was confirmed or firm intent to buy. callback only with a time they asked for. Never invent numbers.`;\nreturn [{ json: { system, prompt: `Call time (IST): ${$now.setZone('Asia/Kolkata').toISO()}\\nLead: ${mem.name || b.name || ''}, project ${mem.project || b.project || ''}\\nTranscript:\\n${transcript}`, mem, id, b } }];"
+      },
+      "id": "51bb92dd-ae30-5161-9bdf-02ed17840f3e",
+      "name": "Build summary prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 1500, system: $json.system, messages: [ { role: 'user', content: $json.prompt } ] }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "5fbcd3f6-fe89-52a8-a24f-c5ba3e8e1744",
+      "name": "Claude Haiku: summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1500,
+        1600
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// KONU settings. Set the n8n Variables KONU_SECRET, KONU_SUPABASE_URL and KONU_N8N_URL,\n// or replace the placeholders below (search the workflow for PASTE_KONU_SECRET).\nconst crypto = require('crypto');\nconst pickVar = (k, d) => { try { if ($vars && $vars[k]) return $vars[k]; } catch (e) {} try { if ($env && $env[k]) return $env[k]; } catch (e) {} return d; };\nconst KONU = {\n  secret: pickVar('KONU_SECRET', 'PASTE_KONU_SECRET'),\n  supabase: pickVar('KONU_SUPABASE_URL', 'https://xrdrpvcbgctyydamhmnd.supabase.co'),\n  n8n: pickVar('KONU_N8N_URL', 'https://konuproptech.app.n8n.cloud'),\n};\nconst sign = (payload) => {\n  const t = Math.floor(Date.now() / 1000); const n = crypto.randomUUID();\n  return `t=${t},n=${n},v1=${crypto.createHmac('sha256', KONU.secret).update(`${t}.${n}.${payload}`).digest('hex')}`;\n};\nconst verify = (header, raw) => {\n  const h = Object.fromEntries(String(header || '').split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()]; }));\n  if (!h.t || !h.n || !/^[0-9a-f]{64}$/.test(h.v1 || '') || Math.abs(Date.now() / 1000 - Number(h.t)) > 300) return false;\n  const want = crypto.createHmac('sha256', KONU.secret).update(`${h.t}.${h.n}.${raw}`).digest('hex');\n  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(h.v1));\n};\n// One signed message for the console's n8n-events function.\nconst toConsole = (obj) => { const body = JSON.stringify(obj); return { url: `${KONU.supabase}/functions/v1/n8n-events`, body, signature: sign(body) }; };\n// The call a tool or the voice service refers to: the console's id when it is one, else the voice service's own.\nconst callRef = (b) => { const id = String(b.konu_call_id || b.call_id || ''); return /^[0-9a-f-]{36}$/i.test(id) ? { call_id: id } : { provider_call_id: id }; };\n\nconst p = $('Build summary prompt').first().json; const txt = (($input.first().json.content || [])[0] || {}).text || '';\nlet r = {}; try { r = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1)); } catch (e) { r = { summary: txt.slice(0, 500) }; }\nconst outcomes = p.mem.outcomes || [];\nconst outcome = outcomes.length && !outcomes.includes(r.outcome) ? null : r.outcome || null;\nconst insights = r.insights && typeof r.insights === 'object' ? r.insights : {};\nif (p.b.wants_person) insights.wants_person = true; if (p.b.angry) insights.angry = true;\nconst extracted = r.extracted && typeof r.extracted === 'object' ? r.extracted : {};\nif (p.b.callback_at && !extracted.callback_at) extracted.callback_at = p.b.callback_at;\nconst ev = toConsole({ event: 'call.analyzed', ...callRef(p.b), outcome, summary: r.summary || null, extracted, insights, opt_out: !!r.opt_out,\n  transcript: p.b.transcript.map((t) => ({ speaker: t.role || t.speaker, text: t.text, start_s: t.start_s ?? t.start ?? null })) });\nconst visit = outcome === 'qualified' || extracted.visit_booked === true;\nreturn [{ json: { ...ev, alert: !p.mem.test && (visit || insights.score === 'Hot' || !!insights.angry || !!insights.wants_person),\n  brochure: !p.mem.test && !!insights.brochure_ok && p.mem.whatsapp !== false && !r.opt_out,\n  why: visit ? 'Visit booked' : insights.angry ? 'ANGRY client' : insights.wants_person ? 'Wants a person' : 'Hot buyer',\n  summary: r.summary || '', phone: String(p.mem.phone || p.b.phone || '').replace('+', ''), name: p.mem.name || p.b.name || 'there', project: p.mem.project || p.b.project || '', maps: p.mem.maps || '' } }];"
+      },
+      "id": "091549ff-1533-566e-b3a0-1e36f825ae6b",
+      "name": "Analysis -> event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Konu-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "5a9d4f8b-7a0b-5d6b-8956-5543a7fdb897",
+      "name": "Send analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2020,
+        1600
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "861cae22-98c1-54f1-b070-54ec72780eec",
+              "leftValue": "={{ $('Analysis -> event').first().json.brochure }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8a56a35c-8308-56af-a1b5-80633f64a554",
+      "name": "Brochure OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2280,
+        1500
+      ]
+    },
+    {
+      "parameters": {
+        "phoneNumberId": "YOUR_WA_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $('Analysis -> event').first().json.phone }}",
+        "template": "konu_brochure|en",
+        "components": {
+          "component": [
+            {
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "text": "={{ $('Analysis -> event').first().json.name }}"
+                  },
+                  {
+                    "text": "={{ ($('Analysis -> event').first().json.project || 'the project') + ($('Analysis -> event').first().json.maps ? ' - location: ' + $('Analysis -> event').first().json.maps : '') }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "05d7f2e6-1d9c-5148-97c3-2c2a609f749b",
+      "name": "WA brochure + location",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        2540,
+        1500
+      ],
+      "webhookId": "f05a2b67-3553-569b-80a9-6d1216c4297a",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ecc9c95a-93e4-5ce9-80bf-49e00186dbb2",
+              "leftValue": "={{ $('Analysis -> event').first().json.alert }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ce821033-1a69-58c6-9bd7-a7e54857f59b",
+      "name": "Alert sales rep?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2280,
+        1720
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// EDIT HERE: sales reps (same list in every node whose name starts with \"Reps\").\nconst REPS = [\n  { name: 'Sales Rep 1', phone: '+910000000001', calendar_id: 'rep1@example.com', projects: ['*'], can_take_transfers: true },\n  { name: 'Sales Rep 2', phone: '+910000000002', calendar_id: 'rep2@example.com', projects: ['*'], can_take_transfers: true },\n];\nconst SITE_HOURS = { start: 10, end: 18, slot_minutes: 60, days_ahead: 3 }; // site visit hours (IST)\nconst repFor = (project) => REPS.find((r) => r.projects.includes(project)) || REPS.find((r) => r.projects.includes('*')) || REPS[0];\n\nconst a = $('Analysis -> event').first().json; const rep = repFor(a.project);\nreturn [{ json: { rep_name: rep.name, rep_phone: rep.phone.replace('+', ''), text: `${a.why}: ${a.name} +${a.phone}, ${a.project}. ${a.summary}`.slice(0, 900) } }];"
+      },
+      "id": "7d4e2197-c742-5150-81d1-41bf6fa3113f",
+      "name": "Reps: pick rep for alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2540,
+        1720
+      ]
+    },
+    {
+      "parameters": {
+        "phoneNumberId": "YOUR_WA_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $json.rep_phone }}",
+        "template": "konu_rep_alert|en",
+        "components": {
+          "component": [
+            {
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "text": "={{ $json.rep_name }}"
+                  },
+                  {
+                    "text": "={{ $json.text }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "b33257e6-2f7e-5949-84cc-c7231b560533",
+      "name": "WA alert to sales rep",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        2800,
+        1720
+      ],
+      "webhookId": "f91f8788-c616-5865-ab76-2dd807adb774",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "content": "## 4. Tools the voice agent uses during a call (header key)\n- /konu/tool/save-answer {call_id, fields} -> console `call.fields` (lead updated live)\n- /konu/tool/slots {call_id} -> the next 2 free site-visit slots from the reps' Google Calendars, held 10 minutes for this call\n- /konu/tool/book {call_id, slot_id} -> books the held slot in Google Calendar, tells the console (visit_at, visit_booked)\n- /konu/tool/transfer {call_id} -> the number to hand over to: the agent's transfer number, else a rep who takes transfers",
+        "height": 900,
+        "width": 1400,
+        "color": 7
+      },
+      "id": "dddf07e4-de9a-5f1e-91af-c0917e315b65",
+      "name": "Lane 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        2320
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "konu/tool/save-answer",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "id": "79611b7c-2a37-57d0-aa8a-ff4d530bee57",
+      "name": "Tool: save answer",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        2400
+      ],
+      "webhookId": "db1bbc87-42e4-5169-aeae-22e123ee0f5e"
+    },
+    {
+      "parameters": {
+        "jsCode": "// KONU settings. Set the n8n Variables KONU_SECRET, KONU_SUPABASE_URL and KONU_N8N_URL,\n// or replace the placeholders below (search the workflow for PASTE_KONU_SECRET).\nconst crypto = require('crypto');\nconst pickVar = (k, d) => { try { if ($vars && $vars[k]) return $vars[k]; } catch (e) {} try { if ($env && $env[k]) return $env[k]; } catch (e) {} return d; };\nconst KONU = {\n  secret: pickVar('KONU_SECRET', 'PASTE_KONU_SECRET'),\n  supabase: pickVar('KONU_SUPABASE_URL', 'https://xrdrpvcbgctyydamhmnd.supabase.co'),\n  n8n: pickVar('KONU_N8N_URL', 'https://konuproptech.app.n8n.cloud'),\n};\nconst sign = (payload) => {\n  const t = Math.floor(Date.now() / 1000); const n = crypto.randomUUID();\n  return `t=${t},n=${n},v1=${crypto.createHmac('sha256', KONU.secret).update(`${t}.${n}.${payload}`).digest('hex')}`;\n};\nconst verify = (header, raw) => {\n  const h = Object.fromEntries(String(header || '').split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()]; }));\n  if (!h.t || !h.n || !/^[0-9a-f]{64}$/.test(h.v1 || '') || Math.abs(Date.now() / 1000 - Number(h.t)) > 300) return false;\n  const want = crypto.createHmac('sha256', KONU.secret).update(`${h.t}.${h.n}.${raw}`).digest('hex');\n  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(h.v1));\n};\n// One signed message for the console's n8n-events function.\nconst toConsole = (obj) => { const body = JSON.stringify(obj); return { url: `${KONU.supabase}/functions/v1/n8n-events`, body, signature: sign(body) }; };\n// The call a tool or the voice service refers to: the console's id when it is one, else the voice service's own.\nconst callRef = (b) => { const id = String(b.konu_call_id || b.call_id || ''); return /^[0-9a-f-]{36}$/i.test(id) ? { call_id: id } : { provider_call_id: id }; };\n\nconst b = $input.first().json.body || {}; const fields = b.fields && typeof b.fields === 'object' ? b.fields : (b.key ? { [b.key]: b.value } : {});\nreturn [{ json: toConsole({ event: 'call.fields', ...callRef(b), fields }) }];"
+      },
+      "id": "d0222312-c8b4-5b76-af30-d525a81655eb",
+      "name": "Answer -> call.fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        2400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Konu-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "fa3806a9-8d3e-57b4-aa3b-017f68fdea35",
+      "name": "Send answer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        2400
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ saved: !!($json && $json.ok) }) }}",
+        "options": {}
+      },
+      "id": "be4b1ec7-26ed-5479-816d-3ee94eb93c38",
+      "name": "Respond saved",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        980,
+        2400
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "konu/tool/transfer",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "id": "f6149d00-c9b2-5c35-ba98-e38d3ead2807",
+      "name": "Tool: transfer",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        2600
+      ],
+      "webhookId": "6fc5675c-fad6-5c0b-85c7-7fce07db5a3a"
+    },
+    {
+      "parameters": {
+        "jsCode": "// KONU settings. Set the n8n Variables KONU_SECRET, KONU_SUPABASE_URL and KONU_N8N_URL,\n// or replace the placeholders below (search the workflow for PASTE_KONU_SECRET).\nconst crypto = require('crypto');\nconst pickVar = (k, d) => { try { if ($vars && $vars[k]) return $vars[k]; } catch (e) {} try { if ($env && $env[k]) return $env[k]; } catch (e) {} return d; };\nconst KONU = {\n  secret: pickVar('KONU_SECRET', 'PASTE_KONU_SECRET'),\n  supabase: pickVar('KONU_SUPABASE_URL', 'https://xrdrpvcbgctyydamhmnd.supabase.co'),\n  n8n: pickVar('KONU_N8N_URL', 'https://konuproptech.app.n8n.cloud'),\n};\nconst sign = (payload) => {\n  const t = Math.floor(Date.now() / 1000); const n = crypto.randomUUID();\n  return `t=${t},n=${n},v1=${crypto.createHmac('sha256', KONU.secret).update(`${t}.${n}.${payload}`).digest('hex')}`;\n};\nconst verify = (header, raw) => {\n  const h = Object.fromEntries(String(header || '').split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()]; }));\n  if (!h.t || !h.n || !/^[0-9a-f]{64}$/.test(h.v1 || '') || Math.abs(Date.now() / 1000 - Number(h.t)) > 300) return false;\n  const want = crypto.createHmac('sha256', KONU.secret).update(`${h.t}.${h.n}.${raw}`).digest('hex');\n  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(h.v1));\n};\n// One signed message for the console's n8n-events function.\nconst toConsole = (obj) => { const body = JSON.stringify(obj); return { url: `${KONU.supabase}/functions/v1/n8n-events`, body, signature: sign(body) }; };\n// The call a tool or the voice service refers to: the console's id when it is one, else the voice service's own.\nconst callRef = (b) => { const id = String(b.konu_call_id || b.call_id || ''); return /^[0-9a-f-]{36}$/i.test(id) ? { call_id: id } : { provider_call_id: id }; };\n// EDIT HERE: sales reps (same list in every node whose name starts with \"Reps\").\nconst REPS = [\n  { name: 'Sales Rep 1', phone: '+910000000001', calendar_id: 'rep1@example.com', projects: ['*'], can_take_transfers: true },\n  { name: 'Sales Rep 2', phone: '+910000000002', calendar_id: 'rep2@example.com', projects: ['*'], can_take_transfers: true },\n];\nconst SITE_HOURS = { start: 10, end: 18, slot_minutes: 60, days_ahead: 3 }; // site visit hours (IST)\nconst repFor = (project) => REPS.find((r) => r.projects.includes(project)) || REPS.find((r) => r.projects.includes('*')) || REPS[0];\n\nconst b = $input.first().json.body || {}; const mem = ($getWorkflowStaticData('global').calls || {})[String(b.konu_call_id || b.call_id || '')] || {};\nconst rep = REPS.find((r) => r.can_take_transfers && (r.projects.includes(mem.project) || r.projects.includes('*')));\nconst number = mem.transfer || (rep && rep.phone) || null;\nreturn [{ json: { number, ...toConsole({ event: 'action.done', ...callRef(b), action: 'transfer', ok: !!number, detail: { to: number, rep: rep ? rep.name : null } }) } }];"
+      },
+      "id": "a198be1f-b6fb-5ad9-9988-e5301f3848e5",
+      "name": "Reps: transfer number",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        2600
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ number: $json.number }) }}",
+        "options": {}
+      },
+      "id": "df596979-b981-582e-a47d-a0eacae15402",
+      "name": "Respond transfer number",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        2600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Konu-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "950b9b80-925e-5753-a2b9-9e5e79194c5d",
+      "name": "Send transfer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        2600
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "konu/tool/slots",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "id": "160786fd-2018-59f5-9769-8790ec188823",
+      "name": "Tool: slots",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        2820
+      ],
+      "webhookId": "c123fb6e-c93a-590b-9bdc-bc732b873073"
+    },
+    {
+      "parameters": {
+        "jsCode": "// EDIT HERE: sales reps (same list in every node whose name starts with \"Reps\").\nconst REPS = [\n  { name: 'Sales Rep 1', phone: '+910000000001', calendar_id: 'rep1@example.com', projects: ['*'], can_take_transfers: true },\n  { name: 'Sales Rep 2', phone: '+910000000002', calendar_id: 'rep2@example.com', projects: ['*'], can_take_transfers: true },\n];\nconst SITE_HOURS = { start: 10, end: 18, slot_minutes: 60, days_ahead: 3 }; // site visit hours (IST)\nconst repFor = (project) => REPS.find((r) => r.projects.includes(project)) || REPS.find((r) => r.projects.includes('*')) || REPS[0];\nreturn REPS.map((r) => ({ json: { rep: r.name, calendar_id: r.calendar_id, projects: r.projects } }));"
+      },
+      "id": "bfabe7e8-ca40-5a18-91ac-14473770ecf4",
+      "name": "Reps: calendars",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        2820
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $json.calendar_id }}",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {
+          "timeMin": "={{ $now.toISO() }}",
+          "timeMax": "={{ $now.plus({ days: 4 }).toISO() }}",
+          "singleEvents": true
+        }
+      },
+      "id": "3103e898-d96f-555c-966a-cdcb75d6e63c",
+      "name": "Google Calendar: rep events",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        2820
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// EDIT HERE: sales reps (same list in every node whose name starts with \"Reps\").\nconst REPS = [\n  { name: 'Sales Rep 1', phone: '+910000000001', calendar_id: 'rep1@example.com', projects: ['*'], can_take_transfers: true },\n  { name: 'Sales Rep 2', phone: '+910000000002', calendar_id: 'rep2@example.com', projects: ['*'], can_take_transfers: true },\n];\nconst SITE_HOURS = { start: 10, end: 18, slot_minutes: 60, days_ahead: 3 }; // site visit hours (IST)\nconst repFor = (project) => REPS.find((r) => r.projects.includes(project)) || REPS.find((r) => r.projects.includes('*')) || REPS[0];\n\nconst b = $('Tool: slots').first().json.body || {}; const callId = String(b.konu_call_id || b.call_id || '');\nconst reps = $('Reps: calendars').all().map((i) => i.json);\nconst busy = reps.map(() => []);\nfor (const it of $input.all()) { const e = it.json; if (!e || !e.start) continue; const i = it.pairedItem && typeof it.pairedItem.item === 'number' ? it.pairedItem.item : -1;\n  if (i >= 0 && e.status !== 'cancelled') busy[i].push([new Date(e.start.dateTime || e.start.date).getTime(), new Date(e.end.dateTime || e.end.date).getTime()]); }\nconst sd = $getWorkflowStaticData('global'); sd.holds = (sd.holds || []).filter((h) => h.expires > Date.now() && h.call !== callId);\nconst now = DateTime.now().setZone('Asia/Kolkata'); const out = [];\nfor (let d = 0; d < SITE_HOURS.days_ahead && out.length < 2; d++) {\n  for (let h = SITE_HOURS.start; h < SITE_HOURS.end && out.length < 2; h++) {\n    const s = now.plus({ days: d }).set({ hour: h, minute: 0, second: 0, millisecond: 0 }); if (s < now.plus({ hours: 2 })) continue;\n    const ms = s.toMillis(), me = ms + SITE_HOURS.slot_minutes * 60000;\n    if (out.some((o) => o.ms === ms)) continue;\n    const i = reps.findIndex((r, k) => !busy[k].some(([a, z]) => a < me && z > ms) && !sd.holds.some((x) => x.rep === r.rep && x.ms === ms));\n    if (i === -1) continue;\n    const slot = { slot_id: `${reps[i].rep}|${ms}`, starts_at: s.toISO(), ends_at: DateTime.fromMillis(me).setZone('Asia/Kolkata').toISO(), rep: reps[i].rep, ms };\n    sd.holds.push({ call: callId, rep: reps[i].rep, ms, slot_id: slot.slot_id, calendar_id: reps[i].calendar_id, starts_at: slot.starts_at, ends_at: slot.ends_at, expires: Date.now() + 10 * 60000 });\n    out.push(slot);\n  }\n}\nreturn [{ json: { slots: out.map(({ ms, ...s }) => s) } }];"
+      },
+      "id": "066ec70b-867f-58f7-ad9f-52eb99ab32f8",
+      "name": "Reps: free slots, hold 2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        2820
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ slots: $json.slots }) }}",
+        "options": {}
+      },
+      "id": "4643e601-a9fc-5706-a2bf-2c1a6039c173",
+      "name": "Respond slots",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1240,
+        2820
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "konu/tool/book",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "id": "408f34ae-7e14-590f-9464-ad2f0fc8064c",
+      "name": "Tool: book",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        3040
+      ],
+      "webhookId": "ca03d6dc-2d4e-5b66-aba8-240ae9ea630f"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst b = $input.first().json.body || {}; const callId = String(b.konu_call_id || b.call_id || '');\nconst sd = $getWorkflowStaticData('global'); const h = (sd.holds || []).find((x) => x.slot_id === b.slot_id && x.call === callId && x.expires > Date.now());\nconst mem = (sd.calls || {})[callId] || {};\nreturn [{ json: { ok: !!h, hold: h || null, b, name: mem.name || b.name || '', phone: mem.phone || b.phone || '', project: mem.project || b.project || '' } }];"
+      },
+      "id": "b6fec19e-a445-5b23-86d9-37f00fe29442",
+      "name": "Check hold",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        3040
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6faa71e2-d022-58e6-b7fd-1afb6bbb34c5",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5a65a332-46f9-59f6-8cbf-f3d929a0a55c",
+      "name": "Hold still ours?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        720,
+        3040
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ booked: false, reason: \"That slot is no longer held. Ask for slots again.\" }) }}",
+        "options": {}
+      },
+      "id": "30854c97-e0a0-5fd2-b465-657f5ecf1520",
+      "name": "Respond book failed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        980,
+        3160
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $json.hold.calendar_id }}",
+          "mode": "id"
+        },
+        "start": "={{ $json.hold.starts_at }}",
+        "end": "={{ $json.hold.ends_at }}",
+        "additionalFields": {
+          "summary": "=KONU visit: {{ $json.name || $json.phone }} ({{ $json.project }})",
+          "description": "=Lead {{ $json.phone }}. Booked by the KONU AI agent on call {{ $json.b.call_id }}."
+        }
+      },
+      "id": "ce4580b5-a6c4-5d2d-93ec-0dadfd65cd57",
+      "name": "Google Calendar: create visit",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        980,
+        2980
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// KONU settings. Set the n8n Variables KONU_SECRET, KONU_SUPABASE_URL and KONU_N8N_URL,\n// or replace the placeholders below (search the workflow for PASTE_KONU_SECRET).\nconst crypto = require('crypto');\nconst pickVar = (k, d) => { try { if ($vars && $vars[k]) return $vars[k]; } catch (e) {} try { if ($env && $env[k]) return $env[k]; } catch (e) {} return d; };\nconst KONU = {\n  secret: pickVar('KONU_SECRET', 'PASTE_KONU_SECRET'),\n  supabase: pickVar('KONU_SUPABASE_URL', 'https://xrdrpvcbgctyydamhmnd.supabase.co'),\n  n8n: pickVar('KONU_N8N_URL', 'https://konuproptech.app.n8n.cloud'),\n};\nconst sign = (payload) => {\n  const t = Math.floor(Date.now() / 1000); const n = crypto.randomUUID();\n  return `t=${t},n=${n},v1=${crypto.createHmac('sha256', KONU.secret).update(`${t}.${n}.${payload}`).digest('hex')}`;\n};\nconst verify = (header, raw) => {\n  const h = Object.fromEntries(String(header || '').split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()]; }));\n  if (!h.t || !h.n || !/^[0-9a-f]{64}$/.test(h.v1 || '') || Math.abs(Date.now() / 1000 - Number(h.t)) > 300) return false;\n  const want = crypto.createHmac('sha256', KONU.secret).update(`${h.t}.${h.n}.${raw}`).digest('hex');\n  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(h.v1));\n};\n// One signed message for the console's n8n-events function.\nconst toConsole = (obj) => { const body = JSON.stringify(obj); return { url: `${KONU.supabase}/functions/v1/n8n-events`, body, signature: sign(body) }; };\n// The call a tool or the voice service refers to: the console's id when it is one, else the voice service's own.\nconst callRef = (b) => { const id = String(b.konu_call_id || b.call_id || ''); return /^[0-9a-f-]{36}$/i.test(id) ? { call_id: id } : { provider_call_id: id }; };\n\nconst c = $('Check hold').first().json; const sd = $getWorkflowStaticData('global');\nsd.holds = (sd.holds || []).filter((x) => x.call !== String(c.b.konu_call_id || c.b.call_id || ''));\nconst ref = callRef(c.b);\nreturn [\n  { json: toConsole({ event: 'call.fields', ...ref, fields: { visit_at: c.hold.starts_at, visit_booked: true, visit_rep: c.hold.rep } }) },\n  { json: toConsole({ event: 'action.done', ...ref, action: 'site_visit_booked', ok: true, detail: { at: c.hold.starts_at, rep: c.hold.rep, event_id: $input.first().json.id || null } }) },\n];"
+      },
+      "id": "28ac1910-d459-517c-b6da-ca797d05f141",
+      "name": "Booked -> events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        2980
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Konu-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "33032633-1e22-5de2-b040-4b167766f152",
+      "name": "Send booking",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1500,
+        2980
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ booked: true, starts_at: $('Check hold').first().json.hold.starts_at, rep: $('Check hold').first().json.hold.rep }) }}",
+        "options": {}
+      },
+      "id": "28fc6b11-f6ff-5066-87cd-039345a43cb2",
+      "name": "Respond booked",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        2980
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ booked: false, reason: \"The calendar could not be updated. Offer a call back from the team.\" }) }}",
+        "options": {}
+      },
+      "id": "6ba34dac-0426-537b-a54c-85fdcaba5cff",
+      "name": "Respond calendar failed",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1240,
+        3160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [$input.first()];"
+      },
+      "id": "ef8a6365-baa2-5328-9107-83d4e0a1b66d",
+      "name": "Only first reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        3100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. WhatsApp replies\nStop words go straight to the console as `whatsapp.in` intent stop (DNC at once, queued calls cancelled, no AI). Anything else: Claude Haiku reads the intent. A time -> callback at that exact time; yes / a question -> call now; else logged on the lead's timeline. A number the console does not know becomes a WhatsApp lead.",
+        "height": 520,
+        "width": 1400,
+        "color": 7
+      },
+      "id": "49e0cd42-8654-5cee-8ffc-41c47d0b98b8",
+      "name": "Lane 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        3420
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "id": "58401002-04ae-538f-9b47-8734474c3507",
+      "name": "WhatsApp Trigger",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        200,
+        3500
+      ],
+      "webhookId": "fd208f73-e8f6-5a4b-ae08-3c593fe69142"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst out = [];\nfor (const it of $input.all()) {\n  const j = it.json; const v = (j.entry && j.entry[0] && j.entry[0].changes && j.entry[0].changes[0].value) || j;\n  const m = (v.messages || [])[0]; if (!m) continue; // delivery statuses are ignored\n  const text = (m.text && m.text.body) || (m.button && m.button.text) || (m.interactive && ((m.interactive.button_reply || {}).title || (m.interactive.list_reply || {}).title)) || '';\n  const name = ((v.contacts || [])[0] || {}).profile ? v.contacts[0].profile.name : '';\n  out.push({ json: { phone: '+' + String(m.from).replace(/\\D/g, ''), text: String(text).trim(), ref: 'wa:' + m.id, name,\n    stop: /^(stop|unsubscribe|stop all)$|don'?t (call|contact|message)|do not (call|contact|message)|no more (calls|messages)|remove my number/i.test(String(text).trim()) } });\n}\nreturn out.slice(0, 1);"
+      },
+      "id": "a3ec86ca-bd97-5f31-bb21-ee59181a758b",
+      "name": "Normalize WhatsApp",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        3500
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f5ac22ee-177b-5853-9032-8a6bffec87a2",
+              "leftValue": "={{ $json.stop }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c8a13db4-706b-5f0a-a379-3b6247ad4ca1",
+      "name": "Stop?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        720,
+        3500
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// KONU settings. Set the n8n Variables KONU_SECRET, KONU_SUPABASE_URL and KONU_N8N_URL,\n// or replace the placeholders below (search the workflow for PASTE_KONU_SECRET).\nconst crypto = require('crypto');\nconst pickVar = (k, d) => { try { if ($vars && $vars[k]) return $vars[k]; } catch (e) {} try { if ($env && $env[k]) return $env[k]; } catch (e) {} return d; };\nconst KONU = {\n  secret: pickVar('KONU_SECRET', 'PASTE_KONU_SECRET'),\n  supabase: pickVar('KONU_SUPABASE_URL', 'https://xrdrpvcbgctyydamhmnd.supabase.co'),\n  n8n: pickVar('KONU_N8N_URL', 'https://konuproptech.app.n8n.cloud'),\n};\nconst sign = (payload) => {\n  const t = Math.floor(Date.now() / 1000); const n = crypto.randomUUID();\n  return `t=${t},n=${n},v1=${crypto.createHmac('sha256', KONU.secret).update(`${t}.${n}.${payload}`).digest('hex')}`;\n};\nconst verify = (header, raw) => {\n  const h = Object.fromEntries(String(header || '').split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()]; }));\n  if (!h.t || !h.n || !/^[0-9a-f]{64}$/.test(h.v1 || '') || Math.abs(Date.now() / 1000 - Number(h.t)) > 300) return false;\n  const want = crypto.createHmac('sha256', KONU.secret).update(`${h.t}.${h.n}.${raw}`).digest('hex');\n  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(h.v1));\n};\n// One signed message for the console's n8n-events function.\nconst toConsole = (obj) => { const body = JSON.stringify(obj); return { url: `${KONU.supabase}/functions/v1/n8n-events`, body, signature: sign(body) }; };\n// The call a tool or the voice service refers to: the console's id when it is one, else the voice service's own.\nconst callRef = (b) => { const id = String(b.konu_call_id || b.call_id || ''); return /^[0-9a-f-]{36}$/i.test(id) ? { call_id: id } : { provider_call_id: id }; };\nconst m = $input.first().json; return [{ json: { ...toConsole({ event: 'whatsapp.in', phone: m.phone, name: m.name, text: m.text, intent: 'stop', ref: m.ref }), to: m.phone.replace('+', '') } }];"
+      },
+      "id": "6fa2a367-4280-5480-9704-ece4c948d6af",
+      "name": "Stop -> event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        3400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Konu-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "94ea9687-1019-5e6b-a0c9-fbfaad93cfce",
+      "name": "Send stop",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1240,
+        3400
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "phoneNumberId": "YOUR_WA_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $('Stop -> event').first().json.to }}",
+        "template": "konu_stop_confirm|en",
+        "components": {
+          "component": [
+            {
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "text": "={{ $('Normalize WhatsApp').first().json.name || 'there' }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "9c4ff9cd-6655-5524-8831-7ae31e1bc491",
+      "name": "WA: you will not hear from us",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        3400
+      ],
+      "webhookId": "90d2b536-f524-53f8-9f78-c92fe63d10d8",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const m = $input.first().json;\nreturn [{ json: { system: 'Classify a WhatsApp reply from a real-estate lead in Hyderabad (Telugu/Hindi/English). Reply ONLY with JSON {\"intent\":\"time|yes|no|question|other\",\"callback_at\":ISO-8601 with +05:30 or null}. intent=time when they give a time/day to be called; resolve relative times (tomorrow 6pm, evening = 18:00, morning = 10:30, lunch = 13:00) against now.',\n  prompt: `Now (IST): ${$now.setZone('Asia/Kolkata').toISO()}\\nReply: ${m.text}` } }];"
+      },
+      "id": "53a4e88b-512a-5f06-adee-be1bed0a7311",
+      "name": "Build intent prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        3620
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 200, system: $json.system, messages: [ { role: 'user', content: $json.prompt } ] }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "25400804-ad0b-5ecd-ab4d-c39ef4a8fd4a",
+      "name": "Claude Haiku: reply intent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1240,
+        3620
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// KONU settings. Set the n8n Variables KONU_SECRET, KONU_SUPABASE_URL and KONU_N8N_URL,\n// or replace the placeholders below (search the workflow for PASTE_KONU_SECRET).\nconst crypto = require('crypto');\nconst pickVar = (k, d) => { try { if ($vars && $vars[k]) return $vars[k]; } catch (e) {} try { if ($env && $env[k]) return $env[k]; } catch (e) {} return d; };\nconst KONU = {\n  secret: pickVar('KONU_SECRET', 'PASTE_KONU_SECRET'),\n  supabase: pickVar('KONU_SUPABASE_URL', 'https://xrdrpvcbgctyydamhmnd.supabase.co'),\n  n8n: pickVar('KONU_N8N_URL', 'https://konuproptech.app.n8n.cloud'),\n};\nconst sign = (payload) => {\n  const t = Math.floor(Date.now() / 1000); const n = crypto.randomUUID();\n  return `t=${t},n=${n},v1=${crypto.createHmac('sha256', KONU.secret).update(`${t}.${n}.${payload}`).digest('hex')}`;\n};\nconst verify = (header, raw) => {\n  const h = Object.fromEntries(String(header || '').split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()]; }));\n  if (!h.t || !h.n || !/^[0-9a-f]{64}$/.test(h.v1 || '') || Math.abs(Date.now() / 1000 - Number(h.t)) > 300) return false;\n  const want = crypto.createHmac('sha256', KONU.secret).update(`${h.t}.${h.n}.${raw}`).digest('hex');\n  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(h.v1));\n};\n// One signed message for the console's n8n-events function.\nconst toConsole = (obj) => { const body = JSON.stringify(obj); return { url: `${KONU.supabase}/functions/v1/n8n-events`, body, signature: sign(body) }; };\n// The call a tool or the voice service refers to: the console's id when it is one, else the voice service's own.\nconst callRef = (b) => { const id = String(b.konu_call_id || b.call_id || ''); return /^[0-9a-f-]{36}$/i.test(id) ? { call_id: id } : { provider_call_id: id }; };\n\nconst m = $('Normalize WhatsApp').first().json; const txt = (($input.first().json.content || [])[0] || {}).text || '';\nlet r = {}; try { r = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1)); } catch (e) {}\nlet at = r.callback_at ? new Date(r.callback_at) : null; if (at && (isNaN(at) || at < Date.now() - 60000)) at = null;\nconst intent = r.intent === 'time' && at ? 'callback' : r.intent === 'yes' || r.intent === 'question' ? 'call_now' : 'other';\nreturn [{ json: { ...toConsole({ event: 'whatsapp.in', phone: m.phone, name: m.name, text: m.text, intent, callback_at: at ? at.toISOString() : null, ref: m.ref }),\n  intent, to: m.phone.replace('+', ''), when: at ? DateTime.fromJSDate(at).setZone('Asia/Kolkata').toFormat('ccc d LLL, h:mm a') : '' } }];"
+      },
+      "id": "a0ec1bd9-d90f-585b-b8a7-5e029f3e1549",
+      "name": "Reply -> event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        3620
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Konu-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "6cd5bc15-12b4-54b6-932d-898255af5ff5",
+      "name": "Send reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        3620
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5635e053-79f3-50e6-81d5-07a2ee07809e",
+              "leftValue": "={{ $('Reply -> event').first().json.intent === 'callback' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "acfad324-caef-5b2f-a229-f1e59f8f68ff",
+      "name": "Callback?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2020,
+        3620
+      ]
+    },
+    {
+      "parameters": {
+        "phoneNumberId": "YOUR_WA_PHONE_NUMBER_ID",
+        "recipientPhoneNumber": "={{ $('Reply -> event').first().json.to }}",
+        "template": "konu_callback_confirm|en",
+        "components": {
+          "component": [
+            {
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "text": "={{ $('Normalize WhatsApp').first().json.name || 'there' }}"
+                  },
+                  {
+                    "text": "={{ $('Reply -> event').first().json.when }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "id": "a4e88c30-1258-52ec-aa9d-95a95125960a",
+      "name": "WA: we will call you then",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        2280,
+        3620
+      ],
+      "webhookId": "5dc1c0b4-b6f4-541e-bfdd-3e1259408279",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "content": "## 6. Safety tick, ping, agent.sync\nThe console dials on its own when a lead arrives or a line frees. Every 15 minutes in the calling window a signed `tick` starts retries, callbacks and campaign calls that came due in between (~36 executions a day). ping and agent.sync are the console checking in (Numbers & lines -> Check connection; after each publish).",
+        "height": 420,
+        "width": 1400,
+        "color": 7
+      },
+      "id": "b7d84204-1337-5abb-9ca3-abf77c5f129a",
+      "name": "Lane 6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        4020
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/15 10-18 * * *"
+            }
+          ]
+        }
+      },
+      "id": "0106b8c1-bae5-57dc-945b-3982fbc55e98",
+      "name": "Every 15 min (10:00-19:00 IST)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        200,
+        4100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// KONU settings. Set the n8n Variables KONU_SECRET, KONU_SUPABASE_URL and KONU_N8N_URL,\n// or replace the placeholders below (search the workflow for PASTE_KONU_SECRET).\nconst crypto = require('crypto');\nconst pickVar = (k, d) => { try { if ($vars && $vars[k]) return $vars[k]; } catch (e) {} try { if ($env && $env[k]) return $env[k]; } catch (e) {} return d; };\nconst KONU = {\n  secret: pickVar('KONU_SECRET', 'PASTE_KONU_SECRET'),\n  supabase: pickVar('KONU_SUPABASE_URL', 'https://xrdrpvcbgctyydamhmnd.supabase.co'),\n  n8n: pickVar('KONU_N8N_URL', 'https://konuproptech.app.n8n.cloud'),\n};\nconst sign = (payload) => {\n  const t = Math.floor(Date.now() / 1000); const n = crypto.randomUUID();\n  return `t=${t},n=${n},v1=${crypto.createHmac('sha256', KONU.secret).update(`${t}.${n}.${payload}`).digest('hex')}`;\n};\nconst verify = (header, raw) => {\n  const h = Object.fromEntries(String(header || '').split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()]; }));\n  if (!h.t || !h.n || !/^[0-9a-f]{64}$/.test(h.v1 || '') || Math.abs(Date.now() / 1000 - Number(h.t)) > 300) return false;\n  const want = crypto.createHmac('sha256', KONU.secret).update(`${h.t}.${h.n}.${raw}`).digest('hex');\n  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(h.v1));\n};\n// One signed message for the console's n8n-events function.\nconst toConsole = (obj) => { const body = JSON.stringify(obj); return { url: `${KONU.supabase}/functions/v1/n8n-events`, body, signature: sign(body) }; };\n// The call a tool or the voice service refers to: the console's id when it is one, else the voice service's own.\nconst callRef = (b) => { const id = String(b.konu_call_id || b.call_id || ''); return /^[0-9a-f-]{36}$/i.test(id) ? { call_id: id } : { provider_call_id: id }; };\nreturn [{ json: toConsole({ event: 'tick' }) }];"
+      },
+      "id": "307617b0-1c9b-51c2-8029-cc8373269f38",
+      "name": "Tick -> event",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        4100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Konu-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "93c29abe-efbb-523d-ad4a-c6be099bda1c",
+      "name": "Send tick",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        4100
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "konu/ping",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "6633a4b7-2132-5a49-847b-a8e83817322c",
+      "name": "ping",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        4280
+      ],
+      "webhookId": "aa3c47ce-937d-5c74-b2c3-dc937b0b9f38"
+    },
+    {
+      "parameters": {
+        "jsCode": "// KONU settings. Set the n8n Variables KONU_SECRET, KONU_SUPABASE_URL and KONU_N8N_URL,\n// or replace the placeholders below (search the workflow for PASTE_KONU_SECRET).\nconst crypto = require('crypto');\nconst pickVar = (k, d) => { try { if ($vars && $vars[k]) return $vars[k]; } catch (e) {} try { if ($env && $env[k]) return $env[k]; } catch (e) {} return d; };\nconst KONU = {\n  secret: pickVar('KONU_SECRET', 'PASTE_KONU_SECRET'),\n  supabase: pickVar('KONU_SUPABASE_URL', 'https://xrdrpvcbgctyydamhmnd.supabase.co'),\n  n8n: pickVar('KONU_N8N_URL', 'https://konuproptech.app.n8n.cloud'),\n};\nconst sign = (payload) => {\n  const t = Math.floor(Date.now() / 1000); const n = crypto.randomUUID();\n  return `t=${t},n=${n},v1=${crypto.createHmac('sha256', KONU.secret).update(`${t}.${n}.${payload}`).digest('hex')}`;\n};\nconst verify = (header, raw) => {\n  const h = Object.fromEntries(String(header || '').split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()]; }));\n  if (!h.t || !h.n || !/^[0-9a-f]{64}$/.test(h.v1 || '') || Math.abs(Date.now() / 1000 - Number(h.t)) > 300) return false;\n  const want = crypto.createHmac('sha256', KONU.secret).update(`${h.t}.${h.n}.${raw}`).digest('hex');\n  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(h.v1));\n};\n// One signed message for the console's n8n-events function.\nconst toConsole = (obj) => { const body = JSON.stringify(obj); return { url: `${KONU.supabase}/functions/v1/n8n-events`, body, signature: sign(body) }; };\n// The call a tool or the voice service refers to: the console's id when it is one, else the voice service's own.\nconst callRef = (b) => { const id = String(b.konu_call_id || b.call_id || ''); return /^[0-9a-f-]{36}$/i.test(id) ? { call_id: id } : { provider_call_id: id }; };\n\n// Checks the console's signature over the exact body it sent.\nconst it = $input.first();\nlet raw = '';\ntry { raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'); } catch (e) { raw = JSON.stringify(it.json.body ?? {}); }\nconst ok = verify((it.json.headers || {})['x-konu-signature'], raw);\nlet body = {}; try { body = JSON.parse(raw); } catch (e) { body = it.json.body || {}; }\nreturn [{ json: { ok, body } }];\n"
+      },
+      "id": "8435713d-0de0-5751-afda-f19e657bad59",
+      "name": "Check signature (ping)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        4280
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: $json.ok }) }}",
+        "options": {}
+      },
+      "id": "946b41db-6feb-5f15-9915-09979f523e4f",
+      "name": "Respond ping",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        4280
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "konu/agent.sync",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "89f20b57-43b1-519d-b38d-44f18a171cb1",
+      "name": "agent.sync",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        4440
+      ],
+      "webhookId": "5a754814-269a-592c-8715-5975d5bd7329"
+    },
+    {
+      "parameters": {
+        "jsCode": "// KONU settings. Set the n8n Variables KONU_SECRET, KONU_SUPABASE_URL and KONU_N8N_URL,\n// or replace the placeholders below (search the workflow for PASTE_KONU_SECRET).\nconst crypto = require('crypto');\nconst pickVar = (k, d) => { try { if ($vars && $vars[k]) return $vars[k]; } catch (e) {} try { if ($env && $env[k]) return $env[k]; } catch (e) {} return d; };\nconst KONU = {\n  secret: pickVar('KONU_SECRET', 'PASTE_KONU_SECRET'),\n  supabase: pickVar('KONU_SUPABASE_URL', 'https://xrdrpvcbgctyydamhmnd.supabase.co'),\n  n8n: pickVar('KONU_N8N_URL', 'https://konuproptech.app.n8n.cloud'),\n};\nconst sign = (payload) => {\n  const t = Math.floor(Date.now() / 1000); const n = crypto.randomUUID();\n  return `t=${t},n=${n},v1=${crypto.createHmac('sha256', KONU.secret).update(`${t}.${n}.${payload}`).digest('hex')}`;\n};\nconst verify = (header, raw) => {\n  const h = Object.fromEntries(String(header || '').split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1).trim()]; }));\n  if (!h.t || !h.n || !/^[0-9a-f]{64}$/.test(h.v1 || '') || Math.abs(Date.now() / 1000 - Number(h.t)) > 300) return false;\n  const want = crypto.createHmac('sha256', KONU.secret).update(`${h.t}.${h.n}.${raw}`).digest('hex');\n  return crypto.timingSafeEqual(Buffer.from(want), Buffer.from(h.v1));\n};\n// One signed message for the console's n8n-events function.\nconst toConsole = (obj) => { const body = JSON.stringify(obj); return { url: `${KONU.supabase}/functions/v1/n8n-events`, body, signature: sign(body) }; };\n// The call a tool or the voice service refers to: the console's id when it is one, else the voice service's own.\nconst callRef = (b) => { const id = String(b.konu_call_id || b.call_id || ''); return /^[0-9a-f-]{36}$/i.test(id) ? { call_id: id } : { provider_call_id: id }; };\n\n// Checks the console's signature over the exact body it sent.\nconst it = $input.first();\nlet raw = '';\ntry { raw = (await this.helpers.getBinaryDataBuffer(0, 'data')).toString('utf8'); } catch (e) { raw = JSON.stringify(it.json.body ?? {}); }\nconst ok = verify((it.json.headers || {})['x-konu-signature'], raw);\nlet body = {}; try { body = JSON.parse(raw); } catch (e) { body = it.json.body || {}; }\nreturn [{ json: { ok, body } }];\n"
+      },
+      "id": "09043590-29c2-561f-925a-d2a314f99345",
+      "name": "Check signature (agent.sync)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        4440
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: $json.ok }) }}",
+        "options": {}
+      },
+      "id": "99f18f3c-9c2e-5214-9249-c0d9e4ce42e3",
+      "name": "Respond agent.sync",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        4440
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## SETUP (search the workflow for these)\n- n8n Variables (Settings -> Variables): `KONU_SECRET` = the same value as `N8N_SHARED_SECRET` in Supabase; optional `KONU_SUPABASE_URL`, `KONU_N8N_URL`. No Variables on your plan? Replace `PASTE_KONU_SECRET` in the Code nodes instead.\n- `https://VOICE_AGENT_URL` -> the KONU voice service. Credential: header auth \"KONU voice service\" on **Start call** and on the voice/tool webhooks (same key).\n- Anthropic: header auth credential (`x-api-key`) on both **Claude Haiku** nodes.\n- WhatsApp Cloud API credential + `YOUR_WA_PHONE_NUMBER_ID`; approved templates: konu_pre_call, konu_ask_permission, konu_brochure, konu_rep_alert, konu_stop_confirm, konu_callback_confirm.\n- Google Calendar credential; reps in every node named `Reps ...`; `YOUR_GOOGLE_LEAD_FORM_KEY`; `PROJECT_BY_CAMPAIGN` in **Clean lead and sign**.\n- In the console, Numbers & lines: webhook path `/webhook/konu`, then Check connection.\n- The voice service must echo `konu_call_id` (or the `call_id` it returned) in call-ended and tool calls.",
+        "height": 560,
+        "width": 1400,
+        "color": 3
+      },
+      "id": "289c7f94-7a5a-5f6f-a718-3869c3c28bfd",
+      "name": "SETUP",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        -720
+      ]
+    }
+  ],
+  "connections": {
+    "Meta Lead Ads": {
+      "main": [
+        [
+          {
+            "node": "Map Meta lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Meta lead": {
+      "main": [
+        [
+          {
+            "node": "Clean lead and sign",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google lead form": {
+      "main": [
+        [
+          {
+            "node": "Google key valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google key valid?": {
+      "main": [
+        [
+          {
+            "node": "Google: 200 OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google: 403",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google: 200 OK": {
+      "main": [
+        [
+          {
+            "node": "Map Google lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map Google lead": {
+      "main": [
+        [
+          {
+            "node": "Clean lead and sign",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Website or social lead": {
+      "main": [
+        [
+          {
+            "node": "Web: 200 OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Web: 200 OK": {
+      "main": [
+        [
+          {
+            "node": "Map web lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Map web lead": {
+      "main": [
+        [
+          {
+            "node": "Clean lead and sign",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean lead and sign": {
+      "main": [
+        [
+          {
+            "node": "Send lead to console",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send lead to console": {
+      "main": [
+        [
+          {
+            "node": "After intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "After intake": {
+      "main": [
+        [
+          {
+            "node": "Will we call?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Will we call?": {
+      "main": [
+        [
+          {
+            "node": "WA pre-call",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask permission?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask permission?": {
+      "main": [
+        [
+          {
+            "node": "WA ask permission",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "call.start": {
+      "main": [
+        [
+          {
+            "node": "Check signature (call.start)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check signature (call.start)": {
+      "main": [
+        [
+          {
+            "node": "Signed? (call.start)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signed? (call.start)": {
+      "main": [
+        [
+          {
+            "node": "Sign runtime request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "call.start: 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign runtime request": {
+      "main": [
+        [
+          {
+            "node": "Get agent (agent-runtime)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get agent (agent-runtime)": {
+      "main": [
+        [
+          {
+            "node": "Build voice request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "call.start: failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build voice request": {
+      "main": [
+        [
+          {
+            "node": "Start call (voice service)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start call (voice service)": {
+      "main": [
+        [
+          {
+            "node": "call.start: started",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "call.start: failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice: call ended": {
+      "main": [
+        [
+          {
+            "node": "Call ended -> events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call ended -> events": {
+      "main": [
+        [
+          {
+            "node": "Send call ended",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send call ended": {
+      "main": [
+        [
+          {
+            "node": "Voice: 200",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice: 200": {
+      "main": [
+        [
+          {
+            "node": "Build summary prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build summary prompt": {
+      "main": [
+        [
+          {
+            "node": "Claude Haiku: summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Haiku: summary": {
+      "main": [
+        [
+          {
+            "node": "Analysis -> event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analysis -> event": {
+      "main": [
+        [
+          {
+            "node": "Send analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send analysis": {
+      "main": [
+        [
+          {
+            "node": "Brochure OK?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alert sales rep?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brochure OK?": {
+      "main": [
+        [
+          {
+            "node": "WA brochure + location",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert sales rep?": {
+      "main": [
+        [
+          {
+            "node": "Reps: pick rep for alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reps: pick rep for alert": {
+      "main": [
+        [
+          {
+            "node": "WA alert to sales rep",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: save answer": {
+      "main": [
+        [
+          {
+            "node": "Answer -> call.fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer -> call.fields": {
+      "main": [
+        [
+          {
+            "node": "Send answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send answer": {
+      "main": [
+        [
+          {
+            "node": "Respond saved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: transfer": {
+      "main": [
+        [
+          {
+            "node": "Reps: transfer number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reps: transfer number": {
+      "main": [
+        [
+          {
+            "node": "Respond transfer number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond transfer number": {
+      "main": [
+        [
+          {
+            "node": "Send transfer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: slots": {
+      "main": [
+        [
+          {
+            "node": "Reps: calendars",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reps: calendars": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar: rep events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar: rep events": {
+      "main": [
+        [
+          {
+            "node": "Reps: free slots, hold 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reps: free slots, hold 2": {
+      "main": [
+        [
+          {
+            "node": "Respond slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool: book": {
+      "main": [
+        [
+          {
+            "node": "Check hold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check hold": {
+      "main": [
+        [
+          {
+            "node": "Hold still ours?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hold still ours?": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar: create visit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond book failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar: create visit": {
+      "main": [
+        [
+          {
+            "node": "Booked -> events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond calendar failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booked -> events": {
+      "main": [
+        [
+          {
+            "node": "Send booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send booking": {
+      "main": [
+        [
+          {
+            "node": "Only first reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only first reply": {
+      "main": [
+        [
+          {
+            "node": "Respond booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Stop?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop?": {
+      "main": [
+        [
+          {
+            "node": "Stop -> event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build intent prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop -> event": {
+      "main": [
+        [
+          {
+            "node": "Send stop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send stop": {
+      "main": [
+        [
+          {
+            "node": "WA: you will not hear from us",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build intent prompt": {
+      "main": [
+        [
+          {
+            "node": "Claude Haiku: reply intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Haiku: reply intent": {
+      "main": [
+        [
+          {
+            "node": "Reply -> event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply -> event": {
+      "main": [
+        [
+          {
+            "node": "Send reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send reply": {
+      "main": [
+        [
+          {
+            "node": "Callback?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Callback?": {
+      "main": [
+        [
+          {
+            "node": "WA: we will call you then",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 15 min (10:00-19:00 IST)": {
+      "main": [
+        [
+          {
+            "node": "Tick -> event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tick -> event": {
+      "main": [
+        [
+          {
+            "node": "Send tick",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ping": {
+      "main": [
+        [
+          {
+            "node": "Check signature (ping)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check signature (ping)": {
+      "main": [
+        [
+          {
+            "node": "Respond ping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "agent.sync": {
+      "main": [
+        [
+          {
+            "node": "Check signature (agent.sync)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check signature (agent.sync)": {
+      "main": [
+        [
+          {
+            "node": "Respond agent.sync",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "Asia/Kolkata",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

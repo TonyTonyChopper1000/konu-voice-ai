@@ -1,0 +1,85 @@
+# QA against the acceptance list (brief, section 11)
+
+Each line says what is already proven by automated checks, and what you still do by hand on the live
+system. The hand steps need real phone calls, so they can only be done with the n8n workflow and the
+voice provider live.
+
+Automated checks: `npm test` (app, 131 tests), `npm run test:db` (database rules on a throwaway Postgres),
+`npm run build`, `npm run lint`.
+
+## 1. Only aiforkokku@gmail.com can sign in
+
+- **Proven:** `access_test.sql` signs in as another account and reads every table: nothing comes back,
+  and every write is refused. The console's own check (`am_i_admin`) and the Vercel functions (`api/_admin.js`)
+  refuse any other email. Live: anonymous calls to `save_integration` and the `integrations` function are refused (401).
+- **By hand:** sign in with a different Google or email account → "Not authorised. That account cannot use this console" and it is signed out;
+  sign in as aiforkokku@gmail.com → the console opens.
+
+## 2. Agent from a template to a real inbound call
+
+- **Proven:** templates and the compiler (`templates.test.ts`, compile tests); publishing and versions
+  (`access_test.sql`); `agent-runtime` signature checks; `apply_call_event` turning n8n events into a
+  call with transcript, summary, outcome and fields (`access_test.sql`, Phase 3 and 5 blocks).
+- **By hand:**
+  1. AI agents → New agent → "Inbound receptionist" → choose IRA Moonglade.
+  2. Script tab: change the opening line. Knowledge tab: teach one fact ("The clubhouse is 45,000 sq ft").
+  3. Test call → your phone → the agent should say the new opening line and know the fact.
+  4. Publish, turn on Taking calls, and put the main number on the agent (Numbers & lines).
+  5. Call the number from another phone. The call shows in the top-bar lines and on Home → Right now while it is on,
+     then in Conversations with transcript, summary, outcome and captured fields.
+  - Needs first: the Header Auth credential on the 5 voice and tool webhooks in n8n (see `n8n/README.md`).
+
+## 3. A Meta or form lead is dialled within 30 seconds
+
+- **Proven:** `lead.created` queues the lead and the dialler runs straight after (`access_test.sql`, Phase 5);
+  a switched-off source gives `source_off`; DNC numbers are skipped.
+- **By hand:** publish an Instant caller agent and switch on its source in Instant leads → Sources. Submit the
+  website form (or Meta's lead-ad test tool). Within 30 s the lead is in Instant → Queue, then the phone rings,
+  then it moves to Activity with the result. The Speed column shows the seconds from form to first ring.
+
+## 4. A campaign from a CSV
+
+- **Proven:** `pick_dials` never hands out more than the free lines (4 at most, `FOR UPDATE SKIP LOCKED`),
+  respects the calling window and Sundays (`next_window`), retries by the policy's delays and stops at
+  max attempts, and skips DNC (`access_test.sql`, Phase 5); the sheet reader (`sheet.test.ts`).
+- **By hand:** Campaigns → New → upload a CSV of 5–10 numbers including one on the DNC list → launch inside the
+  window. Watch Numbers & lines: never more than 4 busy. The DNC number shows "Skipped (DNC)". Unanswered numbers
+  come back after the first retry delay. Launch outside the window: nothing dials until it opens.
+
+## 5. Leads move through the kanban; the drawer shows the full timeline
+
+- **Proven:** a stage change lands on the lead timeline (trigger `lead_stage_event`, `access_test.sql`).
+- **By hand:** Leads → Pipeline → drag a card to another column (or use the stage menu in the drawer). The toast
+  confirms it; reload and it stays. Open the lead: the timeline lists the calls, the stage change and any notes.
+
+## 6. Performance charts match the raw calls table
+
+- **Proven:** `report()` is checked against hand counts in `access_test.sql` (Phase 6); the seeded demo data
+  (500 calls) was loaded into the test database and `report()` read back the same totals.
+- **By hand:** in the Supabase SQL editor, for today in India time:
+  ```sql
+  select count(*) calls, count(*) filter (where answered_at is not null) answered
+  from calls where not dry_run and queued_at >= (date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata');
+  ```
+  The numbers equal Performance → Today (Calls, Answered). Each chart also has a table view to compare.
+
+## 7. The landing page runs at 60 fps and degrades with reduced motion
+
+- **Measured** (headless Chromium, 1440×900, local build): 60 fps with the p95 frame at 16.8 ms and no long frames,
+  in the hero, while scrolling, and with the marquee and orbit running. LCP about 1 s on desktop and mobile.
+  No horizontal overflow at 390 px.
+- With reduced motion: the phone, rings, caret, orbit, marquee, borders and pulses stand still; content shows at
+  once; the marquee becomes a scroll strip.
+- **By hand:** open `/` signed out on a mid-range laptop; then turn on "Reduce motion" in the OS and reload.
+
+## 8. The existing n8n workflow still works
+
+- **Proven live** (workflow MZE4fd1dCxDIfLar): `konu/ping`, `agent.sync` and `call.start` answer as expected for
+  unsigned calls; `lead/web` accepts a form; `lead/google` checks its key.
+- **Outstanding:** the 5 header-auth webhooks (`konu/voice/call-ended`, `konu/tool/{save-answer,slots,book,transfer}`)
+  are not registered until their Header Auth credential is set and the workflow republished. Then run
+  Numbers & lines → Check connection.
+
+## Demo data for looking around
+
+`SEED_DEMO=true … npm run seed:demo` adds marked demo rows; `-- --clear` removes them. See the README.

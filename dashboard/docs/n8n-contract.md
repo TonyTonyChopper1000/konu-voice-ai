@@ -126,15 +126,25 @@ POST one event per request, signed. Identify the call with `call_id` (from `call
 | `call.answered` | `at?` | In progress, line shows talking |
 | `call.ended` | `status?` (`completed`, `no_answer`, `busy`, `failed`, `canceled`), `duration_s?`, `end_reason?`, `recording_url?`, `cost_inr?`, `at?` | Ends the call and frees the line. Updates the lead's last contact and timeline, and moves it to *contacted* if answered. |
 | `call.analyzed` | `outcome?`, `summary?`, `transcript?` (`[{speaker, text, lang, start_s, end_s}]`), `extracted?` (capture fields), `insights?`, `recording_path?`, `opt_out?` | Stores the analysis and fills the lead (name and captured fields). Moves the stage (interested, or visit scheduled when `visit_at` or `visit_booked`). Sends notifications (hot lead, visit booked, callback) and updates caller memory. `opt_out: true` adds the number to DNC. |
-| `lead.created` | `phone`, `name?`, `email?`, `source?`, `source_ref?`, `project_id?`, `consent?`, `ref?` | Creates or updates the lead and answers `{lead_id}`. Instant calling from new leads arrives in phase 5. |
+| `lead.created` | `phone`, `name?`, `email?`, `source?` (`meta`, `google`, `website`, `social`, `whatsapp`, `portal`, `manual`), `source_ref?`, `project_id?` or `project_name?`, `consent?`, `call?` (default true), `ref?` | Creates or updates the lead, then puts it in the instant queue for the agent set for that source (or a live instant caller that takes it), and dials at once if a line is free and the window is open. Answers `{lead_id, queued, queue_id?, reason?}`; `reason` is `no_instant_agent`, `source_off`, `already_queued` or `dnc` when not queued. Without its own `ref`, a lead counts once per phone per hour. |
+| `call.fields` | `fields: {…}` | Answers saved live during the call: merged into the call's `extracted` and the lead's captured fields. |
+| `whatsapp.in` | `phone`, `text`, `name?`, `intent?` (`stop`, `callback`, `call_now`, `other`), `callback_at?`, `ref?` | Logged on the lead (an unknown number becomes a WhatsApp lead). `stop`, or a message starting with stop / don't call: DNC at once, queued calls cancelled. `callback`: next step and a queued call at `callback_at`. `call_now`: queued now. |
+| `tick` | — | Nothing is recorded; dials whatever is due (retries, callbacks, campaigns). Send every 15 minutes or so. |
 | `action.done` | `action` (e.g. `whatsapp_brochure`, `site_visit_booked`), `ok?`, `detail?` | An entry on the lead's timeline |
 | `error` | `message`, `workflow?` | A notification for the admin. With a call id, the call fails and its line is freed. |
 
 Phone numbers may arrive in any common form (`98…`, `098…`, `+91 98…`, `040 …`, `1800 …`); they are stored as E.164.
+
+## The queue (phase 5)
+
+The console dials by itself after `lead.created`, `call.ended`, `error` and `whatsapp.in`, and on every `tick`. Each time it takes, while lines are free: instant leads and callbacks that are due (callbacks first), then running campaigns within their own window and share of the lines. Each one arrives at n8n as a normal `call.start` (with `queue_id` or `campaign_id`, `reason` and `variables`).
+
+When a queued call ends without being reached, the next try is planned from the agent's *Retry after* minutes (instant leads) or the campaign's retry delays, up to the most tries; then it is given up. A `call.analyzed` with outcome `callback` and `extracted.callback_at` queues a call at that time.
 
 ## Order and timing
 
 - Send `call.ended` even when nobody answered. It is what frees the line.
 - A line still busy after 15 minutes is freed automatically, but that is only a safety net.
 - `call.analyzed` may come after `call.ended`, e.g. once the transcript is ready.
+- If the voice service does not report ringing or answering separately, send `call.answered` (with `at` = end time minus duration) just before `call.ended` for an answered call: an answered call is what counts as reached.
 - The calling window (Settings, default 10:00–19:00 IST, no Sundays) is enforced by the console: `call.start` never arrives outside it, except for test calls.

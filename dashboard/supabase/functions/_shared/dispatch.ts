@@ -4,18 +4,13 @@
 //     call         {agent_id, phone|lead_id, variables?, campaign_id?, queue_id?, attempt?}
 //     agent_sync   {agent_id, version}                  tells n8n a new version is live
 //     ping         {}                                   checks n8n answers and shares the secret
+//     tick         {}                                   dials whatever is due now (queue and campaigns)
 // Every request to n8n is signed (signature.ts) and logged in webhook_events.
-import type { Db } from './compile.ts'
-import { signPayload } from './signature.ts'
+import { dialNext, n8nConfig, post, sendCall, type N8nDeps } from './n8n.ts'
 
-export type DispatchDeps = {
-  db: Db & { rpc: (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: any; error: { message: string } | null }> }
+export type DispatchDeps = N8nDeps & {
   /** True when the bearer token belongs to the signed-in admin. */
   isAdmin: (token: string) => Promise<boolean>
-  secret: string | undefined
-  supabaseUrl: string
-  fetch: typeof fetch
-  now?: () => number
 }
 
 const CORS = {
@@ -37,43 +32,6 @@ export const REASON: Record<string, string> = {
   no_free_line: 'All 4 lines are busy. Try again in a moment.',
 }
 
-type N8n = { base: string; path: string }
-
-async function n8nConfig(db: Db): Promise<N8n | null> {
-  const { data } = await db.from('integrations').select('config, enabled').eq('kind', 'n8n').maybeSingle()
-  const base = typeof data?.config?.base_url === 'string' ? data.config.base_url.replace(/\/+$/, '') : ''
-  if (!data?.enabled || !base.startsWith('https://')) return null
-  const path = typeof data.config.webhook_path === 'string' && data.config.webhook_path.startsWith('/') ? data.config.webhook_path.replace(/\/+$/, '') : '/webhook/konu'
-  return { base, path }
-}
-
-/** Signs and posts one message to n8n. Never throws. */
-async function post(deps: DispatchDeps, n8n: N8n, event: string, payload: Record<string, unknown>, callId: string | null) {
-  const body = JSON.stringify({ event, ...payload, sent_at: new Date((deps.now?.() ?? Date.now() / 1000) * 1000).toISOString() })
-  const started = Date.now()
-  let ok = false
-  let status = 0
-  let reply: any = null
-  let error: string | null = null
-  try {
-    const res = await deps.fetch(`${n8n.base}${n8n.path}/${event}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-konu-signature': await signPayload(deps.secret!, body, deps.now?.()) },
-      body,
-      signal: AbortSignal.timeout(15_000),
-    })
-    status = res.status
-    const text = await res.text()
-    try { reply = text ? JSON.parse(text) : null } catch { reply = text.slice(0, 300) }
-    ok = res.ok
-    if (!ok) error = `n8n answered ${res.status}${typeof reply === 'string' && reply ? `: ${reply}` : reply?.message ? `: ${reply.message}` : ''}`
-  } catch (e) {
-    error = `n8n could not be reached: ${(e as Error).message}`
-  }
-  await deps.db.rpc('log_outbound', { p_event: event, p_call: callId, p_payload: JSON.parse(body), p_ok: ok, p_error: error })
-  return { ok, status, reply, error, ms: Date.now() - started }
-}
-
 export async function handleDispatch(req: Request, deps: DispatchDeps): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
@@ -90,6 +48,11 @@ export async function handleDispatch(req: Request, deps: DispatchDeps): Promise<
     const r = await post(deps, n8n, 'ping', {}, null)
     await deps.db.from('integrations').update(r.ok ? { last_ok_at: new Date().toISOString(), last_error: null } : { last_error: r.error }).eq('kind', 'n8n')
     return json({ ok: r.ok, status: r.status, ms: r.ms, error: r.error, reply: r.reply })
+  }
+
+  if (action === 'tick') {
+    const r = await dialNext(deps, n8n)
+    return json({ ok: true, ...r })
   }
 
   if (action === 'agent_sync') {
@@ -114,19 +77,9 @@ export async function handleDispatch(req: Request, deps: DispatchDeps): Promise<
     if (!started?.ok) return json({ ok: false, reason: started?.reason, error: REASON[started?.reason] ?? started?.reason }, 409)
 
     const variables = body?.variables && typeof body.variables === 'object' ? body.variables : {}
-    const runtime = `${deps.supabaseUrl}/functions/v1/agent-runtime?agent_id=${started.agent_id}${test ? '&draft=1' : `&version=${started.agent_version}`}`
-    const r = await post(deps, n8n, 'call.start', {
-      call_id: started.call_id, line_id: started.line_id, agent_id: started.agent_id, agent_version: started.agent_version,
-      lead_id: started.lead_id, phone: started.phone, variables, test, campaign_id: body?.campaign_id ?? null,
-      runtime_url: runtime, events_url: `${deps.supabaseUrl}/functions/v1/n8n-events`,
-    }, started.call_id)
-    if (!r.ok) {
-      await deps.db.rpc('fail_call', { p_call: started.call_id, p_reason: r.error ?? 'n8n failed' })
-      return json({ ok: false, call_id: started.call_id, error: r.error }, 502)
-    }
-    const pcid = r.reply && typeof r.reply === 'object' && typeof r.reply.provider_call_id === 'string' ? r.reply.provider_call_id : null
-    if (pcid) await deps.db.from('calls').update({ provider_call_id: pcid }).eq('id', started.call_id)
-    return json({ ok: true, call_id: started.call_id, line_id: started.line_id, provider_call_id: pcid })
+    const r = await sendCall(deps, n8n, { ...started, test, variables, campaign_id: body?.campaign_id ?? null })
+    if (!r.ok) return json({ ok: false, call_id: started.call_id, error: r.error }, 502)
+    return json({ ok: true, call_id: started.call_id, line_id: started.line_id, provider_call_id: r.provider_call_id })
   }
 
   return json({ error: 'Unknown action' }, 400)

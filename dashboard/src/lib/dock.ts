@@ -1,8 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { ask, type Answer } from './ask'
-import { focusOn } from './focus'
-import { linesNow } from './live'
-import { accessToken } from './supabase'
+import type { Home } from './reports'
+import { accessToken, supabase } from './supabase'
 
 export type Said = { id: number; question: string; answer: Answer | null }
 type State = { open: boolean; said: Said[] }
@@ -22,28 +21,31 @@ async function askClaude(question: string): Promise<Answer | null> {
     if (!token) return null
     const res = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ question }) })
     if (!res.ok || !res.headers.get('content-type')?.includes('json')) { if (res.status !== 429 && res.status !== 401) helper = 'off'; return null }
-    const { text, names } = (await res.json()) as { text: string; names: string[] }
+    const { text } = (await res.json()) as { text: string }
     helper = 'ready'
-    return { text, focus: names, more: [] }
+    return { text, more: [] }
   } catch { return null }
+}
+
+async function homeNow(): Promise<Home | null> {
+  const { data, error } = await supabase.rpc('home_now')
+  return error ? null : (data as Home)
 }
 
 export function askNow(question: string) {
   const q = question.trim().slice(0, 300)
   if (!q) return
   const id = ++count
-  const answer = ask(q, linesNow())
-  const finish = (a: Answer) => {
-    set({ said: state.said.map((s) => (s.id === id ? { ...s, answer: a } : s)) })
-    if (id === count) focusOn(a.focus ?? null)
-  }
+  const finish = (a: Answer) => set({ said: state.said.map((s) => (s.id === id ? { ...s, answer: a } : s)) })
   set({ open: true, said: [...state.said, { id, question: q, answer: null }] })
-  if (answer.unsure && helper !== 'off') void askClaude(q).then((a) => finish(a ?? answer))
-  else setTimeout(() => finish(answer), 60)
+  void homeNow().then(async (home) => {
+    const answer = ask(q, home)
+    finish(answer.unsure && helper !== 'off' ? (await askClaude(q)) ?? answer : answer)
+  })
 }
 
 export const openDock = () => set({ open: true })
 /** The calls an answer marked stay marked after the panel closes, so they can be seen on a phone too. */
 export const closeDock = () => set({ open: false })
-export const clearDock = () => { set({ said: [] }); focusOn(null) }
+export const clearDock = () => set({ said: [] })
 export const useDock = () => useSyncExternalStore(subscribe, () => state)

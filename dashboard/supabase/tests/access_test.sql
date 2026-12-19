@@ -227,6 +227,179 @@ exception when insufficient_privilege then raise notice 'ok: the browser cannot 
 end $$;
 reset role;
 
+-- Phase 4: what the result pages read
+select set_config('t.rc', (select id::text from rc), false);
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+select pg_temp.check((select lead_name = 'Ravi' and agent_name = 'Live receptionist' and phone = '+919833333333' and has_recording from public.call_feed where id = current_setting('t.rc')::uuid), 'call_feed has the names the pages show');
+select pg_temp.check((select count(*) from public.call_feed where lead_name ilike '%rav%') >= 1, 'call_feed can be searched by name');
+select pg_temp.check((select sum(leads) from public.lead_stage_counts) = (select count(*) from public.leads), 'stage counts add up to every lead');
+select pg_temp.check((select tries from public.missed_callers where phone = '+919855555555') = 1, 'a caller who did not get through is a missed caller');
+select pg_temp.check((select not reached_since from public.missed_callers where phone = '+919855555555'), 'and nobody has called them back yet');
+reset role;
+set role service_role;
+create temp table back as select public.start_call('{"agent_id": "00000000-0000-0000-0000-0000000000a3", "phone": "9855555555"}') as r;
+reset role;
+select pg_temp.check((select reached_since from public.missed_callers where phone = '+919855555555'), 'calling them back marks them reached');
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000002", "email": "someone@else.com", "role": "authenticated"}', false);
+set role authenticated;
+select pg_temp.check((select count(*) from public.call_feed) = 0 and (select count(*) from public.missed_callers) = 0 and (select count(*) from public.lead_stage_counts) = 0, 'another account sees nothing in the result views');
+reset role;
+
+-- Phase 5: instant leads, retries, WhatsApp, campaigns
+update public.call_lines set state = 'idle', call_id = null, agent_id = null, lead_id = null, since = null;
+update public.calls set status = 'completed', ended_at = now() where status in ('queued', 'ringing', 'in_progress');
+insert into public.agents (id, name, job, status, taking_calls, published_version, current_version, job_config)
+  values ('00000000-0000-0000-0000-0000000000a5', 'Instant caller', 'instant', 'live', true, 1, 1, '{"sources": ["meta"], "retries_min": [10, 60], "max_attempts": 2}');
+set role service_role;
+create temp table nl as select public.apply_call_event('{"event": "lead.created", "phone": "9870000001", "name": "Meera", "source": "meta", "ref": "fb-77", "consent": true}') as r;
+select pg_temp.check((select (r ->> 'queued')::boolean and r ->> 'agent_id' = '00000000-0000-0000-0000-0000000000a5' from nl), 'a Meta lead is queued for the instant agent');
+select pg_temp.check((select (r ->> 'queued')::boolean = false and r ->> 'reason' = 'no_instant_agent' from (select public.apply_call_event('{"event": "lead.created", "phone": "9870000002", "source": "portal", "ref": "p-1"}') as r) x), 'a source no agent takes is not queued');
+create temp table d1 as select public.pick_dials(4) as r;
+select pg_temp.check((select jsonb_array_length(r) = 1 and r -> 0 -> 'variables' ->> 'name' = 'Meera' and r -> 0 ->> 'queue_id' is not null from d1), 'the dialler picks the queued lead with its variables');
+select pg_temp.check((select status = 'dialling' and attempts = 1 and first_dial_at is not null from public.instant_queue where lead_id = (select (r ->> 'lead_id')::uuid from nl)), 'the queue item is dialling, try 1');
+select pg_temp.check(jsonb_array_length(public.pick_dials(4)) = 0, 'nothing more to dial');
+select public.apply_call_event(jsonb_build_object('event', 'call.ended', 'call_id', (select r -> 0 ->> 'call_id' from d1), 'status', 'no_answer'));
+select pg_temp.check((select status = 'pending' and next_attempt_at > now() + interval '9 minutes' from public.instant_queue where lead_id = (select (r ->> 'lead_id')::uuid from nl)), 'no answer: retried after the agent''s first delay');
+update public.instant_queue set next_attempt_at = now() where lead_id = (select (r ->> 'lead_id')::uuid from nl);
+create temp table d2 as select public.pick_dials(4) as r;
+select public.apply_call_event(jsonb_build_object('event', 'call.ended', 'call_id', (select r -> 0 ->> 'call_id' from d2), 'status', 'busy'));
+select pg_temp.check((select status = 'failed' and error like 'Not reached after 2%' from public.instant_queue where lead_id = (select (r ->> 'lead_id')::uuid from nl)), 'after the agent''s most tries it gives up');
+-- answered on a later lead
+create temp table nl2 as select public.apply_call_event('{"event": "lead.created", "phone": "9870000003", "source": "meta", "ref": "fb-78"}') as r;
+create temp table d3 as select public.pick_dials(4) as r;
+select public.apply_call_event(jsonb_build_object('event', 'call.answered', 'call_id', (select r -> 0 ->> 'call_id' from d3)));
+select public.apply_call_event(jsonb_build_object('event', 'call.fields', 'call_id', (select r -> 0 ->> 'call_id' from d3), 'fields', jsonb_build_object('budget_range', '₹1–1.5Cr', 'name', 'Kiran')));
+select pg_temp.check((select captured ->> 'budget_range' = '₹1–1.5Cr' and name = 'Kiran' from public.leads where phone = '+919870000003'), 'answers saved live during the call reach the lead');
+select public.apply_call_event(jsonb_build_object('event', 'call.ended', 'call_id', (select r -> 0 ->> 'call_id' from d3)));
+select pg_temp.check((select status from public.instant_queue where lead_id = (select (r ->> 'lead_id')::uuid from nl2)) = 'done', 'an answered call finishes the queue item');
+select public.apply_call_event(jsonb_build_object('event', 'call.analyzed', 'call_id', (select r -> 0 ->> 'call_id' from d3), 'outcome', 'callback', 'extracted', jsonb_build_object('callback_at', (now() + interval '2 hours')::text)));
+select pg_temp.check((select status = 'pending' and reason = 'callback' and next_attempt_at > now() + interval '1 hour' from public.instant_queue where lead_id = (select (r ->> 'lead_id')::uuid from nl2) and status = 'pending'), 'a callback is queued at the time they asked');
+insert into public.lead_sources (kind, name, enabled) values ('website', 'Website (off)', false);
+select pg_temp.check((public.apply_call_event('{"event": "lead.created", "phone": "9870000009", "source": "website", "ref": "w-1"}') ->> 'reason') = 'source_off', 'a source switched off saves its leads but does not call them');
+select public.apply_call_event('{"event": "lead.created", "phone": "9870000010", "source": "portal", "ref": "p-2", "project_name": "ira moonglade"}');
+select pg_temp.check((select project_id is not null from public.leads where phone = '+919870000010'), 'a lead names its project and is linked to it');
+-- WhatsApp
+select pg_temp.check((public.apply_call_event('{"event": "whatsapp.in", "phone": "9870000004", "text": "Please call me now", "intent": "call_now", "ref": "wa-1"}') ->> 'queued')::boolean, 'a WhatsApp "call me" queues a call');
+select public.apply_call_event('{"event": "whatsapp.in", "phone": "9870000004", "text": "STOP", "ref": "wa-2"}');
+select pg_temp.check(exists (select 1 from public.dnc where phone = '+919870000004' and source = 'whatsapp_opt_out'), 'STOP on WhatsApp adds the number to DNC');
+select pg_temp.check((select status from public.instant_queue where lead_id = (select id from public.leads where phone = '+919870000004')) = 'canceled', 'and cancels its queued call');
+select pg_temp.check((public.apply_call_event('{"event": "whatsapp.in", "phone": "9870000005", "text": "10 am tomorrow", "intent": "callback", "callback_at": "2030-01-01T04:30:00Z", "ref": "wa-3"}') ->> 'action') = 'callback', 'a time on WhatsApp becomes a callback');
+-- outside the calling window, an instant lead waits for the window to open
+update public.settings set calling_window_end = '00:00:01';
+select public.apply_call_event('{"event": "lead.created", "phone": "9870000006", "source": "meta", "ref": "fb-79"}');
+select pg_temp.check(jsonb_array_length(public.pick_dials(4)) = 0, 'no calls outside the window');
+select pg_temp.check((select next_attempt_at > now() from public.instant_queue where lead_id = (select id from public.leads where phone = '+919870000006')), 'the lead waits for the window to open');
+update public.settings set calling_window_end = '23:59:59';
+update public.instant_queue set status = 'canceled' where status = 'pending';
+reset role;
+
+-- campaigns, as the admin
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+create temp table lst as select public.create_campaign_list('Kokapet old leads', '[{"phone": "9880000001", "name": "A"}, {"phone": "098800 00002", "variables": {"project": "IRA Moonglade"}}, {"phone": "9880000001"}, {"phone": "123"}, {"phone": "+919876543210"}, {"phone": "9880000003"}]') as r;
+select pg_temp.check((select (r ->> 'rows')::int = 4 and (r ->> 'invalid')::int = 1 and (r ->> 'duplicates')::int = 1 and (r ->> 'dnc')::int = 1 from lst), 'a list counts good, bad, repeated and DNC numbers');
+insert into public.campaigns (id, name, agent_id, list_id, concurrency_share, max_attempts, window_start, window_end, no_sundays, retry_policy)
+  values ('00000000-0000-0000-0000-0000000000c2', 'Old leads', '00000000-0000-0000-0000-0000000000a3', (select (r ->> 'list_id')::uuid from lst), 2, 2, '00:00', '23:59:59', false, '{"delays_min": [30]}');
+select pg_temp.check((public.launch_campaign('00000000-0000-0000-0000-0000000000c2') ->> 'added')::int = 4, 'launching fills the campaign from its list');
+select pg_temp.check((select count(*) from public.campaign_contacts where campaign_id = '00000000-0000-0000-0000-0000000000c2' and status = 'skipped_dnc') = 1, 'the DNC number is skipped');
+select pg_temp.check((select status from public.campaigns where id = '00000000-0000-0000-0000-0000000000c2') = 'running', 'the campaign is running');
+do $$ begin
+  perform public.pick_dials(4);
+  raise exception 'FAILED: the browser could run the dialler';
+exception when insufficient_privilege then raise notice 'ok: the browser cannot run the dialler';
+end $$;
+reset role;
+set role service_role;
+create temp table d4 as select public.pick_dials(4) as r;
+select pg_temp.check((select jsonb_array_length(r) from d4) = 2, 'a campaign uses only its share of the lines (2)');
+select pg_temp.check((select r -> 0 ->> 'campaign_id' from d4) = '00000000-0000-0000-0000-0000000000c2', 'the calls belong to the campaign');
+select public.apply_call_event(jsonb_build_object('event', 'call.answered', 'call_id', (select r -> 0 ->> 'call_id' from d4)));
+select public.apply_call_event(jsonb_build_object('event', 'call.ended', 'call_id', (select r -> 0 ->> 'call_id' from d4)));
+select public.apply_call_event(jsonb_build_object('event', 'call.ended', 'call_id', (select r -> 1 ->> 'call_id' from d4), 'status', 'no_answer'));
+select pg_temp.check((select count(*) from public.campaign_contacts where campaign_id = '00000000-0000-0000-0000-0000000000c2' and status = 'done') = 1, 'the answered contact is done');
+select pg_temp.check((select count(*) from public.campaign_contacts where campaign_id = '00000000-0000-0000-0000-0000000000c2' and status = 'queued' and attempts = 1 and next_attempt_at > now() + interval '29 minutes') = 1, 'the unanswered one waits for its retry');
+create temp table d5 as select public.pick_dials(4) as r;
+select public.apply_call_event(jsonb_build_object('event', 'call.ended', 'call_id', (select r -> 0 ->> 'call_id' from d5), 'status', 'no_answer'));
+update public.campaign_contacts set next_attempt_at = now() where campaign_id = '00000000-0000-0000-0000-0000000000c2' and status = 'queued';
+create temp table d6 as select public.pick_dials(4) as r;
+select public.apply_call_event(jsonb_build_object('event', 'call.ended', 'call_id', e ->> 'call_id', 'status', 'no_answer')) from d6, jsonb_array_elements(d6.r) e;
+select pg_temp.check((select count(*) from public.campaign_contacts where campaign_id = '00000000-0000-0000-0000-0000000000c2' and status = 'max_attempts') = 2, 'after its most tries a contact is given up');
+select pg_temp.check((select status = 'completed' and finished_at is not null from public.campaigns where id = '00000000-0000-0000-0000-0000000000c2'), 'the campaign completes when nobody is left');
+select pg_temp.check((select count(*) from public.notifications where kind = 'campaign_finished') = 1, 'and says so');
+select pg_temp.check((select reached = 1 and not_reached = 2 and skipped_dnc = 1 and calls = 5 from public.campaign_progress where campaign_id = '00000000-0000-0000-0000-0000000000c2'), 'campaign progress adds up');
+select pg_temp.check((select count(*) from public.instant_feed) > 0, 'the instant feed reads');
+reset role;
+
+-- Phase 6: reports, home, morning brief
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+create temp table rep as select public.report(now() - interval '7 days', now() + interval '1 minute') as r;
+select pg_temp.check((select (r -> 'totals' ->> 'calls')::int = (select count(*) from public.calls where not dry_run and coalesce(started_at, queued_at) >= now() - interval '7 days') from rep), 'report counts every real call, not test calls');
+select pg_temp.check((select jsonb_array_length(r -> 'daily') in (8, 9) and jsonb_array_length(r -> 'hourly') = 14 from rep), 'report has a row per day and per calling hour');
+select pg_temp.check((select (r -> 'totals' ->> 'qualified')::int >= 1 and jsonb_array_length(r -> 'agents') >= 1 and jsonb_array_length(r -> 'outcomes') >= 1 from rep), 'report has outcomes and agents');
+select pg_temp.check((select (r -> 'totals' ->> 'leads')::int = (select count(*) from public.leads where created_at >= now() - interval '7 days') from rep), 'report counts new leads');
+select pg_temp.check((select r -> 'previous' ? 'calls' from rep), 'report compares with the period before');
+select pg_temp.check((select (public.home_now() ?& array['today', 'yesterday', 'callbacks_due', 'missed_waiting', 'queue', 'campaigns'])), 'home has today and what needs attention');
+do $$ begin
+  perform public.report(now(), now() - interval '1 day');
+  raise exception 'FAILED: a backwards period was accepted';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a backwards period is refused';
+end $$;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000002", "email": "someone@else.com", "role": "authenticated"}', false);
+select pg_temp.check((public.report(now() - interval '7 days', now()) -> 'totals' ->> 'calls')::int = 0 and (public.home_now() -> 'today' ->> 'calls')::int = 0, 'another account sees zeros in reports');
+reset role;
+update public.settings set cost_rates = '{"telephony_per_min_inr": 1.2, "tts_per_min_inr": 0.5, "llm_per_call_inr": 0.3}';
+select pg_temp.check(public.call_cost(row(gen_random_uuid(), null, 'outbound', null, null, null, null, null, null, null, null, null, 1, 'completed', null, null, false, now(), now(), now(), now(), 120, null, null, null, null, '{}', '{}', null, false, false, null, now(), now())::public.calls, (select cost_rates from public.settings)) = 3.70, 'cost from the rates: 2 min x 1.70 + 0.30');
+update public.calls set started_at = now() - interval '1 day', queued_at = now() - interval '1 day' where id = (select id from rc);
+set role service_role;
+select public.morning_brief();
+reset role;
+select pg_temp.check((select count(*) from public.notifications where kind = 'morning_brief') = 1, 'the morning brief lands in the bell');
+
+-- Phase 7: integrations, notification choices, retention, forgetting a caller
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+select public.save_integration('meta_ads', 'Meta Ads', 'api_key', '{"ad_account_id": "act_123"}', '{"access_token": "tok-1", "app_secret": "s-1"}');
+select pg_temp.check((select secret_id is not null and config ->> 'ad_account_id' = 'act_123' from public.integrations where kind = 'meta_ads'), 'a new integration is saved with its keys in Vault');
+select public.save_integration('meta_ads', 'Meta Ads', 'api_key', '{}', '{"access_token": "tok-2"}');
+do $$ begin
+  perform public.get_integration_secret('meta_ads');
+  raise exception 'FAILED: the admin could read keys back';
+exception when insufficient_privilege then raise notice 'ok: the admin still cannot read keys back';
+end $$;
+reset role;
+select pg_temp.check((select public.get_integration_secret('meta_ads')::jsonb = '{"access_token": "tok-2", "app_secret": "s-1"}'::jsonb), 'changing one key keeps the others');
+set role authenticated;
+select public.disconnect_integration('meta_ads');
+select pg_temp.check((select secret_id is null and not enabled from public.integrations where kind = 'meta_ads'), 'disconnecting forgets the keys');
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000002", "email": "someone@else.com", "role": "authenticated"}', false);
+do $$ begin
+  perform public.save_integration('gmail', 'Gmail', 'oauth', '{}', '{"refresh_token": "x"}');
+  raise exception 'FAILED: another account saved an integration';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: another account cannot save an integration';
+end $$;
+reset role;
+select pg_temp.check(not exists (select 1 from vault.secrets where name = 'konu_integration_meta_ads'), 'its Vault secret is gone');
+update public.settings set notification_matrix = '{"hot_lead": false}';
+insert into public.notifications (kind, title) values ('hot_lead', 'muted'), ('visit_booked', 'kept');
+select pg_temp.check(not exists (select 1 from public.notifications where title = 'muted') and exists (select 1 from public.notifications where title = 'kept'), 'a notification switched off in Settings is not created');
+update public.settings set recording_retention_days = 1;
+update public.calls set ended_at = now() - interval '3 days', recording_url = 'https://rec.example/old' where id = (select id from rc);
+set role service_role;
+select pg_temp.check(public.apply_retention() >= 1, 'old recording links are dropped');
+reset role;
+select pg_temp.check((select recording_url is null from public.calls where id = (select id from rc)), 'the old call has no recording link');
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+select public.forget_caller('98333 33333');
+select pg_temp.check(not exists (select 1 from public.caller_memory where phone = '+919833333333'), 'a caller can be forgotten');
+reset role;
+
 -- Realtime
 select pg_temp.check((select count(*) from pg_publication_tables where pubname = 'supabase_realtime') = 5, 'realtime covers the 5 live tables');
 

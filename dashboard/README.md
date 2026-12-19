@@ -2,7 +2,7 @@
 
 The control room for KONU's AI voice agents, for incoming calls and outgoing campaigns. n8n places and receives the calls; this console is where agents are set up and where every call, lead and result is kept (Supabase). One workspace, one admin login.
 
-It is being built in phases (see `docs/build-plan.md`). **Phases 1–3 are in:** the database, the sign-in lock, the console shell, Projects, AI agents (list, new-agent wizard, the 8 agent tabs, rehearsal, versions and publishing), and the n8n connection (test calls, Numbers & lines, signed edge functions). Home, Conversations, Leads and Performance still show the made-up **sample day** until their phases connect them to the database; each says so in a strip at the top.
+It was built in eight phases (see `docs/build-plan.md`), **all now in:** the database, the sign-in lock, the console shell, Projects, AI agents (list, new-agent wizard, the 8 agent tabs, rehearsal, versions and publishing), the n8n connection (test calls, Numbers & lines, signed edge functions), Conversations, Leads and Incoming calls on real data, Instant leads and Campaigns with a queue the console runs itself, Home, Performance and Usage & cost on live numbers, Integrations and Settings, and (Phase 8) the public landing page, motion through the console, the live question box and demo seed data. `docs/qa.md` walks through the acceptance checks.
 
 ## Run it
 
@@ -19,7 +19,7 @@ To look around locally without signing in, add `VITE_DEV_SKIP_AUTH=true` to `.en
 
 ## Set up Supabase (once)
 
-1. **Apply the schema.** In the Supabase dashboard open SQL Editor and run each file in `supabase/migrations/` in name order (`…0001_konu_core.sql`, `…0002_api_grants.sql`, `…0003_agents.sql`, `…0004_n8n.sql`). Or with the CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
+1. **Apply the schema.** In the Supabase dashboard open SQL Editor and run each file in `supabase/migrations/` in name order (`…0001_konu_core.sql` through `…0008_settings.sql`). Or with the CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
 2. **Turn on the sign-up lock.** Authentication, Hooks, add a *Before User Created* hook, type *Postgres*, schema `public`, function `hook_before_user_created`. From then on Supabase refuses to create any account except the allowed one.
 3. **Sign-in methods.** Authentication, Sign In / Providers: keep Email on. For Google, turn on Google and paste a Google OAuth client ID and secret (Google Cloud console, OAuth client for a web app, redirect URI `https://<ref>.supabase.co/auth/v1/callback`).
 4. **Addresses.** Authentication, URL Configuration: set Site URL to the console's address and add it (and `http://localhost:5173` for local work) to Redirect URLs.
@@ -46,8 +46,9 @@ The build asks Sarvam (Bulbul v3) for every line in `src/data/conversations.json
    npx supabase functions deploy agent-runtime --no-verify-jwt
    npx supabase functions deploy n8n-events --no-verify-jwt
    npx supabase functions deploy dispatch
+   npx supabase functions deploy integrations
    ```
-3. In n8n, build the webhooks and events described in `docs/n8n-contract.md`.
+3. In n8n, import `n8n/konu-console-edition.json` and follow `n8n/README.md` (or build your own against `docs/n8n-contract.md`).
 4. In the console, open Numbers & lines: check the n8n address, click Check connection, add your KONU numbers, then try a Test call from an agent.
 
 ## Claude in the agent builder
@@ -63,9 +64,24 @@ It only answers the signed-in admin, from the console's own address. Server-side
 
 ## The question box
 
-It works without any key. `src/lib/ask.ts` counts the answer from the same data the pages use, and says so when it cannot find one.
+It works without any key. `src/lib/ask.ts` counts everyday questions (calls, answered, visits, qualified, new leads, callbacks, hot leads, missed calls, the queue, failures, campaigns, cost; today or yesterday; English, Telugu or Hindi) from the live `home_now()` numbers, and says so when it cannot place one.
 
-To let Claude Haiku 5.5 take the questions it cannot count, add `ANTHROPIC_API_KEY` in the same place as above and redeploy. The key stays on the server, in `api/ask.js`, which only answers the signed-in admin.
+To let Claude Haiku 5.5 take the rest, add `ANTHROPIC_API_KEY` and `SUPABASE_PUBLISHABLE_KEY` (the same value as the `NEXT_PUBLIC_` one) in Vercel and redeploy. `api/ask.js` only answers the signed-in admin, and reads today's numbers, the last 7 days and the latest call summaries from Supabase with the admin's own token, so the same access rules apply.
+
+## Landing page
+
+Signed-out visitors at `/` see a showcase of KONU Voice (`src/landing/`) with one action, Sign in, which opens the same admin-only sign-in. It uses Framer Motion (`motion`), loads as its own chunk, and stands still under reduced motion.
+
+## Demo data
+
+To fill an empty project with something to look at: about 200 leads, 500 calls over 30 days, 3 agents and 2 campaigns, all marked (`demo` tag, `demo` template, `Demo:` names).
+
+```
+SEED_DEMO=true SUPABASE_URL=https://<ref>.supabase.co SUPABASE_SECRET_KEY=<service key> npm run seed:demo
+SEED_DEMO=true SUPABASE_URL=... SUPABASE_SECRET_KEY=... npm run seed:demo -- --clear
+```
+
+Run it from your own machine; it needs the service key, which never goes in the site.
 
 ## Where things are
 
@@ -84,19 +100,21 @@ To let Claude Haiku 5.5 take the questions it cannot count, add `ANTHROPIC_API_K
 | What n8n fetches before a call (signed) | `supabase/functions/agent-runtime/` |
 | Console → n8n, and n8n → console | `supabase/functions/dispatch/`, `supabase/functions/n8n-events/`, logic in `supabase/functions/_shared/` and `…0004_n8n.sql` |
 | The n8n contract | `docs/n8n-contract.md` |
+| The n8n workflow (console edition) and its builder | `n8n/konu-console-edition.json`, `n8n/build_workflow.py`, `n8n/README.md` |
+| Integrations (catalogue and checks), Settings | `src/pages/Integrations.tsx`, `supabase/functions/_shared/integrations.ts`, `supabase/functions/integrations/`, `src/pages/Settings.tsx` |
+| Home, Performance, Usage & cost, charts | `src/pages/Home.tsx`, `src/pages/Performance.tsx`, `src/pages/Usage.tsx`, `src/app/charts.tsx`, data in `src/lib/reports.ts` |
+| Instant leads, Campaigns | `src/pages/Instant.tsx`, `src/pages/Campaigns.tsx`, data in `src/lib/queue.ts`, sheet reading in `src/lib/sheet.ts` |
 | Numbers & lines, test calls | `src/pages/Numbers.tsx`, `src/app/TestCall.tsx`, `src/lib/calls.ts` |
+| Conversations, Leads, Incoming calls | `src/pages/Conversations.tsx`, `src/pages/Leads.tsx`, `src/pages/Incoming.tsx`, shared parts in `src/app/calls.tsx`, data in `src/lib/results.ts` |
 | Claude for the agent builder | `api/agent-ai.js`, `src/lib/agentAi.ts` |
 | Colours for light and dark | `src/styles/tokens.css` |
 | Phone numbers (+91), India time and ₹ | `src/lib/phone.ts`, `src/lib/format.ts` |
-| The sample day of calls. Every number is counted from this list | `src/data/calls.json`, read by `src/data/day.ts` |
-| Who is on the phone now, in the sample | `src/lib/live.ts` |
-| The question box | `src/lib/ask.ts`, `src/components/Ask.tsx` |
-| The voice waves and live transcript at the top of Today | `src/components/Theatre.tsx`, `src/lib/voicewave.ts` |
-| The tiles against yesterday, and the sample week | `src/components/Kpis.tsx`, `src/data/week.ts` |
-| The lead panel on Leads (notes stay in the browser) | `src/components/LeadDrawer.tsx` |
-| Analytics | `src/pages/Analytics.tsx` |
-| The charts | `src/components/charts.tsx` |
-| One call: recording, summary, words | `src/components/CallDetail.tsx` |
+| The question box | `src/lib/ask.ts`, `src/lib/dock.ts`, `src/components/Ask.tsx`, `api/ask.js` |
+| The public landing page | `src/landing/` |
+| Demo seed data | `scripts/seed-demo.mjs` |
+| The acceptance checklist | `docs/qa.md` |
+| The sample day the Guide page explains with | `src/data/`, read by `src/data/day.ts` |
+| The voice-wave hero at the top of Home | `src/components/Theatre.tsx`, `src/lib/voicewave.ts` |
 | The four sample conversations, with English meaning | `src/data/conversations.json` |
 | Their summaries, written by Claude Haiku 5.5 from the conversations | `src/data/summaries.json` |
 | The recordings, and where each line starts | `public/audio/`, `src/data/audio.json` |
