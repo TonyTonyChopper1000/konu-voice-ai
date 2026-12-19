@@ -1,3 +1,5 @@
+import { createOrb } from './orb'
+
 // Siri-like voice waves on a canvas. The page tells it how loud the voice is and who is speaking;
 // it does the drawing, easing between voices and levels so nothing jumps.
 type Who = 'agent' | 'client' | null
@@ -8,9 +10,17 @@ const PALETTE: Record<'agent' | 'client', [number, number, number][]> = {
 }
 const mix = (a: number[], b: number[], k: number) => a.map((x, i) => Math.round(x + (b[i] - x) * k))
 
-export function startWaves(canvas: HTMLCanvasElement, read: () => { level: number; who: Who }) {
+export function startWaves(canvas: HTMLCanvasElement, read: (seconds: number) => { level: number; who: Who }) {
   const ctx = canvas.getContext('2d')!
-  let w = 0, h = 0, dpr = 1, raf = 0, moving = true
+  let w = 0, h = 0, dpr = 1, raf = 0, moving = false
+  const orb = createOrb()
+  let elapsed = 1, previous = 0, tilt = 0, targetTilt = 0
+  const steer = (event: PointerEvent) => {
+    targetTilt = event.offsetX / (w || 1) - 0.5
+  }
+  const reset = () => { targetTilt = 0 }
+  canvas.addEventListener('pointermove', steer)
+  canvas.addEventListener('pointerleave', reset)
   let level = 0.15, tone = 0 // tone 0 = agent colours, 1 = client colours
   const sparks: { x: number; y: number; vx: number; vy: number; life: number; c: number[] }[] = []
 
@@ -19,7 +29,7 @@ export function startWaves(canvas: HTMLCanvasElement, read: () => { level: numbe
     dpr = Math.min(2, window.devicePixelRatio || 1)
     w = box.width; h = box.height
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr)
-    if (!moving) draw(performance.now())
+    if (!moving) draw(elapsed)
   }
   const ro = new ResizeObserver(size)
   ro.observe(canvas)
@@ -32,14 +42,15 @@ export function startWaves(canvas: HTMLCanvasElement, read: () => { level: numbe
     { speed: 1.6, k: 4.0, c: 0.5, a: 0.5, off: 4.4 },
   ]
 
-  function draw(t: number) {
-    const { level: target, who } = read()
+  function draw(s: number) {
+    const { level: target, who } = read(s)
     level += (target - level) * 0.12
     if (who) tone += ((who === 'client' ? 1 : 0) - tone) * 0.06
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, w, h)
     const mid = h / 2
-    const s = t / 1000
+    tilt += (targetTilt - tilt) * 0.08
+    orb(ctx, w, h, s, level, tilt)
 
     // the quiet line
     const line = ctx.createLinearGradient(0, 0, w, 0)
@@ -90,11 +101,27 @@ export function startWaves(canvas: HTMLCanvasElement, read: () => { level: numbe
     canvas.closest('section')?.style.setProperty('--lvl', level.toFixed(3))
   }
 
-  const frame = (t: number) => { draw(t); raf = moving ? requestAnimationFrame(frame) : 0 }
+  const frame = (now: number) => {
+    elapsed += Math.min(0.1, (now - previous) / 1000)
+    previous = now
+    draw(elapsed)
+    raf = requestAnimationFrame(frame)
+  }
+  size()
   return {
-    begin(still: boolean) { size(); moving = !still; if (moving) raf = requestAnimationFrame(frame); else draw(1200) },
-    motion(on: boolean) { moving = on; if (on && !raf) raf = requestAnimationFrame(frame); if (!on) { cancelAnimationFrame(raf); raf = 0; draw(performance.now()) } },
-    redraw() { if (!moving) draw(performance.now()) },
-    end() { cancelAnimationFrame(raf); ro.disconnect() },
+    motion(on: boolean) {
+      if (moving === on) return
+      moving = on
+      if (on) {
+        previous = performance.now()
+        raf = requestAnimationFrame(frame)
+      } else cancelAnimationFrame(raf)
+    },
+    end() {
+      cancelAnimationFrame(raf)
+      ro.disconnect()
+      canvas.removeEventListener('pointermove', steer)
+      canvas.removeEventListener('pointerleave', reset)
+    },
   }
 }

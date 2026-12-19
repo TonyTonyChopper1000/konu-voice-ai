@@ -903,22 +903,17 @@ li[data-step='3'] .rh-bar i { background: linear-gradient(90deg, #c4003e, var(--
 .vt-only { display: grid; grid-template-columns: 42% 58%; align-items: center; padding: 0 var(--pad); }
 .vt-hero-text { text-align: left; }
 .vt-hero-text h2 { color: white; font-size: clamp(32px, 3.5vw, 54px); letter-spacing: -.045em; line-height: 1.04; max-width: 14ch; }
-.vt-only canvas, .orb { grid-area: 1 / 2; height: 238px; }
-.vt-only canvas { pointer-events: none; }
-.orb { display: grid; place-items: center; perspective: 650px; }
-.orb div { width: 156px; aspect-ratio: 1; transform-style: preserve-3d; transform: rotateZ(-28deg) rotateX(var(--spin, 12deg)); transition: transform .35s ease-out; }
-.orb i { position: absolute; inset: 0; border-radius: 50%; border: 1px solid #79dfff70; box-shadow: inset 0 0 16px #407cff12; }
-.orb i:nth-child(3n) { border-color: #ff99e570; }
-@keyframes orbit { to { rotate: y 180deg; } }
+.vt-only canvas { grid-area: 1 / 2; height: 238px; }
+.motion-toggle { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: white; border: 1px solid #ffffff55; background: #102b48cc; }
+.motion-toggle:hover { background: var(--deep); }
+.vt-only .rh-live i { animation: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .orb i { animation: orbit 20s linear infinite; }
   .spark-line { stroke-dasharray: 220; animation: trace .85s ease-out; }
   .views + div { animation: show .32s ease-out; }
   .kpis li { transition: transform .25s, box-shadow .25s; }
   .kpis li:hover { transform: translateY(-3px); box-shadow: 0 10px 26px #173b5b0f; }
 }
 @keyframes trace { from { stroke-dashoffset: 220; } }
-@media (prefers-reduced-motion: reduce) { .orb div { transform: rotateZ(-28deg); } }
 
 .metrics { padding: 26px var(--pad); background: var(--wash); }
 .metric-head, .views { display: flex; align-items: center; gap: 10px; }
@@ -946,8 +941,6 @@ li[data-step='3'] .rh-bar i { background: linear-gradient(90deg, #c4003e, var(--
   .vt-hero-text { text-align: center; }
   .vt-hero-text h2 { max-width: none; font-size: 24px; }
   .vt-only canvas { height: 158px; }
-  .orb { position: absolute; inset: auto 0 0; height: 158px; }
-  .orb div { width: 112px; }
   .metrics .kpis { grid-template-columns: 1fr; gap: 8px; }
   .metrics .kpis li:nth-child(n) { padding: 14px; gap: 3px; }
   .kpis .spark { position: absolute; width: 32%; }
