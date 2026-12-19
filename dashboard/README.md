@@ -2,7 +2,7 @@
 
 The control room for KONU's AI voice agents, for incoming calls and outgoing campaigns. n8n places and receives the calls; this console is where agents are set up and where every call, lead and result is kept (Supabase). One workspace, one admin login.
 
-It is being built in phases (see `docs/build-plan.md`). **Phase 1 is in:** the database, the sign-in lock and the console shell. Home, Conversations, Leads and Performance still show the made-up **sample day** until their phases connect them to the database; each says so in a strip at the top.
+It is being built in phases (see `docs/build-plan.md`). **Phases 1 and 2 are in:** the database, the sign-in lock, the console shell, Projects, and AI agents (list, new-agent wizard, the 8 agent tabs, rehearsal, versions and publishing). Home, Conversations, Leads and Performance still show the made-up **sample day** until their phases connect them to the database; each says so in a strip at the top.
 
 ## Run it
 
@@ -19,7 +19,7 @@ To look around locally without signing in, add `VITE_DEV_SKIP_AUTH=true` to `.en
 
 ## Set up Supabase (once)
 
-1. **Apply the schema.** In the Supabase dashboard open SQL Editor, paste `supabase/migrations/20261219000001_konu_core.sql` and run it. Or with the CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
+1. **Apply the schema.** In the Supabase dashboard open SQL Editor and run each file in `supabase/migrations/` in name order (`…0001_konu_core.sql`, `…0002_api_grants.sql`, `…0003_agents.sql`). Or with the CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
 2. **Turn on the sign-up lock.** Authentication, Hooks, add a *Before User Created* hook, type *Postgres*, schema `public`, function `hook_before_user_created`. From then on Supabase refuses to create any account except the allowed one.
 3. **Sign-in methods.** Authentication, Sign In / Providers: keep Email on. For Google, turn on Google and paste a Google OAuth client ID and secret (Google Cloud console, OAuth client for a web app, redirect URI `https://<ref>.supabase.co/auth/v1/callback`).
 4. **Addresses.** Authentication, URL Configuration: set Site URL to the console's address and add it (and `http://localhost:5173` for local work) to Redirect URLs.
@@ -37,6 +37,17 @@ The recordings ship with open-source stand-in voices. To switch:
 
 The build asks Sarvam (Bulbul v3) for every line in `src/data/conversations.json` and replaces the recordings. Lines are kept between builds, so a line that has not changed is not paid for twice. If Sarvam cannot be reached, the stand-in voices stay. Change who speaks with `voices` in the same file. The key is used only while building and never reaches the browser.
 
+## Claude in the agent builder
+
+Without a key everything works from KONU's seven real-estate templates. With `ANTHROPIC_API_KEY` set in Vercel, `api/agent-ai.js` uses Claude Opus 5.5 to:
+
+- write a new agent's script, facts, rules and capture fields from a description (the wizard),
+- change a script from a plain-English instruction (Script tab),
+- play the agent in a typed rehearsal (Rehearse, Training → Try it),
+- read facts from a brochure page or price sheet photo (Projects → Fill from a photo, Training).
+
+It only answers the signed-in admin, from the console's own address. Server-side refusal fallback is on (`fallbacks: "default"`): if the model declines a request for policy reasons, the API retries it on its default fallback model.
+
 ## The question box
 
 It works without any key. `src/lib/ask.ts` counts the answer from the same data the pages use, and says so when it cannot find one.
@@ -52,6 +63,13 @@ To let Claude Haiku 5.5 take the questions it cannot count, add `ANTHROPIC_API_K
 | Sign-in and the admin check | `src/lib/auth.tsx`, `src/app/SignIn.tsx` |
 | Sidebar, top bar, live lines, notifications, ⌘K | `src/app/` |
 | Every page and its address | `src/app/routes.tsx`, `src/app/nav.ts` |
+| Projects | `src/pages/Projects.tsx` |
+| Agents: list, wizard, the 8 tabs, rehearsal | `src/pages/Agents.tsx`, `src/pages/NewAgent.tsx`, `src/pages/agent/` |
+| Reading and saving agents and projects | `src/lib/agents.ts` |
+| KONU templates, voices | `src/lib/templates.ts`, `src/lib/voices.ts` |
+| The agent compiler (shared with the edge function) | `supabase/functions/_shared/compile.ts` |
+| What n8n fetches before a call (signed) | `supabase/functions/agent-runtime/` |
+| Claude for the agent builder | `api/agent-ai.js`, `src/lib/agentAi.ts` |
 | Colours for light and dark | `src/styles/tokens.css` |
 | Phone numbers (+91), India time and ₹ | `src/lib/phone.ts`, `src/lib/format.ts` |
 | The sample day of calls. Every number is counted from this list | `src/data/calls.json`, read by `src/data/day.ts` |

@@ -14,8 +14,8 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 | # | What | State |
 |---|---|---|
 | 1 | Database, sign-in lock, console shell (sidebar, top bar, live lines, notifications, ⌘K, themes) | **Done** |
-| 2 | Projects, agents (list, wizard, the 8 tabs), agent compiler | Next |
-| 3 | n8n contract: edge functions, signed calls, Realtime, the line guard wired in, test call | |
+| 2 | Projects, agents (list, wizard, the 8 tabs), agent compiler | **Done** |
+| 3 | n8n contract: edge functions, signed calls, Realtime, the line guard wired in, test call | Next |
 | 4 | Conversations, Leads (pipeline, drawer), Incoming calls | |
 | 5 | Instant leads, Campaigns (lists, scheduler, retries) | |
 | 6 | Performance, Usage & cost, Home command center, notifications | |
@@ -38,3 +38,12 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 **Line guard:** `claim_line(call_id)` takes one of the free lines (at most `settings.max_concurrent_lines`, 4) with `FOR UPDATE SKIP LOCKED`; a 5th dial gets null and goes back to its queue. `release_line` on `call.ended`; `release_stale_lines` frees a line stuck for 15 minutes.
 
 **The existing n8n workflow** is wrapped, not rewritten: it keeps its trigger and gains nodes that post the events above. Its JSON export and the telephony provider it uses are needed before phase 3.
+
+## Phase 2 notes
+
+- **Real estate only.** Every template is a KONU calling job: inbound receptionist, new-lead instant caller, site-visit confirmation, post-visit follow-up, re-engage cold leads, channel-partner outreach, launch and EOI.
+- **Versions.** Editing changes the working copy. Publish compiles it (`compileAgent`) and stores `{compiled, source}` as the next `agent_versions` row; callers get the published version. Restore copies an old version's `source` back into the working copy.
+- **Compiler.** Fills what it knows at publish time (`{agent_name}`, `{business}`, `{project}` when the agent has one project); n8n fills the lead's variables (`{name}`, `{source}`…) at call time.
+- **`agent-runtime`** is written and tested but not deployed yet: it needs `supabase functions deploy agent-runtime --no-verify-jwt` and the `N8N_SHARED_SECRET` secret, done with phase 3.
+- **Test call** stays disabled until phase 3 connects n8n. Voice preview uses the browser's own speech and says so.
+- **Integrations** (Meta Ads, Google Ads, LinkedIn, YouTube, Instagram, Facebook, Gmail, Outlook, Teams, Calendar…) are planned for phase 7 as cards that ask for keys or OAuth and test the connection server-side; the `integrations` table already accepts any kind.

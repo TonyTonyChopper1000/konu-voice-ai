@@ -120,6 +120,42 @@ select pg_temp.check(public.release_stale_lines() = 1, 'a stuck line is freed');
 select pg_temp.check(public.get_integration_secret('whatsapp') = 'top-secret', 'the service role reads a secret');
 reset role;
 
+-- Phase 2: agents
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+create temp table made as select public.create_agent(jsonb_build_object(
+  'name', 'Moonglade receptionist', 'job', 'inbound', 'languages', '["te","en"]'::jsonb,
+  'project_ids', jsonb_build_array((select id from public.projects where slug = 'ira-moonglade')),
+  'script', '{"opening_line": "Namaskaram, KONU nunchi.", "steps": [{"id": "s1", "name": "Greet", "instruction": "Ask their name"}]}'::jsonb,
+  'facts', '[{"body": "Site office open 10 to 6", "tag": "visits"}]'::jsonb,
+  'rules', '[{"body": "Speak Telugu first", "tag": "language"}]'::jsonb)) as id;
+select pg_temp.check((select status from public.agents where id = (select id from made)) = 'draft', 'a new agent is a draft');
+select pg_temp.check((select count(*) from public.agent_projects where agent_id = (select id from made)) = 1, 'the agent gets its project');
+select pg_temp.check((select count(*) from public.capture_fields where agent_id = (select id from made)) = 11, 'the agent gets the default capture fields');
+select pg_temp.check((select count(*) from public.knowledge_items where agent_id = (select id from made)) = 2, 'the agent gets its own fact and rule');
+select pg_temp.check((select opening_line from public.scripts where agent_id = (select id from made)) = 'Namaskaram, KONU nunchi.', 'the script is saved');
+select pg_temp.check(public.save_agent_version((select id from made), '{"source": {"script": {"opening_line": "Version one"}, "capture_fields": [{"key": "budget_range", "label": "Budget"}]}}', 'first', true) = 1, 'publishing makes version 1');
+select pg_temp.check((select status = 'live' and taking_calls and published_version = 1 from public.agents where id = (select id from made)), 'a published agent is live and taking calls');
+select pg_temp.check((select count(*) from public.audit_log where action = 'agent.live') = 1, 'publishing is audited');
+update public.scripts set opening_line = 'Changed' where agent_id = (select id from made);
+select pg_temp.check((select count(*) from public.audit_log where action = 'script.update') = 1, 'a script edit is audited');
+select public.restore_agent_version((select id from made), 1);
+select pg_temp.check((select opening_line from public.scripts where agent_id = (select id from made)) = 'Version one', 'restoring a version brings the script back');
+select pg_temp.check((select count(*) from public.capture_fields where agent_id = (select id from made)) = 1, 'restoring a version brings the capture fields back');
+create temp table copy as select public.duplicate_agent((select id from made)) as id;
+select pg_temp.check((select name = 'Moonglade receptionist (copy)' and status = 'draft' from public.agents where id = (select id from copy)), 'a copy is a new draft');
+select pg_temp.check((select count(*) from public.knowledge_items where agent_id = (select id from copy)) = 2, 'a copy keeps the knowledge');
+update public.agents set status = 'paused', taking_calls = false where id = (select id from made);
+select pg_temp.check((select count(*) from public.agent_stats) = 0, 'agent stats read (no calls yet)');
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000002", "email": "someone@else.com", "role": "authenticated"}', false);
+do $$ begin
+  perform public.create_agent('{"name": "x", "job": "inbound"}');
+  raise exception 'FAILED: another account made an agent';
+exception when insufficient_privilege then raise notice 'ok: another account cannot make an agent';
+end $$;
+select pg_temp.check((select count(*) from public.agent_versions) = 0, 'another account sees no versions');
+reset role;
+
 -- Realtime
 select pg_temp.check((select count(*) from pg_publication_tables where pubname = 'supabase_realtime') = 5, 'realtime covers the 5 live tables');
 

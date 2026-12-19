@@ -7,7 +7,10 @@ import { Guide } from '../pages/Guide'
 import { Integrations } from '../pages/Integrations'
 import { Leads } from '../pages/Leads'
 import { Today } from '../pages/Today'
-import { AgentPage, AgentsPage } from './AgentsPlanned'
+import { AgentDetailPage } from '../pages/agent/AgentDetail'
+import { AgentsPage } from '../pages/Agents'
+import { NewAgentPage } from '../pages/NewAgent'
+import { ProjectPage, ProjectsPage } from '../pages/Projects'
 import { Planned, SampleNote } from './Planned'
 
 type Params = Record<string, string>
@@ -20,13 +23,9 @@ export const ROUTES: Route[] = [
   { pattern: '/', title: () => 'Home', legacy: '/', render: () => <><SampleNote phase={6} /><Today /></> },
 
   { pattern: '/agents', title: () => 'AI agents', render: () => <AgentsPage /> },
-  { pattern: '/agents/new', ...planned('New agent', 2, 'Describe the job in one sentence, or start from a KONU template.', [
-    'Templates: inbound receptionist, new-lead instant caller, visit confirmation, post-visit follow-up, re-engage cold leads, broker outreach, launch EOI',
-    'Pick the job, projects, languages and voice',
-    'A draft script, facts, rules and capture fields written for you, saved as a Draft',
-  ]) },
-  { pattern: '/agents/:id', title: () => 'Agent', render: (p) => <AgentPage id={p.id} /> },
-  { pattern: '/agents/:id/:tab', title: () => 'Agent', render: (p) => <AgentPage id={p.id} /> },
+  { pattern: '/agents/new', title: () => 'New agent', render: () => <NewAgentPage /> },
+  { pattern: '/agents/:id', title: () => 'Agent', render: (p) => <AgentDetailPage id={p.id} /> },
+  { pattern: '/agents/:id/:tab', title: () => 'Agent', render: (p) => <AgentDetailPage id={p.id} tab={p.tab} /> },
 
   { pattern: '/leads', title: () => 'Leads', legacy: '/leads', render: () => <><SampleNote phase={4} /><Leads /></> },
   { pattern: '/conversations', title: () => 'Conversations', render: () => <><SampleNote phase={4} /><Calls /></> },
@@ -50,11 +49,8 @@ export const ROUTES: Route[] = [
     'Messages and callback requests, and missed callers from the last 30 days',
   ]) },
 
-  { pattern: '/projects', ...planned('Projects', 2, 'KONU inventory. Agents learn their facts from the projects they are given.', [
-    'Name, developer, location, configurations, price band, possession, amenities, RERA number',
-    'Brochure, location pin and site-visit slots',
-    'IRA Moonglade (IRA Realty, Kokapet) is already in the database as the first active project',
-  ]) },
+  { pattern: '/projects', title: () => 'Projects', render: () => <ProjectsPage /> },
+  { pattern: '/projects/:id', title: (p) => (p.id === 'new' ? 'New project' : 'Project'), render: (p) => <ProjectPage id={p.id} /> },
   { pattern: '/numbers', ...planned('Numbers & lines', 3, 'KONU numbers and the 4 calling lines.', [
     'Each number: label, type, assigned agent, inbound on or off',
     'Line monitor: the 4 lines live',
