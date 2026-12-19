@@ -1,5 +1,6 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { ADMIN_EMAIL, CONFIGURED, SKIP_AUTH } from './env'
 import { supabase } from './supabase'
 
@@ -35,7 +36,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!live) return
       if (error) { setAuth({ status: 'error', message: 'Could not check your access with the server. Check the connection and try again.' }); return }
       if (data !== true) return refuse()
-      setAuth({ status: 'signed_in', email, session })
+      // The KONU logo morphs from the sign-in screen into the sidebar.
+      const go = () => setAuth({ status: 'signed_in', email, session })
+      const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown }
+      if (doc.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) doc.startViewTransition(() => flushSync(go))
+      else go()
     }
 
     supabase.auth.getSession().then(({ data }) => check(data.session))

@@ -14,8 +14,8 @@ function Google() {
   )
 }
 
-/** The only public page for now. Phase 8 puts the animated KONU Voice showcase around it. */
-export function SignIn() {
+/** The sign-in card: on its own page, or in the dialog the landing page opens. */
+export function SignInCard({ titleId = 'signin-title' }: { titleId?: string }) {
   const { auth, retry } = useAuth()
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
@@ -40,10 +40,9 @@ export function SignIn() {
   }
 
   return (
-    <main className="signin" id="main">
       <div className="signin-card">
-        <img src={`${import.meta.env.BASE_URL}konu-logo.png`} width="104" height="25" alt="KONU" />
-        <h1>KONU Voice</h1>
+        <img src={`${import.meta.env.BASE_URL}konu-logo.png`} width="104" height="25" alt="KONU" className="vt-logo" />
+        <h1 id={titleId}>KONU Voice</h1>
         <p className="signin-lead">Every lead. Called in seconds.</p>
 
         {auth.status === 'unconfigured' && <p className="signin-msg" role="alert">The database connection is not set up. Add <code>NEXT_PUBLIC_SUPABASE_URL</code> and <code>NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code>, then rebuild.</p>}
@@ -66,6 +65,9 @@ export function SignIn() {
         {problem && <p className="signin-msg is-bad" role="alert">{problem}</p>}
         <p className="signin-foot">For KONU (Kokku Proptech) staff only.</p>
       </div>
-    </main>
   )
+}
+
+export function SignIn() {
+  return <main className="signin" id="main"><SignInCard /></main>
 }

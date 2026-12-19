@@ -1,15 +1,9 @@
 import { ArrowUp, MessageCircleQuestion, Mic, X } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { resultName, type Call } from '../data/day'
-import { STARTERS, type Answer, type Bar } from '../lib/ask'
+import { STARTERS, type Answer } from '../lib/ask'
 import { askNow, clearDock, closeDock, openDock, useDock, type Said } from '../lib/dock'
-import { onNow, useLines } from '../lib/live'
 import { useMic } from '../lib/mic'
 import { Link, usePath } from '../lib/router'
-import { spoken } from '../lib/time'
-import { LiveLines } from './Live'
-import { Together } from './Together'
-import { kindOf } from './ui'
 
 /** The question box. Pressing / anywhere puts the cursor in the one in the top bar. */
 export function AskBox({ name, slash = false }: { name: string; slash?: boolean }) {
@@ -44,53 +38,18 @@ const Chips = ({ list }: { list: string[] }) => (
   <ul className="chips">{list.map((q) => <li key={q}><button type="button" onClick={() => askNow(q)}>{q}</button></li>)}</ul>
 )
 
-// ---------------------------------------------------------------- answers
-function CallRows({ calls, by }: { calls: Call[]; by?: 'visit' | 'next' | 'length' | 'budget' }) {
-  const [all, setAll] = useState(false)
-  const shown = all ? calls : calls.slice(0, 6)
-  const note = (c: Call) => (by === 'visit' && c.visit ? `${c.visit[0]}, ${c.visit[1]}` : by === 'length' ? spoken(c.seconds) : by === 'budget' ? c.budget : by === 'next' && c.next ? c.next : resultName(c.result))
-  return (
-    <>
-      <ul className="ans-calls">
-        {shown.map((c) => {
-          const inside = <><i data-kind={kindOf(c.result)} /><span><b>{c.name}</b>{c.wants}</span><span>{note(c)}</span></>
-          return <li key={c.name}><Link to={`/conversations/${c.id}`}>{inside}</Link></li>
-        })}
-      </ul>
-      {calls.length > shown.length && <button type="button" className="ans-all" onClick={() => setAll(true)}>Show all {calls.length}</button>}
-    </>
-  )
-}
-
-function Bars({ bars }: { bars: Bar[] }) {
-  const most = Math.max(1, ...bars.map((b) => b.n))
-  return (
-    <ul className="bars">
-      {bars.map((b) => <li key={b.name}><span>{b.name}</span><i style={{ width: `${(b.n / most) * 100}%` }} data-kind={b.name === 'Visit booked' ? 'visit' : !b.n || b.name === 'No answer' ? 'missed' : 'spoke'} /><b>{b.n}{b.note && <small> {b.note}</small>}</b></li>)}
-    </ul>
-  )
-}
-
 function Reply({ answer }: { answer: Answer }) {
   return (
     <div className="reply" data-unsure={Boolean(answer.unsure)}>
       {answer.figure && <p className="figure">{answer.figure}</p>}
       <p className="reply-text">{answer.text}</p>
-      {answer.show && (
-        <div className="reply-show">
-          {answer.show.kind === 'calls' && <CallRows calls={answer.show.calls} by={answer.show.by} />}
-          {answer.show.kind === 'bars' && <Bars bars={answer.show.bars} />}
-          {answer.show.kind === 'lines' && <LiveLines />}
-          {answer.show.kind === 'together' && <Together />}
-        </div>
-      )}
+      {answer.to && <Link to={answer.to} className="link small">{answer.link ?? 'Open'}</Link>}
     </div>
   )
 }
 
 export function AskDock() {
   const { open, said } = useDock()
-  const on = onNow(useLines()).length
   const list = useRef<HTMLDivElement>(null)
   const last: Said | undefined = said[said.length - 1]
   const done = Boolean(last?.answer)
@@ -124,8 +83,7 @@ export function AskDock() {
       <div className="dock-list" ref={list} aria-live="polite">
         {said.length === 0 && (
           <div className="dock-empty">
-            <p>Ask in your own words. The answer is counted from this dashboard, and the calls it is about are marked on the page.</p>
-            <p>{on === 1 ? '1 call is' : `${on} calls are`} on right now.</p>
+            <p>Ask in your own words, in English, Telugu or Hindi. Everyday questions are counted from today's live numbers; anything else goes to Claude with the same numbers, if it is switched on.</p>
           </div>
         )}
         {said.map((s) => (

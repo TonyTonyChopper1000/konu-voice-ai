@@ -2,7 +2,7 @@
 
 The control room for KONU's AI voice agents, for incoming calls and outgoing campaigns. n8n places and receives the calls; this console is where agents are set up and where every call, lead and result is kept (Supabase). One workspace, one admin login.
 
-It is being built in phases (see `docs/build-plan.md`). **Phases 1–7 are in:** the database, the sign-in lock, the console shell, Projects, AI agents (list, new-agent wizard, the 8 agent tabs, rehearsal, versions and publishing), the n8n connection (test calls, Numbers & lines, signed edge functions), Conversations, Leads and Incoming calls on real data, Instant leads and Campaigns with a queue the console runs itself, Home, Performance and Usage & cost on live numbers, and Integrations and Settings. Only the question box (Ask) still answers from the made-up sample day.
+It was built in eight phases (see `docs/build-plan.md`), **all now in:** the database, the sign-in lock, the console shell, Projects, AI agents (list, new-agent wizard, the 8 agent tabs, rehearsal, versions and publishing), the n8n connection (test calls, Numbers & lines, signed edge functions), Conversations, Leads and Incoming calls on real data, Instant leads and Campaigns with a queue the console runs itself, Home, Performance and Usage & cost on live numbers, Integrations and Settings, and (Phase 8) the public landing page, motion through the console, the live question box and demo seed data. `docs/qa.md` walks through the acceptance checks.
 
 ## Run it
 
@@ -64,9 +64,24 @@ It only answers the signed-in admin, from the console's own address. Server-side
 
 ## The question box
 
-It works without any key. `src/lib/ask.ts` counts the answer from the same data the pages use, and says so when it cannot find one.
+It works without any key. `src/lib/ask.ts` counts everyday questions (calls, answered, visits, qualified, new leads, callbacks, hot leads, missed calls, the queue, failures, campaigns, cost; today or yesterday; English, Telugu or Hindi) from the live `home_now()` numbers, and says so when it cannot place one.
 
-To let Claude Haiku 5.5 take the questions it cannot count, add `ANTHROPIC_API_KEY` in the same place as above and redeploy. The key stays on the server, in `api/ask.js`, which only answers the signed-in admin.
+To let Claude Haiku 5.5 take the rest, add `ANTHROPIC_API_KEY` and `SUPABASE_PUBLISHABLE_KEY` (the same value as the `NEXT_PUBLIC_` one) in Vercel and redeploy. `api/ask.js` only answers the signed-in admin, and reads today's numbers, the last 7 days and the latest call summaries from Supabase with the admin's own token, so the same access rules apply.
+
+## Landing page
+
+Signed-out visitors at `/` see a showcase of KONU Voice (`src/landing/`) with one action, Sign in, which opens the same admin-only sign-in. It uses Framer Motion (`motion`), loads as its own chunk, and stands still under reduced motion.
+
+## Demo data
+
+To fill an empty project with something to look at: about 200 leads, 500 calls over 30 days, 3 agents and 2 campaigns, all marked (`demo` tag, `demo` template, `Demo:` names).
+
+```
+SEED_DEMO=true SUPABASE_URL=https://<ref>.supabase.co SUPABASE_SECRET_KEY=<service key> npm run seed:demo
+SEED_DEMO=true SUPABASE_URL=... SUPABASE_SECRET_KEY=... npm run seed:demo -- --clear
+```
+
+Run it from your own machine; it needs the service key, which never goes in the site.
 
 ## Where things are
 
@@ -94,9 +109,11 @@ To let Claude Haiku 5.5 take the questions it cannot count, add `ANTHROPIC_API_K
 | Claude for the agent builder | `api/agent-ai.js`, `src/lib/agentAi.ts` |
 | Colours for light and dark | `src/styles/tokens.css` |
 | Phone numbers (+91), India time and ₹ | `src/lib/phone.ts`, `src/lib/format.ts` |
-| The sample day the question box still answers from | `src/data/calls.json`, read by `src/data/day.ts` |
-| Who is on the phone now, in the sample | `src/lib/live.ts` |
-| The question box | `src/lib/ask.ts`, `src/components/Ask.tsx` |
+| The question box | `src/lib/ask.ts`, `src/lib/dock.ts`, `src/components/Ask.tsx`, `api/ask.js` |
+| The public landing page | `src/landing/` |
+| Demo seed data | `scripts/seed-demo.mjs` |
+| The acceptance checklist | `docs/qa.md` |
+| The sample day the Guide page explains with | `src/data/`, read by `src/data/day.ts` |
 | The voice-wave hero at the top of Home | `src/components/Theatre.tsx`, `src/lib/voicewave.ts` |
 | The four sample conversations, with English meaning | `src/data/conversations.json` |
 | Their summaries, written by Claude Haiku 5.5 from the conversations | `src/data/summaries.json` |

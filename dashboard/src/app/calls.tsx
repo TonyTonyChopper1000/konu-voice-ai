@@ -1,7 +1,8 @@
 // Shared by Conversations, Incoming calls and the lead drawer: the call table, the call drawer,
 // the outcome badge and "call now".
 import { ArrowDownLeft, ArrowUpRight, Ban, Check, Flag, FlaskConical, Mic, PhoneCall, PhoneMissed, User } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { waveBars } from '../lib/wave'
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { useAgents, useOutcomes } from '../lib/agents'
 import { dispatch } from '../lib/calls'
 import { ago, duration, showDateTime, showTime } from '../lib/format'
@@ -116,7 +117,30 @@ function Recording({ call }: { call: { id: string; recording_path: string | null
   if (!call.recording_path && !call.recording_url) return null
   if (src === undefined) return <p className="muted small">Loading the recording…</p>
   if (!src) return <p className="muted small">The recording could not be opened.</p>
-  return <audio className="audio" controls preload="metadata" src={src}><track kind="captions" /></audio>
+  return <Player id={call.id} src={src} />
+}
+
+function Player({ id, src }: { id: string; src: string }) {
+  const audio = useRef<HTMLAudioElement>(null)
+  const [at, setAt] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const bars = useMemo(() => waveBars(id), [id])
+  const seek = (e: MouseEvent<HTMLDivElement>) => {
+    const a = audio.current
+    if (!a || !a.duration) return
+    const r = e.currentTarget.getBoundingClientRect()
+    a.currentTime = ((e.clientX - r.left) / r.width) * a.duration
+  }
+  return (
+    <div className="player" data-playing={playing || undefined}>
+      <div className="player-wave" aria-hidden="true" onClick={seek}>
+        {bars.map((b, i) => <i key={i} style={{ height: `${b * 100}%`, animationDelay: `${(i % 8) * -0.12}s` }} data-done={i / bars.length < at || undefined} />)}
+      </div>
+      <audio ref={audio} className="audio" controls preload="metadata" src={src}
+        onTimeUpdate={(e) => { const a = e.currentTarget; setAt(a.duration ? a.currentTime / a.duration : 0) }}
+        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}><track kind="captions" /></audio>
+    </div>
+  )
 }
 
 const speakerOf = (t: Turn) => (t.speaker ?? t.role ?? '').toLowerCase()

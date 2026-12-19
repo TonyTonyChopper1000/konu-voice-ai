@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { CommandPalette } from './app/CommandPalette'
 import { MOVED, resolve } from './app/routes'
 import { Sidebar } from './app/Sidebar'
@@ -50,8 +50,16 @@ function Console() {
   )
 }
 
+const Landing = lazy(() => import('./landing/Landing').then((m) => ({ default: m.Landing })))
+
+function Splash() {
+  return <main className="splash" id="main" aria-busy="true"><img src={`${import.meta.env.BASE_URL}konu-logo.png`} width="104" height="25" alt="KONU" className="vt-logo" /><span className="sr-only">Loading KONU Voice</span></main>
+}
+
 export function App() {
   const { auth } = useAuth()
-  useEffect(() => { if (auth.status !== 'signed_in') document.title = 'Sign in | KONU Voice' }, [auth.status])
-  return auth.status === 'signed_in' ? <Console /> : <SignIn />
+  if (auth.status === 'signed_in') return <Console />
+  if (auth.status === 'loading') return <Splash />
+  // Everyone else sees the public showcase; its Sign in opens the same card as before.
+  return <Suspense fallback={<SignIn />}><Landing /></Suspense>
 }

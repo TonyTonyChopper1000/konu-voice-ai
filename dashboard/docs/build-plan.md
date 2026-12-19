@@ -20,7 +20,7 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 | 5 | Instant leads, Campaigns (lists, scheduler, retries) | **Done** |
 | 6 | Performance, Usage & cost, Home command center, notifications | **Done** |
 | 7 | Integrations, Settings (DNC, caller memory, notifications) | **Done** |
-| 8 | Landing page, in-app motion, demo seed data, QA against the acceptance list | Next |
+| 8 | Landing page, in-app motion, demo seed data, live question box, QA against the acceptance list | **Done** (QA steps that need real calls: `docs/qa.md`) |
 
 ## n8n contract (built in phase 3)
 
@@ -86,3 +86,12 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 
 - **Integrations** (`supabase/functions/_shared/integrations.ts`, one catalogue for the page and the server): Meta Ads, Facebook Page, Instagram, Google Ads, YouTube, LinkedIn, WhatsApp Business, Gmail, Outlook, Slack, Google Calendar, Microsoft Teams, Zoho CRM, Exotel, Twilio, Plivo, Sarvam, Claude, n8n. Enable asks for the keys; `save_integration` stores non-secret settings in `config` and the keys as one JSON in Vault (merged, so changing one key keeps the rest); the `integrations` edge function then checks with the provider itself (a read-only call: the ad account name, the mailbox address, the organisation…) and records Connected or the provider's own error. The browser never gets keys back. Google and Microsoft use refresh-token / app credentials pasted in; a full "Sign in with Google" redirect flow can replace that later.
 - **Settings:** calling window, Sundays, lines in use (1–4), quiet hours, business name, default language; recording notice and AI disclosure; recording link retention (nightly `apply_retention`); which notifications reach the bell (enforced by a trigger, so a muted kind is never created); caller memory on/off and forgetting one caller; the do-not-call list (search, add, remove, CSV upload and export); the rules every agent follows; who can sign in (read-only).
+
+## Phase 8 notes
+
+- **Landing page** (`src/landing/`): hero with a live waveform, a ringing phone and a transcript typing in English, Telugu and Hindi, a magnetic Sign in; how it works (a path drawn by scroll, sources, ripple, calendar flip, pin drop); a console preview that tilts flat and counts up; the incoming/campaign toggle with a layout morph; a funnel; language chips orbiting a mic (Telugu and Hindi play lines from the sample recordings, English uses the browser voice and says so); a projects marquee led by IRA Moonglade that pauses on hover. Cursor glow, animated gradient borders, staggered fade-ups. It is lazy-loaded, so the console bundle does not grow; measured LCP about 1 s on desktop and mobile in a local build. Under reduced motion everything is still and the marquee becomes a scroll strip. After sign-in the KONU logo morphs into the sidebar's (View Transitions, where the browser has them).
+- **In the console:** KPI numbers tick up; live line slots and live status badges pulse; toasts slide in; skeletons shimmer; leads can be dragged between pipeline columns (moved at once, saved, put back with an error if saving fails; the drawer's stage menu stays the keyboard way); the call player has a waveform strip that fills as it plays and seeks on click. All of it respects reduced motion.
+- **Question box:** counted from live `home_now()`; the rest goes to Claude with live facts read under the admin's token.
+- **Demo seed:** `scripts/seed-demo.mjs` behind `SEED_DEMO=true`, with `--clear`. Checked by loading its rows into the migrated test database, where `report()` reads them back.
+- Removed the sample-day modules the question box was the last user of (`lib/live`, `lib/focus`, `lib/time`, `lib/motion`, `components/Live`, `components/Together`).
+

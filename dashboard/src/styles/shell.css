@@ -208,3 +208,10 @@ kbd { flex: none; padding: 2px 6px; border: 1px solid var(--line-firm); border-b
   .live-pill { padding: 0 10px; }
   .ask-btn { display: none; }
 }
+
+/* ---------------------------------------------------------------- splash and the logo morph after sign-in */
+.splash { display: grid; place-items: center; min-height: 100dvh; background: var(--paper); }
+.splash img { animation: splash 1.2s ease-in-out infinite alternate; }
+@keyframes splash { from { opacity: 0.45; } }
+.vt-logo { view-transition-name: konu-logo; }
+@media (prefers-reduced-motion: reduce) { .splash img { animation: none; } }

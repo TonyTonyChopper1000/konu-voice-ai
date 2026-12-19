@@ -27,7 +27,7 @@ export function Sidebar({ path, open, onClose }: { path: string; open: boolean; 
     <>
       <div className="rail-scrim" data-open={open} onClick={onClose} aria-hidden="true" />
       <aside className="rail" data-open={open} aria-label="Sidebar">
-        <Link to="/" className="rail-brand"><img src={`${import.meta.env.BASE_URL}konu-logo.png`} width="76" height="18" alt="KONU" /><span>Voice</span></Link>
+        <Link to="/" className="rail-brand"><img src={`${import.meta.env.BASE_URL}konu-logo.png`} width="76" height="18" alt="KONU" className="vt-logo" /><span>Voice</span></Link>
         <nav aria-label="Main">
           <ul className="rail-top"><Item item={HOME} current={here === '/'} /></ul>
           {GROUPS.map((g) => {

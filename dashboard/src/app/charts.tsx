@@ -2,6 +2,7 @@
 // surfaces), thin marks rounded at the data end, a 2px gap between bars, a tooltip on hover and
 // keyboard focus, and a table view for every chart so no number is behind a hover.
 import { useId, useState, type ReactNode } from 'react'
+import { Ticker } from './Ticker'
 
 export type Point = { label: string; value: number; sub?: string }
 
@@ -73,7 +74,7 @@ export function Kpi({ label, value, hint, change, goodWhenUp = true }: { label: 
   return (
     <div className="tile">
       <span className="muted small">{label}</span>
-      <b className="num">{value}</b>
+      <b className="num"><Ticker value={value} /></b>
       <small className="muted">
         {change && <span className={change.up === goodWhenUp ? 'good-text' : 'bad-text'}>{change.up ? '▲' : '▼'} {change.text}</span>}
         {change && hint ? ' · ' : ''}{hint}

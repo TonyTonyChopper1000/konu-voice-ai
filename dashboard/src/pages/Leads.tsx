@@ -1,5 +1,7 @@
 // Leads: a pipeline by stage, or a list. Open one for everything about them.
 import { Ban, Download, Flame, LayoutGrid, List, MessageCircle, Plus, Search, Users } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { CallDrawer, CallsTable, CallNow, Pager, when } from '../app/calls'
 import { Empty, Failed, Loading } from '../app/states'
@@ -10,7 +12,7 @@ import { showPhone, toE164 } from '../lib/phone'
 import { useOnline } from '../lib/queries'
 import {
   addLeadNote, createLead, downloadCsv, exportLeads, PAGE, setDnc, STAGES, stageName, updateLead, useLead, useLeadBoard, useLeadList, useLeadSources,
-  useResultsRefresh, useStageCounts, type Lead, type LeadFilter, type LeadStage,
+  LEADS_KEY, useResultsRefresh, useStageCounts, type Lead, type LeadFilter, type LeadStage,
 } from '../lib/results'
 import { go } from '../lib/router'
 
@@ -20,7 +22,7 @@ function LeadCard({ l, onOpen }: { l: Lead; onOpen: () => void }) {
   const budget = captured(l, 'budget_range', 'budget')
   const config = captured(l, 'configuration')
   return (
-    <button type="button" className="lead-card" onClick={onOpen} data-hot={l.is_hot || undefined} data-dnc={l.dnc || undefined}>
+    <button type="button" className="lead-card" onClick={onOpen} draggable onDragStart={(e) => { e.dataTransfer.setData('text/konu-lead', JSON.stringify({ id: l.id, from: l.stage })); e.dataTransfer.effectAllowed = 'move' }} data-hot={l.is_hot || undefined} data-dnc={l.dnc || undefined}>
       <span className="lead-card-top"><b>{l.name || showPhone(l.phone)}</b>{l.is_hot && <Flame size={14} aria-label="Hot" className="hot-icon" />}{l.dnc && <Ban size={14} aria-label="Do not call" className="muted" />}</span>
       {l.name && <span className="muted num small">{showPhone(l.phone)}</span>}
       {(budget || config || l.project) && <span className="small">{[config, budget, l.project?.name].filter(Boolean).join(' · ')}</span>}
@@ -48,6 +50,28 @@ export function LeadsPage({ open }: { open?: string }) {
   const list = useLeadList(f, page, view === 'list')
   const total = Object.values(counts.data ?? {}).reduce((n, c) => n + (c?.leads ?? 0), 0)
   const openLead = (id: string) => go(`/leads/${id}`, true)
+  const qc = useQueryClient()
+  const toast = useToast()
+  const still = useReducedMotion()
+  const [over, setOver] = useState<LeadStage | null>(null)
+  // Drag a card to another column: moved at once on screen, then saved; put back if saving fails.
+  const moveLead = async (id: string, from: LeadStage, to: LeadStage) => {
+    if (from === to) return
+    const key = [...LEADS_KEY, 'board', { ...f, stage: '' }]
+    const before = qc.getQueryData<Record<LeadStage, Lead[]>>(key)
+    const lead = before?.[from]?.find((x) => x.id === id)
+    if (!before || !lead) return
+    qc.setQueryData(key, { ...before, [from]: before[from].filter((x) => x.id !== id), [to]: [{ ...lead, stage: to }, ...(before[to] ?? [])] })
+    try {
+      await updateLead(id, { stage: to })
+      toast(`${lead.name || showPhone(lead.phone)} moved to ${stageName(to)}`)
+    } catch (e) {
+      qc.setQueryData(key, before)
+      toast(`Could not move the lead: ${e instanceof Error ? e.message : 'try again'}`, 'bad')
+    } finally {
+      void qc.invalidateQueries({ queryKey: LEADS_KEY })
+    }
+  }
 
   const exportNow = () => run('csv', async () => {
     const rows = await exportLeads(f)
@@ -108,9 +132,12 @@ export function LeadsPage({ open }: { open?: string }) {
                         const rows = board.data[s.id] ?? []
                         const n = filtered ? rows.length : counts.data?.[s.id]?.leads ?? rows.length
                         return (
-                          <section key={s.id} className="stage-col" data-stage={s.id} role="listitem" aria-label={`${s.name}: ${n}`}>
+                          <section key={s.id} className="stage-col" data-stage={s.id} data-over={over === s.id || undefined} role="listitem" aria-label={`${s.name}: ${n}`}
+                            onDragOver={(e) => { if (e.dataTransfer.types.includes('text/konu-lead')) { e.preventDefault(); setOver(s.id) } }}
+                            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null) }}
+                            onDrop={(e) => { e.preventDefault(); setOver(null); try { const d = JSON.parse(e.dataTransfer.getData('text/konu-lead')) as { id: string; from: LeadStage }; void moveLead(d.id, d.from, s.id) } catch { /* not a lead */ } }}>
                             <header><h2>{s.name}</h2><span className="num muted">{n}{n > rows.length ? ` (showing ${rows.length})` : ''}</span></header>
-                            <ul>{rows.map((l) => <li key={l.id}><LeadCard l={l} onOpen={() => openLead(l.id)} /></li>)}</ul>
+                            <ul>{rows.map((l) => <motion.li key={l.id} layout={!still} layoutId={still ? undefined : `lead-${l.id}`} transition={{ type: 'spring', stiffness: 500, damping: 40 }}><LeadCard l={l} onOpen={() => openLead(l.id)} /></motion.li>)}</ul>
                             {rows.length === 0 && <p className="muted small none">Nobody here</p>}
                           </section>
                         )

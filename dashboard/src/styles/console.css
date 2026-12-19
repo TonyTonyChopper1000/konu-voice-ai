@@ -453,3 +453,24 @@ th.right, td.right { text-align: right; }
 .integ[data-state='connected'] .integ-logo { background: var(--good-wash); color: var(--good); }
 .notify-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 24px; }
 .page .dnc-phone { width: 220px !important; }
+
+/* ---------------------------------------------------------------- Phase 8 motion */
+.stage-col { transition: background-color 150ms, box-shadow 150ms; }
+.stage-col[data-over] { background: var(--pale); box-shadow: inset 0 0 0 2px var(--blue-light); }
+.lead-card[draggable='true'] { cursor: grab; }
+.lead-card[draggable='true']:active { cursor: grabbing; }
+
+.player { display: grid; gap: 8px; }
+.player-wave { display: flex; align-items: center; gap: 2px; height: 44px; cursor: pointer; }
+.player-wave i { flex: 1; min-width: 2px; border-radius: 2px; background: var(--line-firm); transform-origin: center; transition: background-color 120ms; }
+.player-wave i[data-done] { background: var(--blue); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast { animation: toast-in 280ms var(--out); }
+  .player[data-playing] .player-wave i { animation: bar 0.9s ease-in-out infinite alternate; }
+  .slots li:not([data-state='idle']) { animation: row-pulse 2.4s ease-in-out infinite; }
+  .badge[data-status='live'] { animation: beat 1.6s ease-out infinite; }
+}
+@keyframes toast-in { from { opacity: 0; transform: translateX(24px); } }
+@keyframes bar { from { transform: scaleY(0.6); } to { transform: scaleY(1.05); } }
+@keyframes row-pulse { 50% { background: var(--good-wash, var(--wash)); } }
