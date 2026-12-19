@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { matchPath } from '../lib/router'
-import { Analytics } from '../pages/Analytics'
 import { CampaignPage, CampaignsPage, NewCampaignPage } from '../pages/Campaigns'
 import { ConversationsPage } from '../pages/Conversations'
 import { IncomingPage } from '../pages/Incoming'
@@ -8,13 +7,15 @@ import { InstantPage } from '../pages/Instant'
 import { Guide } from '../pages/Guide'
 import { Integrations } from '../pages/Integrations'
 import { LeadsPage } from '../pages/Leads'
-import { Today } from '../pages/Today'
+import { HomePage } from '../pages/Home'
+import { PerformancePage } from '../pages/Performance'
+import { UsagePage } from '../pages/Usage'
 import { AgentDetailPage } from '../pages/agent/AgentDetail'
 import { AgentsPage } from '../pages/Agents'
 import { NewAgentPage } from '../pages/NewAgent'
 import { NumbersPage } from '../pages/Numbers'
 import { ProjectPage, ProjectsPage } from '../pages/Projects'
-import { Planned, SampleNote } from './Planned'
+import { Planned } from './Planned'
 
 type Params = Record<string, string>
 export type Route = { pattern: string; title: (p: Params) => string; render: (p: Params) => ReactNode; legacy?: string }
@@ -23,7 +24,7 @@ const planned = (title: string, phase: number, intro: string, will: string[]): O
   ({ title: () => title, render: () => <Planned title={title} phase={phase} intro={intro} will={will} /> })
 
 export const ROUTES: Route[] = [
-  { pattern: '/', title: () => 'Home', legacy: '/', render: () => <><SampleNote phase={6} /><Today /></> },
+  { pattern: '/', title: () => 'Home', render: () => <HomePage /> },
 
   { pattern: '/agents', title: () => 'AI agents', render: () => <AgentsPage /> },
   { pattern: '/agents/new', title: () => 'New agent', render: () => <NewAgentPage /> },
@@ -34,7 +35,7 @@ export const ROUTES: Route[] = [
   { pattern: '/leads/:id', title: () => 'Lead', render: (p) => <LeadsPage open={p.id} /> },
   { pattern: '/conversations', title: () => 'Conversations', render: () => <ConversationsPage /> },
   { pattern: '/conversations/:id', title: () => 'Conversation', render: (p) => <ConversationsPage open={p.id} /> },
-  { pattern: '/performance', title: () => 'Performance', render: () => <><SampleNote phase={6} /><Analytics /></> },
+  { pattern: '/performance', title: () => 'Performance', render: () => <PerformancePage /> },
 
   { pattern: '/campaigns', title: () => 'Campaigns', render: () => <CampaignsPage /> },
   { pattern: '/campaigns/new', title: () => 'New campaign', render: () => <NewCampaignPage /> },
@@ -45,11 +46,7 @@ export const ROUTES: Route[] = [
   { pattern: '/projects', title: () => 'Projects', render: () => <ProjectsPage /> },
   { pattern: '/projects/:id', title: (p) => (p.id === 'new' ? 'New project' : 'Project'), render: (p) => <ProjectPage id={p.id} /> },
   { pattern: '/numbers', title: () => 'Numbers & lines', render: () => <NumbersPage /> },
-  { pattern: '/usage', ...planned('Usage & cost', 6, 'Minutes and spend. Nothing to buy here.', [
-    'Minutes by agent, campaign and day',
-    'Telephony, voice and AI cost per call, from the rates in Settings',
-    'Cost per lead, per qualified lead and per site visit, in ₹',
-  ]) },
+  { pattern: '/usage', title: () => 'Usage & cost', render: () => <UsagePage /> },
   { pattern: '/integrations', title: () => 'Integrations', render: () => <Integrations /> },
   { pattern: '/settings', ...planned('Settings', 7, 'How KONU Voice behaves everywhere.', [
     'Business name, default language, calling window and quiet hours',

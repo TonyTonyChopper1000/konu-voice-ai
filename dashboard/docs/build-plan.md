@@ -18,8 +18,8 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 | 3 | n8n contract: edge functions, signed calls, Realtime, the line guard wired in, test call | **Built**: deploy and wire n8n to finish |
 | 4 | Conversations, Leads (pipeline, drawer), Incoming calls | **Done** |
 | 5 | Instant leads, Campaigns (lists, scheduler, retries) | **Done** |
-| 6 | Performance, Usage & cost, Home command center, notifications | Next |
-| 7 | Integrations, Settings (DNC, caller memory, notifications) | |
+| 6 | Performance, Usage & cost, Home command center, notifications | **Done** |
+| 7 | Integrations, Settings (DNC, caller memory, notifications) | Next |
 | 8 | Landing page, in-app motion, demo seed data, QA against the acceptance list | |
 
 ## n8n contract (built in phase 3)
@@ -72,3 +72,12 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 - **Event-driven dialler:** `n8n-events` dials after `lead.created`, `call.ended`, `error` and `whatsapp.in`; `tick` (from n8n every 15 minutes, or the console after launching a campaign or a manual retry) picks up whatever came due.
 - **n8n console edition** (`n8n/`): rebuilt from the original workflow's useful parts; its own tables, queue and dispatcher are gone. See `n8n/README.md` for what moved where and the voice-service contract.
 - **Uploads:** CSV (comma, semicolon or tab) or .xlsx, read in the browser; the phone column is guessed from the header or the values; other columns become call variables.
+
+## Phase 6 notes
+
+- **Numbers from the database** (`…0007_reports.sql`): `report(from, to)` returns totals with the previous equal period, a row per India day, answer rate per calling hour (8:00–21:00), outcomes, agents, campaigns and lead sources (how far leads that arrived in the period have got). `home_now()` returns today so far against yesterday at the same time, and what needs someone. Both run as the reader. Test calls never count.
+- **Cost:** the provider's `cost_inr` when n8n sends it, else the rates on Usage & cost (₹/min telephony + ₹/min voice + ₹ per answered call). Cost per lead, qualified lead and site visit follow.
+- **Charts:** single hue (the accent blue, checked against both surfaces), rounded data ends, 2px gaps, a tooltip on hover and keyboard focus, and a table view for each chart.
+- **Home** keeps the voice-wave hero, then today's numbers, *Needs you* (overdue callbacks, hot leads not called in 2 days, missed callers, a late instant queue, unreviewed calls, n8n failures, no live agent), the 4 lines, running campaigns and the latest calls.
+- **Bell:** `morning_brief()` at 09:01 IST through pg_cron posts yesterday's numbers, and an *agent struggling* note for an agent whose answered calls mostly ended badly (at least 5).
+- The sample-day Home and Analytics pages are gone. The question box (Ask) still answers from the sample day; it moves to live data with phase 8.

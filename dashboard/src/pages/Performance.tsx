@@ -1,0 +1,160 @@
+// Performance: what the agents did and what it led to, for any period.
+import { BarChart3, Download } from 'lucide-react'
+import { useState } from 'react'
+import { Bars, ChartCard, Columns, Kpi } from '../app/charts'
+import { Empty, Failed, Loading } from '../app/states'
+import { duration, inr } from '../lib/format'
+import { useOnline } from '../lib/queries'
+import { customPeriod, delta, presetPeriod, rate, useReport, type Period } from '../lib/reports'
+import { downloadCsv } from '../lib/results'
+import { Link } from '../lib/router'
+import { SOURCE_KINDS } from '../lib/queue'
+
+export const PRESETS = ['today', '7d', '30d', '90d'] as const
+const dayLabel = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+const sourceName = (s: string) => SOURCE_KINDS.find((k) => k.id === s)?.name ?? s.replace(/_/g, ' ')
+
+/** Today / 7 / 30 / 90 days, or two dates. One row, above everything it scopes. */
+export function PeriodPicker({ period, onChange }: { period: Period; onChange: (p: Period) => void }) {
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  return (
+    <div className="toolbar">
+      <div className="tabs" role="tablist" aria-label="Period">
+        {PRESETS.map((id) => <button key={id} type="button" role="tab" aria-selected={period.id === id} onClick={() => onChange(presetPeriod(id))}>{presetPeriod(id).name}</button>)}
+      </div>
+      <form className="row" onSubmit={(e) => { e.preventDefault(); if (from && to && from <= to) onChange(customPeriod(from, to)) }}>
+        <label className="sr-only" htmlFor="p-from">From</label>
+        <input id="p-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="date-in" />
+        <span className="muted">to</span>
+        <label className="sr-only" htmlFor="p-to">To</label>
+        <input id="p-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="date-in" />
+        <button type="submit" className="btn btn-small" disabled={!from || !to || from > to}>Show</button>
+      </form>
+    </div>
+  )
+}
+
+export function PerformancePage() {
+  const online = useOnline()
+  const [period, setPeriod] = useState<Period>(() => presetPeriod('7d'))
+  const report = useReport(period)
+  const r = report.data
+  const t = r?.totals
+  const p = r?.previous
+  const everyN = r ? Math.ceil(r.daily.length / 10) : 1
+
+  const exportNow = () => r && downloadCsv(`konu-performance-${period.from.toISOString().slice(0, 10)}.csv`,
+    ['Day', 'Calls', 'Answered', 'Qualified', 'Visits booked', 'Minutes', 'Cost (₹)'],
+    r.daily.map((d) => [d.day, d.calls, d.answered, d.qualified, d.visits, Math.round(d.seconds / 60), d.cost]))
+
+  return (
+    <div className="page">
+      <header className="page-head">
+        <div>
+          <h1>Performance</h1>
+          <p>How many people the agents reached, what came of it, and which agent, hour and lead source works best. Test calls are left out.</p>
+        </div>
+        <button type="button" className="btn" disabled={!r?.daily.length} onClick={exportNow}><Download size={16} aria-hidden="true" />Export CSV</button>
+      </header>
+      {!online ? <section className="part"><Empty icon={BarChart3} title="Not connected" text="Sign in to see performance." /></section> : (
+        <>
+          <PeriodPicker period={period} onChange={setPeriod} />
+          {report.isPending ? <section className="part"><Loading rows={6} /></section> : report.isError ? <section className="part"><Failed what="the numbers" retry={() => report.refetch()} /></section> : !r || !t || !p ? null : (
+            <div className="report" data-stale={report.isFetching || undefined}>
+              <section className="part tiles" aria-label={`${period.name}, against the period before`}>
+                <Kpi label="Calls" value={t.calls} change={delta(t.calls, p.calls)} hint={t.inbound ? `${t.inbound} incoming` : undefined} />
+                <Kpi label="Answered" value={`${rate(t.answered, t.calls)}%`} hint={`${t.answered} people`} change={delta(t.answered, p.answered)} />
+                <Kpi label="Interested or better" value={t.interested} change={delta(t.interested, p.interested)} />
+                <Kpi label="Qualified" value={t.qualified} change={delta(t.qualified, p.qualified)} hint={t.answered ? `${rate(t.qualified, t.answered)}% of answered` : undefined} />
+                <Kpi label="Site visits booked" value={t.visits} change={delta(t.visits, p.visits)} />
+                <Kpi label="New leads" value={t.leads} change={delta(t.leads, p.leads)} />
+              </section>
+              {t.calls === 0 && t.leads === 0 ? (
+                <section className="part"><Empty icon={BarChart3} title="No calls in this period" text="Numbers appear as soon as calls are made. Try a longer period." /></section>
+              ) : (
+                <>
+                  <section className="part chart-grid">
+                    <ChartCard title="Calls per day" columns={['Day', 'Calls', 'Answered']} rows={r.daily.map((d) => [dayLabel(d.day), d.calls, d.answered])}>
+                      <Columns data={r.daily.map((d) => ({ label: dayLabel(d.day), value: d.calls, sub: `${d.answered} answered` }))} labelEvery={everyN} />
+                    </ChartCard>
+                    <ChartCard title="Qualified per day" columns={['Day', 'Qualified', 'Visits booked']} rows={r.daily.map((d) => [dayLabel(d.day), d.qualified, d.visits])}>
+                      <Columns data={r.daily.map((d) => ({ label: dayLabel(d.day), value: d.qualified, sub: `${d.visits} visits booked` }))} labelEvery={everyN} />
+                    </ChartCard>
+                    <ChartCard title="Answer rate by hour" note="Outgoing calls, India time. Call when people pick up." columns={['Hour', 'Calls', 'Answered', 'Rate']}
+                      rows={r.hourly.map((h) => [`${h.hour}:00`, h.calls, h.answered, `${rate(h.answered, h.calls)}%`])}>
+                      <Columns data={r.hourly.map((h) => ({ label: `${h.hour}`, value: rate(h.answered, h.calls), sub: `${h.answered} of ${h.calls} calls` }))} format={(n) => `${n}%`} max={100} />
+                    </ChartCard>
+                    <ChartCard title="How calls ended" columns={['Outcome', 'Calls']} rows={r.outcomes.map((o) => [o.label, o.calls])}>
+                      {r.outcomes.length ? <Bars data={r.outcomes.map((o) => ({ label: o.label, value: o.calls, kind: o.kind }))} /> : <p className="muted">No outcomes recorded yet.</p>}
+                    </ChartCard>
+                  </section>
+
+                  <section className="part panel flush-x" aria-labelledby="agents-h">
+                    <h2 id="agents-h" className="pad-x">Agents</h2>
+                    {r.agents.length === 0 ? <p className="muted pad-x">No agent made calls in this period.</p> : (
+                      <div className="table-wrap">
+                        <table className="table">
+                          <thead><tr><th>Agent</th><th className="num">Calls</th><th className="num">Answered</th><th className="num">Avg length</th><th className="num">Interested</th><th className="num">Qualified</th><th className="num">Visits</th><th className="num">Cost</th></tr></thead>
+                          <tbody>{r.agents.map((a) => (
+                            <tr key={a.agent_id}>
+                              <td><Link to={`/agents/${a.agent_id}`} className="link">{a.name}</Link> <small className="muted">{a.job}</small></td>
+                              <td className="num">{a.calls}</td>
+                              <td className="num">{rate(a.answered, a.calls)}% <small className="muted">({a.answered})</small></td>
+                              <td className="num">{a.avg_s ? duration(a.avg_s) : '—'}</td>
+                              <td className="num">{a.interested}</td>
+                              <td className="num">{a.qualified} <small className="muted">{a.answered ? `${rate(a.qualified, a.answered)}%` : ''}</small></td>
+                              <td className="num">{a.visits}</td>
+                              <td className="num">{inr(a.cost)}</td>
+                            </tr>
+                          ))}</tbody>
+                        </table>
+                      </div>
+                    )}
+                  </section>
+
+                  <div className="two-col">
+                    <section className="part panel flush-x" aria-labelledby="src-h">
+                      <h2 id="src-h" className="pad-x">Lead sources</h2>
+                      <p className="muted small pad-x">Leads that arrived in this period, and how far they have got since.</p>
+                      {r.sources.length === 0 ? <p className="muted pad-x">No new leads in this period.</p> : (
+                        <div className="table-wrap">
+                          <table className="table">
+                            <thead><tr><th>Source</th><th className="num">Leads</th><th className="num">Talked to</th><th className="num">Interested</th><th className="num">Visit</th><th className="num">Booked</th></tr></thead>
+                            <tbody>{r.sources.map((s) => (
+                              <tr key={s.source}>
+                                <td>{sourceName(s.source)}</td><td className="num">{s.leads}</td>
+                                <td className="num">{rate(s.contacted, s.leads)}%</td><td className="num">{rate(s.interested, s.leads)}%</td>
+                                <td className="num">{s.visits} <small className="muted">{rate(s.visits, s.leads)}%</small></td><td className="num">{s.booked}</td>
+                              </tr>
+                            ))}</tbody>
+                          </table>
+                        </div>
+                      )}
+                    </section>
+                    <section className="part panel flush-x" aria-labelledby="camp-h">
+                      <h2 id="camp-h" className="pad-x">Campaigns</h2>
+                      {r.campaigns.length === 0 ? <p className="muted pad-x">No campaign calls in this period.</p> : (
+                        <div className="table-wrap">
+                          <table className="table">
+                            <thead><tr><th>Campaign</th><th className="num">Calls</th><th className="num">Answered</th><th className="num">Qualified</th><th className="num">Cost</th></tr></thead>
+                            <tbody>{r.campaigns.map((c) => (
+                              <tr key={c.campaign_id}>
+                                <td><Link to={`/campaigns/${c.campaign_id}`} className="link">{c.name}</Link></td><td className="num">{c.calls}</td>
+                                <td className="num">{rate(c.answered, c.calls)}%</td><td className="num">{c.qualified}</td><td className="num">{inr(c.cost)}</td>
+                              </tr>
+                            ))}</tbody>
+                          </table>
+                        </div>
+                      )}
+                    </section>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+}

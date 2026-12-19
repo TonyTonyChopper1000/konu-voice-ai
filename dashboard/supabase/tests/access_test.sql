@@ -331,6 +331,34 @@ select pg_temp.check((select reached = 1 and not_reached = 2 and skipped_dnc = 1
 select pg_temp.check((select count(*) from public.instant_feed) > 0, 'the instant feed reads');
 reset role;
 
+-- Phase 6: reports, home, morning brief
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+create temp table rep as select public.report(now() - interval '7 days', now() + interval '1 minute') as r;
+select pg_temp.check((select (r -> 'totals' ->> 'calls')::int = (select count(*) from public.calls where not dry_run and coalesce(started_at, queued_at) >= now() - interval '7 days') from rep), 'report counts every real call, not test calls');
+select pg_temp.check((select jsonb_array_length(r -> 'daily') in (8, 9) and jsonb_array_length(r -> 'hourly') = 14 from rep), 'report has a row per day and per calling hour');
+select pg_temp.check((select (r -> 'totals' ->> 'qualified')::int >= 1 and jsonb_array_length(r -> 'agents') >= 1 and jsonb_array_length(r -> 'outcomes') >= 1 from rep), 'report has outcomes and agents');
+select pg_temp.check((select (r -> 'totals' ->> 'leads')::int = (select count(*) from public.leads where created_at >= now() - interval '7 days') from rep), 'report counts new leads');
+select pg_temp.check((select r -> 'previous' ? 'calls' from rep), 'report compares with the period before');
+select pg_temp.check((select (public.home_now() ?& array['today', 'yesterday', 'callbacks_due', 'missed_waiting', 'queue', 'campaigns'])), 'home has today and what needs attention');
+do $$ begin
+  perform public.report(now(), now() - interval '1 day');
+  raise exception 'FAILED: a backwards period was accepted';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: a backwards period is refused';
+end $$;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000002", "email": "someone@else.com", "role": "authenticated"}', false);
+select pg_temp.check((public.report(now() - interval '7 days', now()) -> 'totals' ->> 'calls')::int = 0 and (public.home_now() -> 'today' ->> 'calls')::int = 0, 'another account sees zeros in reports');
+reset role;
+update public.settings set cost_rates = '{"telephony_per_min_inr": 1.2, "tts_per_min_inr": 0.5, "llm_per_call_inr": 0.3}';
+select pg_temp.check(public.call_cost(row(gen_random_uuid(), null, 'outbound', null, null, null, null, null, null, null, null, null, 1, 'completed', null, null, false, now(), now(), now(), now(), 120, null, null, null, null, '{}', '{}', null, false, false, null, now(), now())::public.calls, (select cost_rates from public.settings)) = 3.70, 'cost from the rates: 2 min x 1.70 + 0.30');
+update public.calls set started_at = now() - interval '1 day', queued_at = now() - interval '1 day' where id = (select id from rc);
+set role service_role;
+select public.morning_brief();
+reset role;
+select pg_temp.check((select count(*) from public.notifications where kind = 'morning_brief') = 1, 'the morning brief lands in the bell');
+
 -- Realtime
 select pg_temp.check((select count(*) from pg_publication_tables where pubname = 'supabase_realtime') = 5, 'realtime covers the 5 live tables');
 

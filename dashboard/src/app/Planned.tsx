@@ -22,8 +22,3 @@ export function Planned({ title, phase, intro, will, children }: { title: string
     </div>
   )
 }
-
-/** A strip above the pages that still run on the sample day. */
-export function SampleNote({ phase }: { phase: number }) {
-  return <p className="sample-note" role="note"><b>Sample data.</b> This page still shows the made-up sample day. It switches to live calls from the database in phase {phase}.</p>
-}

@@ -2,7 +2,7 @@
 
 The control room for KONU's AI voice agents, for incoming calls and outgoing campaigns. n8n places and receives the calls; this console is where agents are set up and where every call, lead and result is kept (Supabase). One workspace, one admin login.
 
-It is being built in phases (see `docs/build-plan.md`). **Phases 1–5 are in:** the database, the sign-in lock, the console shell, Projects, AI agents (list, new-agent wizard, the 8 agent tabs, rehearsal, versions and publishing), the n8n connection (test calls, Numbers & lines, signed edge functions), Conversations, Leads and Incoming calls on real data, and Instant leads and Campaigns with a queue the console runs itself. Home and Performance still show the made-up **sample day** until their phases connect them to the database; each says so in a strip at the top.
+It is being built in phases (see `docs/build-plan.md`). **Phases 1–6 are in:** the database, the sign-in lock, the console shell, Projects, AI agents (list, new-agent wizard, the 8 agent tabs, rehearsal, versions and publishing), the n8n connection (test calls, Numbers & lines, signed edge functions), Conversations, Leads and Incoming calls on real data, Instant leads and Campaigns with a queue the console runs itself, and Home, Performance and Usage & cost on live numbers. Only the question box (Ask) still answers from the made-up sample day.
 
 ## Run it
 
@@ -19,7 +19,7 @@ To look around locally without signing in, add `VITE_DEV_SKIP_AUTH=true` to `.en
 
 ## Set up Supabase (once)
 
-1. **Apply the schema.** In the Supabase dashboard open SQL Editor and run each file in `supabase/migrations/` in name order (`…0001_konu_core.sql` through `…0006_queue.sql`). Or with the CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
+1. **Apply the schema.** In the Supabase dashboard open SQL Editor and run each file in `supabase/migrations/` in name order (`…0001_konu_core.sql` through `…0007_reports.sql`). Or with the CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
 2. **Turn on the sign-up lock.** Authentication, Hooks, add a *Before User Created* hook, type *Postgres*, schema `public`, function `hook_before_user_created`. From then on Supabase refuses to create any account except the allowed one.
 3. **Sign-in methods.** Authentication, Sign In / Providers: keep Email on. For Google, turn on Google and paste a Google OAuth client ID and secret (Google Cloud console, OAuth client for a web app, redirect URI `https://<ref>.supabase.co/auth/v1/callback`).
 4. **Addresses.** Authentication, URL Configuration: set Site URL to the console's address and add it (and `http://localhost:5173` for local work) to Redirect URLs.
@@ -85,19 +85,17 @@ To let Claude Haiku 5.5 take the questions it cannot count, add `ANTHROPIC_API_K
 | Console → n8n, and n8n → console | `supabase/functions/dispatch/`, `supabase/functions/n8n-events/`, logic in `supabase/functions/_shared/` and `…0004_n8n.sql` |
 | The n8n contract | `docs/n8n-contract.md` |
 | The n8n workflow (console edition) and its builder | `n8n/konu-console-edition.json`, `n8n/build_workflow.py`, `n8n/README.md` |
+| Home, Performance, Usage & cost, charts | `src/pages/Home.tsx`, `src/pages/Performance.tsx`, `src/pages/Usage.tsx`, `src/app/charts.tsx`, data in `src/lib/reports.ts` |
 | Instant leads, Campaigns | `src/pages/Instant.tsx`, `src/pages/Campaigns.tsx`, data in `src/lib/queue.ts`, sheet reading in `src/lib/sheet.ts` |
 | Numbers & lines, test calls | `src/pages/Numbers.tsx`, `src/app/TestCall.tsx`, `src/lib/calls.ts` |
 | Conversations, Leads, Incoming calls | `src/pages/Conversations.tsx`, `src/pages/Leads.tsx`, `src/pages/Incoming.tsx`, shared parts in `src/app/calls.tsx`, data in `src/lib/results.ts` |
 | Claude for the agent builder | `api/agent-ai.js`, `src/lib/agentAi.ts` |
 | Colours for light and dark | `src/styles/tokens.css` |
 | Phone numbers (+91), India time and ₹ | `src/lib/phone.ts`, `src/lib/format.ts` |
-| The sample day of calls. Every number is counted from this list | `src/data/calls.json`, read by `src/data/day.ts` |
+| The sample day the question box still answers from | `src/data/calls.json`, read by `src/data/day.ts` |
 | Who is on the phone now, in the sample | `src/lib/live.ts` |
 | The question box | `src/lib/ask.ts`, `src/components/Ask.tsx` |
-| The voice waves and live transcript at the top of Today | `src/components/Theatre.tsx`, `src/lib/voicewave.ts` |
-| The tiles against yesterday, and the sample week | `src/components/Kpis.tsx`, `src/data/week.ts` |
-| Analytics | `src/pages/Analytics.tsx` |
-| The charts | `src/components/charts.tsx` |
+| The voice-wave hero at the top of Home | `src/components/Theatre.tsx`, `src/lib/voicewave.ts` |
 | The four sample conversations, with English meaning | `src/data/conversations.json` |
 | Their summaries, written by Claude Haiku 5.5 from the conversations | `src/data/summaries.json` |
 | The recordings, and where each line starts | `public/audio/`, `src/data/audio.json` |
