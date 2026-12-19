@@ -855,8 +855,6 @@ li[data-step='3'] .rh-bar i { background: linear-gradient(90deg, #c4003e, var(--
 .vt-hero-text { text-align: left; }
 .vt-hero-text h2 { color: white; font-size: clamp(32px, 3.5vw, 54px); letter-spacing: -.045em; line-height: 1.04; max-width: 14ch; }
 .vt-only canvas { grid-area: 1 / 2; height: 238px; }
-.motion-toggle { position: absolute; right: 12px; bottom: 12px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: white; border: 1px solid #ffffff55; background: #102b48cc; }
-.motion-toggle:hover { background: var(--deep); }
 .vt-only .rh-live i { animation: none; }
 @media (prefers-reduced-motion: no-preference) {
   .spark-line { stroke-dasharray: 220; animation: trace .85s ease-out; }
