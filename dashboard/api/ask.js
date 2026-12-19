@@ -1,7 +1,28 @@
 // Optional. Answers the questions the dashboard cannot count by itself, with Claude Haiku 5.5.
-// It is off until ANTHROPIC_API_KEY is set in Vercel. The site has no login, so anyone with the
-// link could use it once it is on: keep a spending limit on the key, or add a login first.
+// It is off until ANTHROPIC_API_KEY is set in Vercel. Only the signed-in KONU admin can use it:
+// every request must carry their Supabase access token, checked here against the project's keys.
 import { readFileSync } from 'node:fs'
+import { createRemoteJWKSet, jwtVerify } from 'jose'
+
+const SUPABASE_URL = (process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/+$/, '')
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL ?? 'aiforkokku@gmail.com').toLowerCase()
+const jwks = SUPABASE_URL ? createRemoteJWKSet(new URL(process.env.SUPABASE_JWKS_URL ?? `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`)) : null
+// Projects still on the older shared-secret tokens set SUPABASE_JWT_SECRET instead.
+const legacy = process.env.SUPABASE_JWT_SECRET ? new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET) : null
+
+/** The admin's email if the bearer token is a valid, unexpired Supabase session for them; otherwise null. */
+async function admin(request) {
+  const token = /^Bearer (.+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
+  if (!token || !SUPABASE_URL) return null
+  const options = { issuer: `${SUPABASE_URL}/auth/v1`, audience: 'authenticated' }
+  try {
+    const { payload } = legacy ? await jwtVerify(token, legacy, options) : await jwtVerify(token, jwks, options)
+    const email = String(payload.email ?? '').toLowerCase()
+    return payload.role === 'authenticated' && email === ADMIN_EMAIL ? email : null
+  } catch {
+    return null
+  }
+}
 
 const read = (name) => JSON.parse(readFileSync(new URL(`../src/data/${name}.json`, import.meta.url), 'utf8'))
 const calls = read('calls')
@@ -38,7 +59,9 @@ export async function POST(request) {
   if (!key) return json({ error: 'off' }, 501)
   const origin = request.headers.get('origin')
   if (!origin || new URL(origin).host !== request.headers.get('host')) return json({ error: 'only from the dashboard' }, 403)
-  if (tooMany(request.headers.get('x-forwarded-for')?.split(',')[0] ?? 'unknown')) return json({ error: 'slow down' }, 429)
+  const who = await admin(request)
+  if (!who) return json({ error: 'sign in first' }, 401)
+  if (tooMany(who)) return json({ error: 'slow down' }, 429)
 
   const { question } = await request.json().catch(() => ({}))
   if (typeof question !== 'string' || !question.trim() || question.length > 300) return json({ error: 'ask a short question' }, 400)

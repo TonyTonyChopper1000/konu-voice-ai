@@ -83,7 +83,7 @@ function CallRows({ calls, by }: { calls: Call[]; by?: 'visit' | 'next' | 'lengt
       <ul className="ans-calls">
         {shown.map((c) => {
           const inside = <><i data-kind={kindOf(c.result)} /><span><b>{c.name}</b>{c.wants}</span><span>{note(c)}</span></>
-          return <li key={c.name}><Link to={`/calls/${c.id}`}>{inside}</Link></li>
+          return <li key={c.name}><Link to={`/conversations/${c.id}`}>{inside}</Link></li>
         })}
       </ul>
       {calls.length > shown.length && <button type="button" className="ans-all" onClick={() => setAll(true)}>Show all {calls.length}</button>}

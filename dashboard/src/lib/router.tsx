@@ -1,13 +1,33 @@
 import { useSyncExternalStore, type MouseEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 
-// A preview that is not served from the root of its own address keeps the page in the hash: #calls-suresh
+// A preview that is not served from the root of its own address keeps the page in the hash: #/agents/abc/script
 const HASH = import.meta.env.MODE === 'preview'
-const hashFor = (path: string) => path.slice(1).replace('/', '-') || 'today'
+const hashFor = (path: string) => path
 const here = () => {
   if (!HASH) return window.location.pathname.replace(/\/+$/, '') || '/'
-  const name = window.location.hash.slice(1)
-  return !name || name === 'today' ? '/' : `/${name.replace('-', '/')}`
+  const name = window.location.hash.slice(1).split(/[#?]/)[0]
+  return name.startsWith('/') ? name.replace(/\/+$/, '') || '/' : '/'
+}
+
+/** '/agents/:id/:tab' against '/agents/abc/script' gives { id: 'abc', tab: 'script' }; no match gives null. */
+export function matchPath(pattern: string, path: string): Record<string, string> | null {
+  const want = pattern.split('/').filter(Boolean)
+  const got = path.split('/').filter(Boolean)
+  if (want.length !== got.length) return null
+  const params: Record<string, string> = {}
+  for (let i = 0; i < want.length; i++) {
+    if (want[i].startsWith(':')) params[want[i].slice(1)] = decodeURIComponent(got[i])
+    else if (want[i] !== got[i]) return null
+  }
+  return params
+}
+
+/** Swaps the address without adding to history, for old addresses that moved. */
+export function replace(to: string) {
+  if (HASH) window.location.replace(`#${to}`)
+  else window.history.replaceState(null, '', to)
+  emit()
 }
 const address = (to: string) => (HASH ? `#${hashFor(to.split('#')[0])}` : to)
 

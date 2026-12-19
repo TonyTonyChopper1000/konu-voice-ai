@@ -40,7 +40,7 @@ export function Calls({ open }: { open?: Call }) {
     && (!place || c.wants === place) && (!voice || c.agent === voice) && (!score || c.score === score) && (!lang || c.lang === lang))
   const up = rows.filter((c) => c.result !== 'none')
   const talk = up.reduce((n, c) => n + c.seconds, 0)
-  const shut = useCallback(() => go('/calls', true), [])
+  const shut = useCallback(() => go('/conversations', true), [])
   const any = place || voice || score || lang
 
   return (
@@ -68,9 +68,9 @@ export function Calls({ open }: { open?: Call }) {
           <thead><tr><th scope="col">Time</th><th scope="col">Name</th><th scope="col">Looking for</th><th scope="col">Voice</th><th scope="col">Language</th><th scope="col">Length</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col"><span className="sr">Recording</span></th></tr></thead>
           <tbody>
             {rows.map((c) => (
-              <tr key={c.id} data-missed={c.result === 'none'} data-lit={focus?.has(c.name)} data-open={c === open} onClick={(e) => { if (!(e.target as HTMLElement).closest('a, button')) go(`/calls/${c.id}`, true) }}>
+              <tr key={c.id} data-missed={c.result === 'none'} data-lit={focus?.has(c.name)} data-open={c === open} onClick={(e) => { if (!(e.target as HTMLElement).closest('a, button')) go(`/conversations/${c.id}`, true) }}>
                 <td className="c-time">{clock(c.at)}</td>
-                <th scope="row" className="c-name"><Link to={`/calls/${c.id}`} stay>{c.name}</Link></th>
+                <th scope="row" className="c-name"><Link to={`/conversations/${c.id}`} stay>{c.name}</Link></th>
                 <td className="c-wants">{c.wants}</td>
                 <td className="c-voice">{c.agent}</td>
                 <td className="c-lang">{c.lang ?? '—'}</td>

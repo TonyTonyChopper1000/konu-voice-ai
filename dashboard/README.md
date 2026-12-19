@@ -1,16 +1,31 @@
-# KONU Voice Agent dashboard
+# KONU Voice: the AI voice agent console
 
-A dashboard for the KONU AI voice agent: how the day is going, every call, who to follow up, and a question box that answers from the numbers. It shows **sample data** for now. No real person, price or call is in here.
+The control room for KONU's AI voice agents, for incoming calls and outgoing campaigns. n8n places and receives the calls; this console is where agents are set up and where every call, lead and result is kept (Supabase). One workspace, one admin login.
+
+It is being built in phases (see `docs/build-plan.md`). **Phase 1 is in:** the database, the sign-in lock and the console shell. Home, Conversations, Leads and Performance still show the made-up **sample day** until their phases connect them to the database; each says so in a strip at the top.
 
 ## Run it
 
 ```
 cd dashboard
 npm install
+cp .env.example .env.local   # fill in the two NEXT_PUBLIC_ values
 npm run dev
 ```
 
-`npm run build` makes the site in `dist`.
+`npm run build` makes the site in `dist`. `npm test` runs the app tests; `npm run test:db` runs the database checks on a throwaway local Postgres (needs Postgres 15+ installed).
+
+To look around locally without signing in, add `VITE_DEV_SKIP_AUTH=true` to `.env.local`. It only works in `npm run dev`, never in a build.
+
+## Set up Supabase (once)
+
+1. **Apply the schema.** In the Supabase dashboard open SQL Editor, paste `supabase/migrations/20261219000001_konu_core.sql` and run it. Or with the CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
+2. **Turn on the sign-up lock.** Authentication, Hooks, add a *Before User Created* hook, type *Postgres*, schema `public`, function `hook_before_user_created`. From then on Supabase refuses to create any account except the allowed one.
+3. **Sign-in methods.** Authentication, Sign In / Providers: keep Email on. For Google, turn on Google and paste a Google OAuth client ID and secret (Google Cloud console, OAuth client for a web app, redirect URI `https://<ref>.supabase.co/auth/v1/callback`).
+4. **Addresses.** Authentication, URL Configuration: set Site URL to the console's address and add it (and `http://localhost:5173` for local work) to Redirect URLs.
+5. **Vercel.** Add the variables in `.env.example`, then redeploy.
+
+Who can get in is decided by `public.allowed_users` in the database (it holds `aiforkokku@gmail.com`). Every table only answers to a signed-in, email-confirmed address on that list; anyone else signed in gets nothing back, and is signed straight out of the console.
 
 ## Use real Sarvam voices
 
@@ -26,12 +41,19 @@ The build asks Sarvam (Bulbul v3) for every line in `src/data/conversations.json
 
 It works without any key. `src/lib/ask.ts` counts the answer from the same data the pages use, and says so when it cannot find one.
 
-To let Claude Haiku 5.5 take the questions it cannot count, add `ANTHROPIC_API_KEY` in the same place as above and redeploy. The key stays on the server, in `api/ask.js`. The site has no login, so anyone with the link could then spend from that key: set a spending limit on it first, or add a login.
+To let Claude Haiku 5.5 take the questions it cannot count, add `ANTHROPIC_API_KEY` in the same place as above and redeploy. The key stays on the server, in `api/ask.js`, which only answers the signed-in admin.
 
 ## Where things are
 
 | What | File |
 | --- | --- |
+| The database: tables, access rules, the 4-line guard, starting data | `supabase/migrations/` |
+| The database checks | `supabase/tests/`, `scripts/test-db.sh` |
+| Sign-in and the admin check | `src/lib/auth.tsx`, `src/app/SignIn.tsx` |
+| Sidebar, top bar, live lines, notifications, ⌘K | `src/app/` |
+| Every page and its address | `src/app/routes.tsx`, `src/app/nav.ts` |
+| Colours for light and dark | `src/styles/tokens.css` |
+| Phone numbers (+91), India time and ₹ | `src/lib/phone.ts`, `src/lib/format.ts` |
 | The sample day of calls. Every number is counted from this list | `src/data/calls.json`, read by `src/data/day.ts` |
 | Who is on the phone now, in the sample | `src/lib/live.ts` |
 | The question box | `src/lib/ask.ts`, `src/components/Ask.tsx` |
@@ -49,9 +71,12 @@ To let Claude Haiku 5.5 take the questions it cannot count, add `ANTHROPIC_API_K
 
 If you change a conversation, its summary and recording need to be made again.
 
-## Before real client data goes in
+## Security
 
-The site has no login. Anyone with the link can open it. Add one first.
+- Sign-in is locked to one address in four places: the Supabase sign-up hook, the database rules on every table, the console's route guard, and `api/ask.js`, which only answers a valid Supabase token for that address.
+- The browser only ever holds the publishable key. The secret key belongs in Vercel and Supabase secrets, never in a file or a `NEXT_PUBLIC_` variable.
+- Recordings and brochures live in private storage buckets.
+- Integration credentials go in Supabase Vault through `set_integration_secret`; the console can write them but never read them back.
 
 ## Voice credits
 

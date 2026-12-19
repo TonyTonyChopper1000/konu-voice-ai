@@ -1,0 +1,65 @@
+/* KONU design tokens. Light is the default; [data-theme='dark'] swaps the palette. */
+
+:root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --wash: #f4f9fd;
+  --pale: #e4f1fb;
+  --line: #e3eaf0;
+  --line-firm: #cbd8e2;
+  --ink: #0b2030;
+  --soft: #526979;
+  --blue: #2f8fdc;
+  --blue-light: #8fc6f2;
+  --blue-faint: #d3e8f8;
+  --deep: #0d62a6;
+  --grey: #bccbd6;
+  --pink: #f4004d;
+  --top: 60px;
+  --side: 400px;
+  --pad: 28px;
+  --out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  --rail: 236px;
+  --accent: #0d62a6;        /* buttons and the active nav item */
+  --on-accent: #ffffff;
+  --good: #128a4f;
+  --good-wash: #e3f6ec;
+  --warn: #b25e00;
+  --warn-wash: #fff1de;
+  --bad: #c8233c;
+  --bad-wash: #fde8eb;
+  --live: #16a34a;
+  --pop-shadow: 0 18px 48px -18px rgb(11 32 48 / 0.35), 0 2px 6px rgb(11 32 48 / 0.06);
+  --r: 10px;
+}
+
+/* Dark: the same ledger, inverted. Blue stays the one colour that marks what matters. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0b1620;
+  --wash: #0f1d29;
+  --pale: #132c42;
+  --line: #1c2d3b;
+  --line-firm: #2a4052;
+  --ink: #e5eef5;
+  --soft: #93a9ba;
+  --blue: #4aa3ec;
+  --blue-light: #2d6a9c;
+  --blue-faint: #173a57;
+  --deep: #7cc0f7;
+  --grey: #4a5e6d;
+  --pink: #ff3d72;
+  --accent: #3b95e0;
+  --on-accent: #04111c;
+  --good: #44d08a;
+  --good-wash: #0f2e20;
+  --warn: #f2a54a;
+  --warn-wash: #33240f;
+  --bad: #ff7085;
+  --bad-wash: #3a1520;
+  --live: #3ddc7c;
+  --pop-shadow: 0 18px 48px -12px rgb(0 0 0 / 0.6), 0 0 0 1px var(--line-firm);
+}

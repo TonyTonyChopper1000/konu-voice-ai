@@ -1,0 +1,40 @@
+# KONU Voice console: build plan
+
+The full brief is the "KONU Voice Agent Console" build prompt. This file is the plan agreed against it, and where each phase stands.
+
+## Decisions
+
+- **Keep the stack:** Vite, React 19, TypeScript, the app's own router (`src/lib/router.tsx`, now with `:id` parameters), plain CSS with tokens (`src/styles/tokens.css`), lucide icons. No UI kit and no second router.
+- **Added:** `@supabase/supabase-js`, `@tanstack/react-query` (server paging, caching, optimistic updates), `jose` (token checks in `api/`), `vitest`. `motion` arrives with the landing page in phase 8.
+- **The console keeps the ruled-sheet look** from `docs/design-prompt.md`. The landing page (phase 8) is where the cinematic motion goes.
+- **Secrets:** the browser holds only the publishable key. Calls to n8n go out from Supabase Edge Functions, so the shared n8n secret never reaches the browser.
+
+## Phases
+
+| # | What | State |
+|---|---|---|
+| 1 | Database, sign-in lock, console shell (sidebar, top bar, live lines, notifications, ⌘K, themes) | **Done** |
+| 2 | Projects, agents (list, wizard, the 8 tabs), agent compiler | Next |
+| 3 | n8n contract: edge functions, signed calls, Realtime, the line guard wired in, test call | |
+| 4 | Conversations, Leads (pipeline, drawer), Incoming calls | |
+| 5 | Instant leads, Campaigns (lists, scheduler, retries) | |
+| 6 | Performance, Usage & cost, Home command center, notifications | |
+| 7 | Integrations, Settings (DNC, caller memory, notifications) | |
+| 8 | Landing page, in-app motion, demo seed data, QA against the acceptance list | |
+
+## n8n contract (built in phase 3)
+
+**Signing, both ways.** Header `X-Konu-Signature: t=<unix seconds>,n=<nonce>,v1=<hex HMAC-SHA256(N8N_SHARED_SECRET, "<t>.<n>.<raw body>")>`. Rejected when `t` is more than 5 minutes off, or when the nonce was seen before (`webhook_nonces`).
+
+**Console → n8n** (sent by the `dispatch` edge function):
+- `POST /webhook/konu/call.start` `{agent_id, lead_id, phone, variables, campaign_id?, dry_run?}`
+- `POST /webhook/konu/campaign.control` `{campaign_id, action: start|pause|resume|stop}`
+- `POST /webhook/konu/agent.sync` `{agent_id, version}`
+
+**n8n → console** (`n8n-events` edge function): `call.ringing`, `call.answered`, `call.ended`, `call.analyzed`, `lead.created`, `action.done`, `error`. Each is stored once in `webhook_events` under the key `provider_call_id:event`, so a retry from n8n changes nothing.
+
+**Agent compiler** (`agent-runtime` edge function): `GET ?agent_id=&version=`, signed. Returns one runtime payload: script, knowledge, project facts, rules, capture fields, voice config and tools.
+
+**Line guard:** `claim_line(call_id)` takes one of the free lines (at most `settings.max_concurrent_lines`, 4) with `FOR UPDATE SKIP LOCKED`; a 5th dial gets null and goes back to its queue. `release_line` on `call.ended`; `release_stale_lines` frees a line stuck for 15 minutes.
+
+**The existing n8n workflow** is wrapped, not rewritten: it keeps its trigger and gains nodes that post the events above. Its JSON export and the telephony provider it uses are needed before phase 3.
