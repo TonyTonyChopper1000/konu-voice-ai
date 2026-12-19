@@ -42,12 +42,13 @@ export function LivePill() {
   const busy = rows.filter((l) => l.state !== 'idle').length
   const total = rows.length || 4
   const label = !online ? 'Offline' : lines.isError ? 'Lines unknown' : `${busy} on call${busy === 1 ? '' : 's'}`
+  const short = !online ? '–' : lines.isError ? '?' : String(busy)
 
   return (
     <div className="pop-wrap">
       <button ref={button} type="button" className="live-pill" data-busy={busy > 0} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
-        <i aria-hidden="true" /><b>{label}</b>
-        <span className="live-more"> · {total} lines{rate.data !== undefined && <> · {rate.data.toFixed(1)}/min</>}</span>
+        <i aria-hidden="true" /><b className="live-long">{label}</b><b className="live-short" aria-hidden="true">{short}</b>
+        <span className="live-more"> · {total} lines{busy > 0 && rate.data !== undefined && <> · {rate.data.toFixed(1)}/min</>}</span>
       </button>
       {open && (
         <div ref={box} className="pop live-pop" role="dialog" aria-label="Lines right now">

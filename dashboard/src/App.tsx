@@ -3,6 +3,7 @@ import { CommandPalette } from './app/CommandPalette'
 import { NotFound } from './app/kit'
 import { MOVED, resolve } from './app/routes'
 import { Sidebar } from './app/Sidebar'
+import { TabBar } from './app/TabBar'
 import { TopBar } from './app/TopBar'
 import { AskDock } from './components/Ask'
 import { useAuth } from './lib/auth'
@@ -45,6 +46,7 @@ function Console() {
           {hit ? hit.route.render(hit.params) : <NotFound />}
         </main>
       </div>
+      <TabBar path={path} onMore={() => setMenu(true)} />
       <AskDock />
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
     </div>

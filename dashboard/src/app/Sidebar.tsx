@@ -1,8 +1,10 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, LogOut, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useMotionLevel } from '../lib/motionPref'
 import { useState } from 'react'
+import { useAdmin, useAuth } from '../lib/auth'
 import { STATUS_NAME } from '../lib/db'
+import { useFullName } from '../lib/displayName'
 import { useAgentsNav } from '../lib/queries'
 import { Link } from '../lib/router'
 import { GROUPS, HOME, navFor, type NavItem } from './nav'
@@ -18,7 +20,24 @@ function Pill() {
 
 function Item({ item, current }: { item: NavItem; current: boolean }) {
   const Icon = item.icon
-  return <li><Link to={item.to} current={current}>{current && <Pill />}<Icon size={17} aria-hidden="true" /><span>{item.name}</span></Link></li>
+  return <li className={item.to === '/agents/new' ? 'rail-action' : undefined} data-tip={item.name}><Link to={item.to} current={current}>{current && <Pill />}<Icon size={17} aria-hidden="true" /><span>{item.name}</span></Link></li>
+}
+
+/** Who is signed in, at the foot of the sidebar. */
+function Me() {
+  const { email } = useAdmin()
+  const name = useFullName()
+  const { signOut } = useAuth()
+  return (
+    <div className="rail-me">
+      <p className="rail-workspace">KONU · Voice console</p>
+      <div className="rail-user">
+        <span className="avatar avatar-sm" aria-hidden="true">{(name || email)[0].toUpperCase()}</span>
+        <span className="rail-who"><b>{name || 'KONU admin'}</b><small>{email}</small></span>
+        <button type="button" className="icon-btn" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}><LogOut size={16} aria-hidden="true" /></button>
+      </div>
+    </div>
+  )
 }
 
 export function Sidebar({ path, open, onClose }: { path: string; open: boolean; onClose: () => void }) {
@@ -35,7 +54,10 @@ export function Sidebar({ path, open, onClose }: { path: string; open: boolean; 
     <>
       <div className="rail-scrim" data-open={open} onClick={onClose} aria-hidden="true" />
       <aside className="rail" data-open={open} aria-label="Sidebar">
-        <Link to="/" className="rail-brand"><img src={`${import.meta.env.BASE_URL}konu-logo.png`} width="76" height="18" alt="KONU" className="vt-logo" /><span>Voice</span></Link>
+        <div className="rail-top-row">
+          <Link to="/" className="rail-brand"><img src={`${import.meta.env.BASE_URL}konu-logo.png`} width="76" height="18" alt="KONU" className="vt-logo" /><span>Voice</span></Link>
+          <button type="button" className="icon-btn rail-close" aria-label="Close the menu" onClick={onClose}><X size={19} aria-hidden="true" /></button>
+        </div>
         <nav aria-label="Main">
           <ul className="rail-top"><Item item={HOME} current={here === '/'} /></ul>
           {GROUPS.map((g) => {
@@ -47,12 +69,13 @@ export function Sidebar({ path, open, onClose }: { path: string; open: boolean; 
                 <ul id={`nav-${g.id}`} hidden={shut}>
                   {items.map((i) => 'icon' in i
                     ? <Item key={i.to} item={i} current={here === i.to} />
-                    : <li key={i.to} className="rail-agent"><Link to={i.to} current={here === i.to}>{here === i.to && <Pill />}<i data-status={i.status} aria-label={STATUS_NAME[i.status]} role="img" /><span>{i.name}</span></Link></li>)}
+                    : <li key={i.to} className="rail-agent" data-tip={i.name}><Link to={i.to} current={here === i.to}>{here === i.to && <Pill />}<i data-status={i.status} aria-label={STATUS_NAME[i.status]} role="img" /><span>{i.name}</span></Link></li>)}
                 </ul>
               </section>
             )
           })}
         </nav>
+        <Me />
       </aside>
     </>
   )

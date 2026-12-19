@@ -27,7 +27,7 @@ export function AskBox({ name, slash = false }: { name: string; slash?: boolean 
       <div className="ask-field">
         <label htmlFor={name} className="sr">Ask about the calls</label>
         <input id={name} ref={field} value={text} maxLength={300} autoComplete="off" enterKeyHint="send" onChange={(e) => setText(e.target.value)} placeholder={mic.on ? 'Listening' : 'Ask about the calls'} />
-        {mic.can && <button type="button" className="ask-mic" aria-pressed={mic.on} aria-label={mic.on ? 'Stop listening' : 'Ask by voice'} onClick={mic.toggle}><Mic size={19} aria-hidden="true" /></button>}
+        <button type="button" className="ask-mic" aria-pressed={mic.on} aria-label={mic.on ? 'Stop listening' : 'Ask by voice'} title={mic.can ? undefined : 'Voice input needs Chrome or Edge'} disabled={!mic.can} onClick={mic.toggle}><Mic size={19} aria-hidden="true" /></button>
         <button type="submit" className="ask-send" aria-label="Ask" disabled={!text.trim()}><ArrowUp size={20} strokeWidth={2.4} aria-hidden="true" /></button>
       </div>
       {mic.problem && <p className="ask-problem" role="alert">{mic.problem}</p>}
@@ -75,9 +75,11 @@ export function AskDock() {
   }, [open])
 
   return (
-    <aside className="dock" data-open={open} aria-label="Answers" inert={!open}>
+    <>
+    <div className="dock-scrim" data-open={open} onClick={closeDock} aria-hidden="true" />
+    <aside className="dock" data-open={open} aria-label="Ask KONU" inert={!open} role="dialog" aria-modal={open}>
       <header>
-        <h2>Answers</h2>
+        <h2>Ask KONU</h2>
         {said.length > 0 && <button type="button" className="quiet" onClick={clearDock}>Clear</button>}
         <button type="button" className="dock-close" aria-label="Close" onClick={closeDock}><X size={19} aria-hidden="true" /></button>
       </header>
@@ -98,10 +100,11 @@ export function AskDock() {
       </div>
       <AskBox name="ask-dock" />
     </aside>
+    </>
   )
 }
 
 export function AskButton({ className }: { className: string }) {
   const { open } = useDock()
-  return <button type="button" className={className} aria-expanded={open} onClick={open ? closeDock : openDock}><MessageCircleQuestion size={19} strokeWidth={2} aria-hidden="true" /><span>Ask</span></button>
+  return <button type="button" className={className} aria-expanded={open} aria-label="Ask KONU" onClick={open ? closeDock : openDock}><MessageCircleQuestion size={19} strokeWidth={2} aria-hidden="true" /><span>Ask</span></button>
 }
