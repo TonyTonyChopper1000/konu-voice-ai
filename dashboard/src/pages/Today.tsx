@@ -58,12 +58,12 @@ export function Today() {
         {VISITS.map((v) => (
           <div key={v.day}>
             <h3>{v.day}</h3>
-            <ul>{v.calls.map((c) => <li key={c.id} data-lit={lit(c.name)}><Link to={`/calls/${c.id}`}><span className="num">{c.visit![1]}</span><b>{c.name}</b><span>{c.wants}</span></Link></li>)}</ul>
+            <ul>{v.calls.map((c) => <li key={c.id} data-lit={lit(c.name)}><Link to={`/conversations/${c.id}`}><span className="num">{c.visit![1]}</span><b>{c.name}</b><span>{c.wants}</span></Link></li>)}</ul>
           </div>
         ))}
       </Part>
       <Part title="Call back tomorrow" className="visits" aside={<Link to="/leads" className="more">All leads</Link>}>
-        <ul>{CALLBACKS.map((c) => <li key={c.id} data-lit={lit(c.name)}><Link to={`/calls/${c.id}`}><span className="num">{c.next!.replace('Call tomorrow, ', '')}</span><b>{c.name}</b><span>{c.wants}</span></Link></li>)}</ul>
+        <ul>{CALLBACKS.map((c) => <li key={c.id} data-lit={lit(c.name)}><Link to={`/conversations/${c.id}`}><span className="num">{c.next!.replace('Call tomorrow, ', '')}</span><b>{c.name}</b><span>{c.wants}</span></Link></li>)}</ul>
       </Part>
     </div>}
 
@@ -73,7 +73,7 @@ export function Today() {
             {CONVERSATIONS.map((c) => (
               <li key={c.id} data-lit={lit(c.client)}>
                 <PlayButton call={c} />
-                <Link to={`/calls/${c.id}`} className="who"><b>{c.client}</b><span>{c.wants}</span></Link>
+                <Link to={`/conversations/${c.id}`} className="who"><b>{c.client}</b><span>{c.wants}</span></Link>
                 <Wave call={c} />
                 <span className="num">{length(c.seconds)}</span>
                 <ResultMark result={DAY.find((d) => d.talk === c.id)!.result} />
@@ -82,14 +82,14 @@ export function Today() {
           </ul>
         </Part>
 
-        <Part title="Latest calls" className="latest" aside={<Link to="/calls" className="more">All {DAY.length} calls</Link>}>
+        <Part title="Latest calls" className="latest" aside={<Link to="/conversations" className="more">All {DAY.length} calls</Link>}>
           <table className="calls">
             <thead className="sr"><tr><th scope="col">Time</th><th scope="col">Name</th><th scope="col">Looking for</th><th scope="col">Length</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col">Recording</th></tr></thead>
             <tbody>
               {LATEST.map((c) => (
                 <tr key={c.id} data-missed={c.result === 'none'} data-lit={lit(c.name)}>
                   <td className="c-time">{clock(c.at)}</td>
-                  <th scope="row" className="c-name"><Link to={`/calls/${c.id}`}>{c.name}</Link></th>
+                  <th scope="row" className="c-name"><Link to={`/conversations/${c.id}`}>{c.name}</Link></th>
                   <td className="c-wants">{c.wants}</td>
                   <td className="c-length">{c.seconds > 0 && length(c.seconds)}</td>
                   <td className="c-result"><ResultMark result={c.result} /></td>

@@ -85,7 +85,7 @@ export function Properties() {
                 <span>
                   {[1, 2, 3].map((c) => <u key={c} style={{ left: `${(c * 100 * 100) / TOP}%` }} />)}
                   {spread(up.filter((c) => lakh(c.budget))).map(({ c, shift }) => (
-                    <Link key={c.id} to={`/calls/${c.id}`} className="dot">
+                    <Link key={c.id} to={`/conversations/${c.id}`} className="dot">
                       <i data-kind={kindOf(c.result)} data-dim={Boolean(focus) && !focus!.has(c.name)} style={{ left: at(c), translate: `0 ${shift}px` }}><em className="tip" data-edge={lakh(c.budget) > 170 ? 'right' : 'left'}><b>{c.name}</b><span>{c.budget}</span></em></i>
                       <span className="sr">{c.name}, {c.budget}</span>
                     </Link>

@@ -57,7 +57,7 @@ function Held() {
       {HELD.map((h) => (
         <li key={h.name}>
           <span>{h.name}</span><i style={{ width: `${(h.n / top) * 100}%` }} /><b>{h.n}</b>
-          <em className="an-who">{DAY.filter((c) => c.held === h.name).map((c) => <Link key={c.id} to={`/calls/${c.id}`}>{c.name}</Link>)}</em>
+          <em className="an-who">{DAY.filter((c) => c.held === h.name).map((c) => <Link key={c.id} to={`/conversations/${c.id}`}>{c.name}</Link>)}</em>
         </li>
       ))}
     </ul>
@@ -170,7 +170,7 @@ function TalkDots() {
           <span className="td-name">{g.name}</span>
           <span className="td-track">
             {g.calls.map((c) => (
-              <Link key={c.id} to={`/calls/${c.id}`} className="dot">
+              <Link key={c.id} to={`/conversations/${c.id}`} className="dot">
                 <i data-kind={kindOf(c.result)} style={{ left: `${(c.seconds / TOP_S) * 100}%` }}><em className="tip" data-edge={c.seconds > 100 ? 'right' : 'left'}><b>{c.name}</b><span>{length(c.seconds)}</span></em></i>
                 <span className="sr">{c.name}, {length(c.seconds)}</span>
               </Link>

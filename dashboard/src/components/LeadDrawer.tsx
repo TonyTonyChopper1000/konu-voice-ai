@@ -79,7 +79,7 @@ export function LeadDrawer({ call, onClose }: { call: Call; onClose: () => void 
           <section>
             <h3>Do next</h3>
             <div className="drawer-actions">
-              <Link to={`/calls/${call.id}`} className="button"><PhoneCall size={15} aria-hidden="true" />{talk ? 'Open call and recording' : 'Open call'}</Link>
+              <Link to={`/conversations/${call.id}`} className="button"><PhoneCall size={15} aria-hidden="true" />{talk ? 'Open call and recording' : 'Open call'}</Link>
               <button type="button" className="ghost" onClick={() => copy('wa', whatsapp(call))}>{copied === 'wa' ? <Check size={15} /> : <MessageCircle size={15} />}{copied === 'wa' ? 'Copied' : 'Copy WhatsApp message'}</button>
               <button type="button" className="ghost" onClick={() => copy('lead', details)}>{copied === 'lead' ? <Check size={15} /> : <Copy size={15} />}{copied === 'lead' ? 'Copied' : 'Copy lead details'}</button>
             </div>

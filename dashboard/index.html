@@ -5,11 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#ffffff" />
-    <meta name="description" content="The dashboard for KONU's AI voice agent: how the day is going, every call with its recording and summary, and who to follow up." />
+    <meta name="description" content="KONU Voice: the console for KONU's AI voice agents, inbound and outbound." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <title>KONU Voice Agent</title>
+    <title>KONU Voice</title>
+    <script>
+      // Set the theme before the first paint so the page does not flash.
+      try { var t = localStorage.getItem('konu-theme'); document.documentElement.dataset.theme = t === 'dark' || t === 'light' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

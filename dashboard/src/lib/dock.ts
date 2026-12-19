@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { ask, type Answer } from './ask'
 import { focusOn } from './focus'
 import { linesNow } from './live'
+import { accessToken } from './supabase'
 
 export type Said = { id: number; question: string; answer: Answer | null }
 type State = { open: boolean; said: Said[] }
@@ -17,8 +18,10 @@ let helper: 'unknown' | 'ready' | 'off' = 'unknown'
 async function askClaude(question: string): Promise<Answer | null> {
   if (helper === 'off') return null
   try {
-    const res = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question }) })
-    if (!res.ok || !res.headers.get('content-type')?.includes('json')) { if (res.status !== 429) helper = 'off'; return null }
+    const token = await accessToken()
+    if (!token) return null
+    const res = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ question }) })
+    if (!res.ok || !res.headers.get('content-type')?.includes('json')) { if (res.status !== 429 && res.status !== 401) helper = 'off'; return null }
     const { text, names } = (await res.json()) as { text: string; names: string[] }
     helper = 'ready'
     return { text, focus: names, more: [] }

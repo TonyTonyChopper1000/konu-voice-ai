@@ -1,7 +1,7 @@
-import { Pause, Play } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { startWaves } from '../lib/voicewave'
 
+/** The voice wave keeps moving all the time, except on a device set to reduce motion, where it holds still. */
 export function Theatre() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const waves = useRef<ReturnType<typeof startWaves> | null>(null)
@@ -35,10 +35,6 @@ export function Theatre() {
         <h2 id="hero-title">Today’s conversations</h2>
       </div>
       <canvas ref={canvas} aria-hidden="true" />
-      <button className="motion-toggle" aria-label={playing ? 'Pause animation' : 'Play animation'}
-        onClick={() => setPlaying(value => !value)}>
-        {playing ? <Pause size={16} /> : <Play size={16} />}
-      </button>
     </section>
   )
 }

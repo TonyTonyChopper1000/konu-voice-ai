@@ -34,6 +34,9 @@
     "api/ask.js": {
       "includeFiles": "src/data/*.json",
       "maxDuration": 20
+    },
+    "api/agent-ai.js": {
+      "maxDuration": 60
     }
   }
 }

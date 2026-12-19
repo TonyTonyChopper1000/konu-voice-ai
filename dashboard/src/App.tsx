@@ -1,59 +1,57 @@
-import { LayoutDashboard, Phone, Users, ChartColumn, Blocks, BookOpen } from 'lucide-react'
-import { Integrations } from './pages/Integrations'
-import { useEffect } from 'react'
-import { AskBox, AskButton, AskDock } from './components/Ask'
-import { callById } from './data/day'
+import { useEffect, useState } from 'react'
+import { CommandPalette } from './app/CommandPalette'
+import { MOVED, resolve } from './app/routes'
+import { Sidebar } from './app/Sidebar'
+import { SignIn } from './app/SignIn'
+import { TopBar } from './app/TopBar'
+import { AskDock } from './components/Ask'
+import { useAuth } from './lib/auth'
 import { useDock } from './lib/dock'
-import { Link, usePath } from './lib/router'
-import { Analytics } from './pages/Analytics'
-import { Calls } from './pages/Calls'
-import { Guide } from './pages/Guide'
-import { Leads } from './pages/Leads'
-import { Today } from './pages/Today'
+import { Link, replace, usePath } from './lib/router'
 
-const PAGES = [
-  { path: '/', name: 'Today', icon: LayoutDashboard },
-  { path: '/calls', name: 'Calls', icon: Phone },
-  { path: '/leads', name: 'Leads', icon: Users },
-  { path: '/analytics', name: 'Analytics', icon: ChartColumn },
-  { path: '/integrations', name: 'Integrations', icon: Blocks },
-  { path: '/guide', name: 'Guide', icon: BookOpen },
-]
-
-export function App() {
+function Console() {
   const path = usePath()
-  const { open } = useDock()
-  const call = path.startsWith('/calls/') ? callById(path.slice(7)) : undefined
-  const page = PAGES.find((p) => p.path === path)
-  const tab = call ? '/calls' : path
+  const { open: dock } = useDock()
+  const [menu, setMenu] = useState(false)
+  const [palette, setPalette] = useState(false)
 
-  const title = call ? `Call with ${call.name}` : page?.name ?? 'Page not found'
-  useEffect(() => { document.title = `${title} | KONU Voice Agent` }, [title])
+  // Old addresses (/calls, /analytics) still work.
+  useEffect(() => {
+    for (const [re, to] of MOVED) { const m = re.exec(path); if (m) { replace(to(m)); return } }
+  }, [path])
+  useEffect(() => setMenu(false), [path])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette((p) => !p) }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
+
+  const hit = resolve(path)
+  const title = hit ? hit.route.title(hit.params) : 'Page not found'
+  useEffect(() => { document.title = `${title} | KONU Voice` }, [title])
 
   return (
-    <div className="app" data-dock={open} data-page={tab}>
+    <div className="app" data-dock={dock} data-page={hit?.route.legacy ?? path}>
       <a className="skip" href="#main">Skip to the page</a>
-      <header className="top">
-        <Link to="/" className="brand"><img src={`${import.meta.env.BASE_URL}konu-logo.png`} width="76" height="18" alt="KONU" /><span>Voice Agent</span></Link>
-        <nav aria-label="Main">
-          {PAGES.map(({ path: to, name, icon: Icon }) => <Link key={to} to={to} current={to === tab}><Icon size={19} aria-hidden="true" />{name}</Link>)}
-        </nav>
-        <AskBox name="ask-top" slash />
-        <Link to="/guide#sample" className="sample">Sample data</Link>
-        <AskButton className="top-ask" />
-      </header>
-
-      <main id="main" tabIndex={-1}>
-        {path === '/' && <Today />}
-        {(path === '/calls' || call) && <Calls open={call} />}
-        {path === '/leads' && <Leads />}
-        {path === '/analytics' && <Analytics />}
-        {path === '/guide' && <Guide />}
-        {path === '/integrations' && <Integrations />}
-        {!page && !call && <div className="sheet missing"><h1>Page not found</h1><p>There is nothing at this address.</p><Link to="/" className="button">Go to Today</Link></div>}
-      </main>
-
+      <Sidebar path={path} open={menu} onClose={() => setMenu(false)} />
+      <div className="app-body">
+        <TopBar onMenu={() => setMenu(true)} onSearch={() => setPalette(true)} />
+        <main id="main" tabIndex={-1}>
+          {hit ? hit.route.render(hit.params) : (
+            <div className="page"><div className="empty"><h1>Page not found</h1><p>There is nothing at this address.</p><Link to="/" className="btn">Go home</Link></div></div>
+          )}
+        </main>
+      </div>
       <AskDock />
+      <CommandPalette open={palette} onClose={() => setPalette(false)} />
     </div>
   )
+}
+
+export function App() {
+  const { auth } = useAuth()
+  useEffect(() => { if (auth.status !== 'signed_in') document.title = 'Sign in | KONU Voice' }, [auth.status])
+  return auth.status === 'signed_in' ? <Console /> : <SignIn />
 }

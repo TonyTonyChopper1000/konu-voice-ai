@@ -4,41 +4,12 @@ import { resultName, type Call } from '../data/day'
 import { STARTERS, type Answer, type Bar } from '../lib/ask'
 import { askNow, clearDock, closeDock, openDock, useDock, type Said } from '../lib/dock'
 import { onNow, useLines } from '../lib/live'
+import { useMic } from '../lib/mic'
 import { Link, usePath } from '../lib/router'
 import { spoken } from '../lib/time'
 import { LiveLines } from './Live'
 import { Together } from './Together'
 import { kindOf } from './ui'
-
-// ---------------------------------------------------------------- speaking a question
-type Heard = { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }
-type Listener = { lang: string; interimResults: boolean; start(): void; stop(): void; abort(): void; onresult: ((e: Heard) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null }
-const Speech = import.meta.env.MODE === 'preview' ? undefined // a preview runs in a frame that has no microphone
-  : ((window as unknown as Record<string, unknown>).SpeechRecognition ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as (new () => Listener) | undefined
-
-function useMic(onWords: (words: string, done: boolean) => void) {
-  const [on, setOn] = useState(false)
-  const [problem, setProblem] = useState('')
-  const ear = useRef<Listener | null>(null)
-  const heard = useRef(onWords)
-  heard.current = onWords
-  useEffect(() => () => ear.current?.abort(), [])
-  const toggle = () => {
-    if (!Speech) return
-    if (on) { ear.current?.stop(); return }
-    const e = new Speech()
-    ear.current = e
-    e.lang = 'en-IN'
-    e.interimResults = true
-    e.onresult = (r) => { const last = r.results[r.results.length - 1]; heard.current(Array.from(r.results, (x) => x[0].transcript).join(''), last.isFinal) }
-    e.onend = () => setOn(false)
-    e.onerror = (err) => { setOn(false); if (err.error !== 'aborted' && err.error !== 'no-speech') setProblem(err.error === 'not-allowed' ? 'The browser blocked the microphone. Allow it for this site, then try again.' : 'The microphone did not work. Type the question instead.') }
-    setProblem('')
-    setOn(true)
-    e.start()
-  }
-  return { on, problem, toggle, can: Boolean(Speech) }
-}
 
 /** The question box. Pressing / anywhere puts the cursor in the one in the top bar. */
 export function AskBox({ name, slash = false }: { name: string; slash?: boolean }) {
@@ -83,7 +54,7 @@ function CallRows({ calls, by }: { calls: Call[]; by?: 'visit' | 'next' | 'lengt
       <ul className="ans-calls">
         {shown.map((c) => {
           const inside = <><i data-kind={kindOf(c.result)} /><span><b>{c.name}</b>{c.wants}</span><span>{note(c)}</span></>
-          return <li key={c.name}><Link to={`/calls/${c.id}`}>{inside}</Link></li>
+          return <li key={c.name}><Link to={`/conversations/${c.id}`}>{inside}</Link></li>
         })}
       </ul>
       {calls.length > shown.length && <button type="button" className="ans-all" onClick={() => setAll(true)}>Show all {calls.length}</button>}
