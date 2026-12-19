@@ -497,6 +497,32 @@ end $$;
 select pg_temp.check((select count(*) from public.follow_ups) = 0, 'another account sees no follow-ups');
 reset role;
 
+-- Phase 11: Google Sheets
+set role service_role;
+insert into public.sheet_syncs (id, title, spreadsheet_id, tab, mode, phone_col, name_col)
+  values ('00000000-0000-0000-0000-0000000005e1', 'Site visit sign-ups', '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789', 'Form responses 1', 'leads_in', 2, 1);
+do $$ begin
+  insert into public.sheet_syncs (title, spreadsheet_id, tab, mode) values ('No phone', '1AbCdEfGhIjKlMnOpQrStUvWxYz9999999999', 'Sheet1', 'leads_in');
+  raise exception 'FAILED: a leads sheet without a phone column was accepted';
+exception when check_violation then raise notice 'ok: a leads sheet needs a phone column';
+end $$;
+select public.apply_call_event(jsonb_build_object('event', 'lead.created', 'phone', '+919877700051', 'name', 'Sheet Lead', 'source', 'sheet', 'ref', 'sheet:00000000-0000-0000-0000-0000000005e1:2', 'call', false));
+insert into public.sheet_rows (sync_id, row_no, lead_id, phone)
+  select '00000000-0000-0000-0000-0000000005e1', 2, id, phone from public.leads where phone = '+919877700051';
+select pg_temp.check((select count(*) from public.sheet_rows_to_write('00000000-0000-0000-0000-0000000005e1')) = 1, 'a new sheet row waits for its result');
+update public.sheet_rows set written_at = now() + interval '1 second' where sync_id = '00000000-0000-0000-0000-0000000005e1';
+select pg_temp.check((select count(*) from public.sheet_rows_to_write('00000000-0000-0000-0000-0000000005e1')) = 0, 'a written row is not written again');
+update public.sheet_rows set written_at = now() - interval '1 minute' where sync_id = '00000000-0000-0000-0000-0000000005e1';
+update public.leads set stage = 'interested' where phone = '+919877700051';
+select pg_temp.check((select stage from public.sheet_rows_to_write('00000000-0000-0000-0000-0000000005e1')) = 'interested', 'a changed lead is written back with its new stage');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+select pg_temp.check((select count(*) from public.sheet_syncs) = 1 and (select count(*) from public.sheet_lead_results) > 0, 'the admin sees sheet syncs and results');
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000002", "email": "someone@else.com", "role": "authenticated"}', false);
+select pg_temp.check((select count(*) from public.sheet_syncs) = 0 and (select count(*) from public.sheet_rows) = 0 and (select count(*) from public.sheet_lead_results) = 0, 'another account sees no sheets or leads in them');
+reset role;
+
 -- Realtime
 select pg_temp.check((select count(*) from pg_publication_tables where pubname = 'supabase_realtime') = 5, 'realtime covers the 5 live tables');
 

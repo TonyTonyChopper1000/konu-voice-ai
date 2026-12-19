@@ -1,6 +1,7 @@
 // Small building blocks the console pages share: toasts, a switch, labelled fields, a tag input,
 // a side drawer and a confirm button.
 import { CheckCircle2, X, XCircle } from 'lucide-react'
+import { createPortal } from 'react-dom'
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 // ---------------------------------------------------------------- toasts
@@ -120,7 +121,8 @@ export function Drawer({ title, onClose, children, foot, wide }: { title: string
     document.addEventListener('keydown', key)
     return () => { document.removeEventListener('keydown', key); openDrawers.splice(openDrawers.indexOf(me), 1); back?.focus() }
   }, [])
-  return (
+  // A portal: a drawer opened inside an animated section would otherwise be positioned inside that section.
+  return createPortal(
     <div className="drawer-wrap">
       <button type="button" className="drawer-scrim" aria-label="Close" tabIndex={-1} onClick={onClose} />
       <div ref={ref} className={wide ? 'drawer is-wide' : 'drawer'} role="dialog" aria-modal="true" aria-label={title}>
@@ -131,7 +133,8 @@ export function Drawer({ title, onClose, children, foot, wide }: { title: string
         <div className="drawer-body">{children}</div>
         {foot && <footer className="drawer-foot">{foot}</footer>}
       </div>
-    </div>
+    </div>,
+    document.querySelector('.app') ?? document.body,
   )
 }
 

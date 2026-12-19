@@ -35,8 +35,8 @@
 /* ---------------------------------------------------------------- controls: 40px, 8px radius */
 .btn { min-height: var(--ctl); border-radius: var(--r-ctl); }
 .btn-small { min-height: 36px; }
-.page :is(input:not([type='checkbox'], [type='radio'], [type='range']), select) { min-height: var(--ctl); border-radius: var(--r-ctl); }
-.page textarea { border-radius: var(--r-ctl); }
+:is(.page, .drawer) :is(input:not([type='checkbox'], [type='radio'], [type='range']), select) { min-height: var(--ctl); border-radius: var(--r-ctl); }
+:is(.page, .drawer) textarea { border-radius: var(--r-ctl); }
 .toolbar :is(.btn, select, input:not([type='checkbox'], [type='radio']), .seg, .tabs, .range-btn) { height: var(--ctl); min-height: var(--ctl); }
 .toolbar .btn-small { height: var(--ctl); padding: 0 14px; }
 .toolbar .tabs button, .toolbar .seg label { height: 34px; }
@@ -427,7 +427,7 @@
 .job-tag[data-job='campaign'], [data-job='campaign'] .template-icon { background: var(--good-wash); color: var(--good); }
 .template[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--paper); }
 .template-check { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
-.page textarea::placeholder, .page input::placeholder { color: color-mix(in srgb, var(--soft) 75%, transparent); font-style: normal; }
+:is(.page, .drawer) textarea::placeholder, :is(.page, .drawer) input::placeholder { color: color-mix(in srgb, var(--soft) 75%, transparent); font-style: normal; }
 .char-hint { margin-top: 4px; text-align: right; }
 @media (max-width: 600px) {
   .template-grid { grid-template-columns: minmax(0, 1fr); }
@@ -505,3 +505,8 @@
   .fu-actions { grid-column: 1 / -1; justify-content: flex-start; }
 }
 .kpi-row.kpi-seven { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
+
+/* Google Sheets picker: the button sits on the input's baseline, the input takes the room */
+.sheet-link { align-items: flex-end; flex-wrap: nowrap; gap: 10px; }
+.sheet-link .field { flex: 1; min-width: 0; }
+.sheet-link > .btn { flex: none; min-height: var(--ctl); }

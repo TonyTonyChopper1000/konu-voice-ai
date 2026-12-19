@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { CallDrawer } from '../app/calls'
 import { Kpi } from '../app/charts'
 import { Alert, SectionHead } from '../app/kit'
+import { SheetSyncsPanel } from '../app/SheetSyncs'
 import { Empty, Failed, Loading } from '../app/states'
 import { Drawer, Field, Switch, useAction } from '../app/ui'
 import { useAgents } from '../lib/agents'
@@ -88,6 +89,7 @@ export function InstantPage() {
           </div>
 
           <Sources />
+          <SheetSyncsPanel />
         </>
       )}
       {openCall && <CallDrawer id={openCall} onClose={() => setOpenCall(null)} />}

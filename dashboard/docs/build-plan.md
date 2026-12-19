@@ -20,6 +20,7 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 | 5 | Instant leads, Campaigns (lists, scheduler, retries) | **Done** |
 | 6 | Performance, Usage & cost, Home command center, notifications | **Done** |
 | 7 | Integrations, Settings (DNC, caller memory, notifications) | **Done** |
+| 11 | Google Sheets: import a tab into a campaign, call new rows live and write each result back, keep a sheet of every lead | **Built**: connect Google Sheets on Integrations and deploy the `sheets` function |
 | 13 | Follow-ups: every lead's next action, automatic follow-up calls, reminders, overdue alerts, pilot numbers | **Done**: WhatsApp reminders are sent once phase 12's sender is in |
 | 14a | Requirement-intake template and the 108-scenario test suite (Agent → Tests) | **Done**: runs need the KONU assistant switched on (ANTHROPIC_API_KEY in Vercel) |
 | 9 | The voice service (`voice/`): outgoing and incoming calls speak, handover to a person, missed-call call-backs | **Built**: needs the Plivo and Sarvam keys and a server to go live |
@@ -134,3 +135,12 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 - **`run_follow_ups()`** runs with the 5-minute housekeeping: due calls go on the instant queue (reason `follow_up:<kind>`, dialled inside the calling window) and are marked done when the queue item finishes; anything an hour overdue reaches the bell once (`follow_up_overdue`).
 - **`pilot_metrics(day)`**: connected calls, qualified needs, visits booked and attended, opt-outs, failed handovers and overdue callbacks. Weekly cost by campaign is on Usage & cost.
 - **Follow-ups page:** Overdue / Today / Upcoming, with call now, +1 h, tomorrow 11:00, done and cancel; add a follow-up for any lead; today's pilot numbers on top.
+
+## Phase 11 notes: Google Sheets
+
+- **Integration** (`google_sheets` in `_shared/integrations.ts`): a service-account JSON key (recommended; share each sheet with its `client_email` as Editor) or an OAuth client + refresh token with the spreadsheets scope. The check signs in and, given a test sheet link, opens it. Tokens are made on the server (`_shared/google.ts`, RS256 with Web Crypto); the key stays in Vault.
+- **Import:** New campaign → *Google Sheet*: paste the link, pick the tab, read rows; the same column mapping and checks as a CSV upload.
+- **Live sync** (`sheet_syncs`, `sheet_rows` in `…0012_sheets.sql`; Instant leads → Google Sheets): each new row with a phone becomes `lead.created` (source `sheet`, ref `sheet:<sync>:<row>`, so a row is never added twice) and is dialled like a form lead, inside the window. Rows after the last one with a phone wait for the next run, in case someone is typing. Results (stage, outcome, summary, next action, last contact, India time) go to five *KONU* columns right of the sheet's own, whenever the lead changes (`sheet_rows_to_write`). Bad numbers are marked *Not called* with the reason.
+- **Export:** a tab is replaced with every lead, their latest call and a column per captured field, when anything changed (`sheet_lead_results` view).
+- **When it runs:** on every engine tick (n8n, every few minutes) before the dialler, and from *Sync now*; up to 200 rows per sheet per run. One sheet failing records its error and never stops the others.
+- **Deploy:** `npx supabase functions deploy sheets` (and redeploy `n8n-events` and `integrations`).

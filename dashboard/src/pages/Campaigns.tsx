@@ -14,6 +14,7 @@ import {
 } from '../lib/queue'
 import { downloadCsv, STAGES } from '../lib/results'
 import { go, Link } from '../lib/router'
+import { SheetPicker } from '../app/SheetSyncs'
 import { checkRows, guessColumns, readTable, type Checked, type ColumnMap, type Table } from '../lib/sheet'
 
 const badge = (s: CampaignStatus) => (s === 'running' ? 'live' : s === 'paused' ? 'paused' : s === 'scheduled' ? 'testing' : undefined)
@@ -78,7 +79,7 @@ export function CampaignsPage() {
 
 // ---------------------------------------------------------------- new campaign
 
-type Source = 'upload' | 'leads' | 'list'
+type Source = 'upload' | 'sheet' | 'leads' | 'list'
 type Plan = {
   source: Source
   table: Table | null; map: ColumnMap | null; fileName: string
@@ -118,13 +119,14 @@ export function NewCampaignPage() {
     } catch (e) { setReadErr(e instanceof Error ? e.message : String(e)) }
   }
 
-  const ready1 = p.source === 'upload' ? good.length > 0 : p.source === 'list' ? Boolean(p.listId) : true
+  const fromTable = p.source === 'upload' || p.source === 'sheet'
+  const ready1 = fromTable ? good.length > 0 : p.source === 'list' ? Boolean(p.listId) : true
   const create = () => run('create', async () => {
     if (!agentId) throw new Error('Choose a live agent. Publish one and turn on Taking calls first.')
     if (p.end <= p.start) throw new Error('The calling window must end after it starts.')
     const name = p.name.trim() || 'Campaign'
     let listId = p.listId
-    if (p.source === 'upload') {
+    if (fromTable) {
       const r = await uploadList(name, good.map((c) => ({ phone: c.phone!, name: c.name || undefined, variables: c.variables })), { file: p.fileName, phone: p.table!.header[p.map!.phone], name: p.map!.name === null ? null : p.table!.header[p.map!.name] })
       listId = r.list_id
     } else if (p.source === 'leads') {
@@ -165,13 +167,16 @@ export function NewCampaignPage() {
       {step === 1 && (
         <section className="part wizard">
           <div className="tabs" role="tablist" aria-label="Who to call">
-            {([['upload', 'Upload a sheet'], ['leads', 'Leads already here'], ['list', 'A list used before']] as const).map(([k, name]) => (
-              <button key={k} type="button" role="tab" aria-selected={p.source === k} onClick={() => set({ source: k })}>{name}</button>
+            {([['upload', 'Upload a file'], ['sheet', 'Google Sheet'], ['leads', 'Leads already here'], ['list', 'A list used before']] as const).map(([k, name]) => (
+              <button key={k} type="button" role="tab" aria-selected={p.source === k} onClick={() => set({ source: k, ...(k !== p.source && (k === 'upload' || k === 'sheet') ? { table: null, map: null, fileName: '' } : {}) })}>{name}</button>
             ))}
           </div>
 
-          {p.source === 'upload' && (
+          {fromTable && (
             <div className="stack gap top-gap">
+              {p.source === 'sheet' ? (
+                <SheetPicker onTab={({ info, tab, table }) => { if (table) set({ table, map: guessColumns(table), fileName: `${info.title} · ${tab}`, name: p.name || info.title }) }} />
+              ) : (<>
               <input ref={file} type="file" accept=".csv,.xlsx,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void pick(f) }} />
               <button type="button" className="dropzone" onClick={() => file.current?.click()}
                 onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f) void pick(f) }}>
@@ -180,6 +185,8 @@ export function NewCampaignPage() {
                 <span className="muted small">{p.table ? `${p.table.rows.length} rows read. Choose another file to replace it.` : 'Or drop it here. First row: column names. One person per row, at least a phone number.'}</span>
               </button>
               {readErr && <p className="notice-line bad" role="alert">{readErr}</p>}
+              </>)}
+              {p.source === 'sheet' && p.table && <p className="muted small">{p.table.rows.length} rows read from {p.fileName}.</p>}
               {p.table && p.map && (
                 <>
                   <div className="form-grid">

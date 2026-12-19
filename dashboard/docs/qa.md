@@ -97,6 +97,11 @@ Automated checks: `npm test` (app, 131 tests), `npm run test:db` (database rules
 - **Automated:** `src/data/scenarios.test.ts` (108 cases, 12 × 9), the template test, the endpoint tests for `say_as` / `judge`, and the Phase 14a block in `access_test.sql`.
 - **By hand** (needs `ANTHROPIC_API_KEY` in Vercel): create an agent from *Requirement intake*, open Tests, run one group in all three languages, then all 108. Target: 95% per language on intent, amount, unit and locality. Fix the script or training for any failure, publish, and run again.
 
+## 11. Google Sheets (phase 11)
+
+- **Automated:** `tests/sheets.test.ts` (token signing verified with a real RSA key; a fake Google: new rows become leads, results written to the right row and only again when the lead changes, a broken sheet does not stop the others, export replaces the tab only on change, the endpoint answers only the admin) and the Phase 11 block in `access_test.sql`.
+- **By hand (acceptance):** connect Google Sheets on Integrations with a test sheet link → *Connected*. Instant leads → Connect sheet → *Call new rows* on a Google Form's response sheet. Add a row with your own number inside the calling window: within one tick it is called; after the call the row shows stage, outcome, summary and next step in the *KONU* columns. Add a row with a bad number: it shows *Not called*. Then New campaign → Google Sheet with the same link: the rows load into the mapping.
+
 ## Demo data for looking around
 
 `SEED_DEMO=true … npm run seed:demo` adds marked demo rows; `-- --clear` removes them. See the README.
