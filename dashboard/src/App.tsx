@@ -1,3 +1,5 @@
+import { LayoutDashboard, Phone, Users, ChartColumn, Blocks, BookOpen } from 'lucide-react'
+import { Integrations } from './pages/Integrations'
 import { useEffect } from 'react'
 import { AskBox, AskButton, AskDock } from './components/Ask'
 import { callById } from './data/day'
@@ -10,11 +12,12 @@ import { Leads } from './pages/Leads'
 import { Today } from './pages/Today'
 
 const PAGES = [
-  { path: '/', name: 'Today' },
-  { path: '/calls', name: 'Calls' },
-  { path: '/leads', name: 'Leads' },
-  { path: '/analytics', name: 'Analytics' },
-  { path: '/guide', name: 'Guide' },
+  { path: '/', name: 'Today', icon: LayoutDashboard },
+  { path: '/calls', name: 'Calls', icon: Phone },
+  { path: '/leads', name: 'Leads', icon: Users },
+  { path: '/analytics', name: 'Analytics', icon: ChartColumn },
+  { path: '/integrations', name: 'Integrations', icon: Blocks },
+  { path: '/guide', name: 'Guide', icon: BookOpen },
 ]
 
 export function App() {
@@ -33,7 +36,7 @@ export function App() {
       <header className="top">
         <Link to="/" className="brand"><img src={`${import.meta.env.BASE_URL}konu-logo.png`} width="76" height="18" alt="KONU" /><span>Voice Agent</span></Link>
         <nav aria-label="Main">
-          {PAGES.map(({ path: to, name }) => <Link key={to} to={to} current={to === tab}>{name}</Link>)}
+          {PAGES.map(({ path: to, name, icon: Icon }) => <Link key={to} to={to} current={to === tab}><Icon size={19} aria-hidden="true" />{name}</Link>)}
         </nav>
         <AskBox name="ask-top" slash />
         <Link to="/guide#sample" className="sample">Sample data</Link>
@@ -46,6 +49,7 @@ export function App() {
         {path === '/leads' && <Leads />}
         {path === '/analytics' && <Analytics />}
         {path === '/guide' && <Guide />}
+        {path === '/integrations' && <Integrations />}
         {!page && !call && <div className="sheet missing"><h1>Page not found</h1><p>There is nothing at this address.</p><Link to="/" className="button">Go to Today</Link></div>}
       </main>
 

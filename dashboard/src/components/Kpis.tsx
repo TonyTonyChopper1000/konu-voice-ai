@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
 import { WEEK, type Day } from '../data/week'
 import { spoken } from '../lib/time'
@@ -33,10 +34,18 @@ function Spark({ values }: { values: number[] }) {
 
 /** Today against the last week, one tile each. */
 export function Kpis() {
+  const [outcomes, setOutcomes] = useState(false)
   const today = WEEK[WEEK.length - 1], before = WEEK[WEEK.length - 2]
   return (
-    <ul className="kpis" aria-label="Today against yesterday">
-      {TILES.map((t) => {
+    <section className="metrics">
+    <div className="metric-head"><h2>Daily snapshot</h2>
+      <div role="group" aria-label="Metrics">
+        <button aria-pressed={!outcomes} onClick={() => setOutcomes(false)}>Calls</button>
+        <button aria-pressed={outcomes} onClick={() => setOutcomes(true)}>Outcomes</button>
+      </div>
+    </div>
+    <ul className="kpis"  aria-label="Today against yesterday">
+      {TILES.filter(t => ['Visits booked', 'Hot leads', 'Call to visit'].includes(t.name) === outcomes).map((t) => {
         const a = t.value(today), b = t.value(before)
         const up = a > b + 1e-9, down = a < b - 1e-9
         const Icon = up ? ArrowUpRight : down ? ArrowDownRight : Minus
@@ -52,5 +61,6 @@ export function Kpis() {
         )
       })}
     </ul>
+    </section>
   )
 }

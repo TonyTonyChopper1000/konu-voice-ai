@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Endings, Hours, Properties, Voices } from '../components/charts'
 import { Kpis } from '../components/Kpis'
 import { Theatre } from '../components/Theatre'
@@ -19,6 +20,7 @@ function OnNow() {
 }
 
 export function Today() {
+  const [view, setView] = useState("Follow-ups")
   const focus = useFocus()
   const lit = (name: string) => focus?.has(name)
   return (
@@ -26,7 +28,11 @@ export function Today() {
     <h1 className="sr">Today</h1>
     <Theatre />
     <Kpis />
-    <div className="split">
+    <div className="views" role="group" aria-label="Today’s details">
+      {['Follow-ups', 'Performance', 'Recordings'].map(name =>
+        <button key={name} aria-pressed={name === view} onClick={() => setView(name)}>{name}</button>)}
+    </div>
+    {view === 'Performance' && <div className="split">
       <div className="sheet">
         <div className="pair">
           <Part title="Calls by the hour" aside={<Key />}><Hours /></Part>
@@ -45,9 +51,9 @@ export function Today() {
         </Part>
         <Part title="Calls at the same time" aside={<p>{PEAK} at most</p>}><Together /></Part>
       </div>
-    </div>
+    </div>}
 
-    <div className="pair coming">
+    {view === 'Follow-ups' && <div className="pair coming">
       <Part title="Site visits booked" className="visits by-day">
         {VISITS.map((v) => (
           <div key={v.day}>
@@ -59,9 +65,9 @@ export function Today() {
       <Part title="Call back tomorrow" className="visits" aside={<Link to="/leads" className="more">All leads</Link>}>
         <ul>{CALLBACKS.map((c) => <li key={c.id} data-lit={lit(c.name)}><Link to={`/calls/${c.id}`}><span className="num">{c.next!.replace('Call tomorrow, ', '')}</span><b>{c.name}</b><span>{c.wants}</span></Link></li>)}</ul>
       </Part>
-    </div>
+    </div>}
 
-    <div className="pair lower">
+    {view === 'Recordings' && <div className="pair lower">
         <Part title="Listen to a call" className="listen">
           <ul>
             {CONVERSATIONS.map((c) => (
@@ -94,7 +100,7 @@ export function Today() {
             </tbody>
           </table>
         </Part>
-    </div>
+    </div>}
     </>
   )
 }

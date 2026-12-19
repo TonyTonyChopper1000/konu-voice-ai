@@ -1,14 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { startWaves } from '../lib/voicewave'
 
-const LINKS = [
-  { name: 'Zoho CRM', does: 'Leads and status' },
-  { name: 'WhatsApp', does: 'Brochures and reminders' },
-  { name: 'Sarvam', does: 'Telugu and Hindi voices' },
-  { name: 'n8n', does: 'Call workflow' },
-  { name: 'Supabase', does: 'Calls and live data' },
-]
-
 /** Hero: just the voice waves, moving on their own. The AI (blue) and the client (pink) take turns. */
 export function Theatre() {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -23,22 +15,26 @@ export function Theatre() {
       const level = (0.45 + 0.3 * Math.abs(Math.sin(s * 2.3)) + 0.2 * Math.abs(Math.sin(s * 5.1 + 1))) * gap
       return { level: Math.min(1, level), who }
     })
-    w.begin(false)
-    return () => w.end()
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    const change = () => w.motion(!reduced.matches)
+    w.begin(reduced.matches)
+    reduced.addEventListener('change', change)
+    return () => { reduced.removeEventListener('change', change); w.end() }
   }, [])
 
   return (
     <section className="hero rh vt vt-only" aria-labelledby="hero-title">
       <div className="vt-hero-text">
         <p className="rh-live"><i aria-hidden="true" />KONU AI Voice Agent</p>
-        <h2 id="hero-title">Calls every lead, in their language</h2>
+        <h2 id="hero-title">Today’s conversations</h2>
+      </div>
+      <div className="orb" aria-hidden="true" onPointerMove={e => {
+        const box = e.currentTarget.getBoundingClientRect()
+        e.currentTarget.style.setProperty('--spin', ((e.clientX - box.left) / box.width - .5) * 80 + 'deg')
+      }} onPointerLeave={e => e.currentTarget.style.removeProperty('--spin')}>
+        <div>{Array.from({length: 16}, (_, i) => <i key={i} style={{transform: `rotateY(${i * 11.25}deg)`}} />)}</div>
       </div>
       <canvas ref={canvas} aria-hidden="true" />
-      <ul className="vt-links" aria-label="Connected to">
-        {LINKS.map((l, i) => (
-          <li key={l.name} style={{ animationDelay: `${i * 0.6}s` }}><b>{l.name}</b><small>{l.does}</small></li>
-        ))}
-      </ul>
     </section>
   )
 }
