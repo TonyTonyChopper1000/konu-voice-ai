@@ -1,4 +1,5 @@
 import { ChevronDown } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
 import { useState } from 'react'
 import { STATUS_NAME } from '../lib/db'
 import { useAgentsNav } from '../lib/queries'
@@ -8,9 +9,15 @@ import { GROUPS, HOME, navFor, type NavItem } from './nav'
 const KEY = 'konu-nav-closed'
 const readClosed = (): string[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') } catch { return [] } }
 
+/** The highlight behind the current page, which slides to the new item when the page changes. */
+function Pill() {
+  const still = useReducedMotion()
+  return <motion.span layoutId="rail-pill" className="rail-pill" aria-hidden="true" transition={still ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }} />
+}
+
 function Item({ item, current }: { item: NavItem; current: boolean }) {
   const Icon = item.icon
-  return <li><Link to={item.to} current={current}><Icon size={17} aria-hidden="true" /><span>{item.name}</span></Link></li>
+  return <li><Link to={item.to} current={current}>{current && <Pill />}<Icon size={17} aria-hidden="true" /><span>{item.name}</span></Link></li>
 }
 
 export function Sidebar({ path, open, onClose }: { path: string; open: boolean; onClose: () => void }) {
@@ -39,7 +46,7 @@ export function Sidebar({ path, open, onClose }: { path: string; open: boolean; 
                 <ul id={`nav-${g.id}`} hidden={shut}>
                   {items.map((i) => 'icon' in i
                     ? <Item key={i.to} item={i} current={here === i.to} />
-                    : <li key={i.to} className="rail-agent"><Link to={i.to} current={here === i.to}><i data-status={i.status} aria-label={STATUS_NAME[i.status]} role="img" /><span>{i.name}</span></Link></li>)}
+                    : <li key={i.to} className="rail-agent"><Link to={i.to} current={here === i.to}>{here === i.to && <Pill />}<i data-status={i.status} aria-label={STATUS_NAME[i.status]} role="img" /><span>{i.name}</span></Link></li>)}
                 </ul>
               </section>
             )

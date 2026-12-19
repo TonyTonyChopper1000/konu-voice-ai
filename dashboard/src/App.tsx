@@ -7,6 +7,7 @@ import { TopBar } from './app/TopBar'
 import { AskDock } from './components/Ask'
 import { useAuth } from './lib/auth'
 import { useDock } from './lib/dock'
+import { useSpotlight } from './app/useSpotlight'
 import { Link, replace, usePath } from './lib/router'
 
 function Console() {
@@ -14,6 +15,7 @@ function Console() {
   const { open: dock } = useDock()
   const [menu, setMenu] = useState(false)
   const [palette, setPalette] = useState(false)
+  useSpotlight()
 
   // Old addresses (/calls, /analytics) still work.
   useEffect(() => {
