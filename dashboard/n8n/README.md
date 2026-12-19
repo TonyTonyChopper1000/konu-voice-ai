@@ -32,15 +32,15 @@ It replaces "KONU AI calling and lead workflow (lanes K, Ads, Social, 1-10)". Th
 
 ## Setup
 
-1. **Variables** (Settings → Variables): set `KONU_SECRET` to the same value as `N8N_SHARED_SECRET` in Supabase. `KONU_SUPABASE_URL` and `KONU_N8N_URL` are optional; the defaults are your project and `https://konuproptech.app.n8n.cloud`. If your plan has no Variables, replace `PASTE_KONU_SECRET` in the Code nodes instead.
+1. **Variables** (Settings → Variables): set `KONU_SECRET` to the same value as `N8N_SHARED_SECRET` in Supabase, and `KONU_VOICE_URL` to the voice service's address (e.g. `https://voice.konu.in`, see `voice/README.md`). `KONU_SUPABASE_URL` and `KONU_N8N_URL` are optional; the defaults are your project and `https://konuproptech.app.n8n.cloud`. If your plan has no Variables, replace `PASTE_KONU_SECRET` in the Code nodes and `https://VOICE_AGENT_URL` in *Start call* instead.
 2. **Credentials:**
-   - Header auth for the voice service, on **Start call (voice service)**. Use the same key on the voice-service webhooks (*Voice: call ended* and the four *Tool* webhooks).
+   - Header auth for the voice service: name `x-konu-voice-key`, value the server's `VOICE_API_KEY`. On **Start call (voice service)** and on the voice-service webhooks (*Voice: call ended* and the four *Tool* webhooks).
    - Header auth `x-api-key` for Anthropic, on both Claude Haiku nodes.
    - WhatsApp Cloud API.
    - Google Calendar.
    - Facebook Lead Ads.
 3. **Replace:**
-   - `https://VOICE_AGENT_URL`
+   - `https://VOICE_AGENT_URL` (only without the `KONU_VOICE_URL` variable)
    - `YOUR_WA_PHONE_NUMBER_ID`
    - `YOUR_GOOGLE_LEAD_FORM_KEY`
    - the reps in every node named `Reps …`
@@ -84,6 +84,8 @@ Answer with its own call id: `{"call_id": "…"}`.
 | `transfer` | `{konu_call_id}` |
 
 Send the header key on all of these.
+
+The service in `voice/` does all of this (see its README). For an **incoming** call it never passes through lane 2, so it adds `context` to the tool requests and the end of the call (outcomes, fields, project, transfer number), and lanes 3 and 4 fall back to it when they have no memory of the call. It reports `call.ringing` and `call.answered` to the console directly (signed), so calls show live while they happen.
 
 ## Executions
 

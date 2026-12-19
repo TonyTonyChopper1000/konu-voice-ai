@@ -20,7 +20,7 @@ const must = <T,>(r: { data: T | null; error: { message: string } | null }): T =
 type SettingsRow = {
   business_name: string; default_language: string; timezone: string; calling_window_start: string; calling_window_end: string; no_sundays: boolean
   quiet_hours: { start?: string; end?: string }; max_concurrent_lines: number; recording_retention_days: number; consent_text: string; ai_disclosure_text: string
-  notification_matrix: Record<string, boolean>; caller_memory_enabled: boolean
+  notification_matrix: Record<string, boolean>; caller_memory_enabled: boolean; missed_call_callback: boolean
 }
 const NOTIFY: { kind: string; name: string; hint: string }[] = [
   { kind: 'hot_lead', name: 'Hot lead', hint: 'A call ended qualified.' },
@@ -28,6 +28,7 @@ const NOTIFY: { kind: string; name: string; hint: string }[] = [
   { kind: 'callback_requested', name: 'Callback requested', hint: 'Someone asked to be called back.' },
   { kind: 'campaign_finished', name: 'Campaign finished', hint: 'Everyone on a campaign was tried.' },
   { kind: 'agent_struggling', name: 'Agent struggling', hint: 'Most of an agent\'s answered calls went badly yesterday.' },
+  { kind: 'handover_failed', name: 'Handover did not connect', hint: 'An agent tried to pass a caller to a person and nobody picked up.' },
   { kind: 'n8n_failure', name: 'n8n problem', hint: 'n8n reported an error.' },
   { kind: 'morning_brief', name: 'Morning brief', hint: 'Yesterday\'s numbers at 9:00 IST.' },
   { kind: 'system', name: 'System notes', hint: 'For example a campaign paused because its agent went offline.' },
@@ -65,7 +66,7 @@ function General() {
   const start = s ? {
     business_name: s.business_name, default_language: s.default_language, start: hhmm(s.calling_window_start), end: hhmm(s.calling_window_end), no_sundays: s.no_sundays,
     quiet_start: hhmm(s.quiet_hours?.start), quiet_end: hhmm(s.quiet_hours?.end), lines: s.max_concurrent_lines, retention: s.recording_retention_days,
-    consent: s.consent_text, disclosure: s.ai_disclosure_text, matrix: s.notification_matrix ?? {}, memory: s.caller_memory_enabled,
+    consent: s.consent_text, disclosure: s.ai_disclosure_text, matrix: s.notification_matrix ?? {}, memory: s.caller_memory_enabled, missed: s.missed_call_callback ?? true,
   } : null
   const [d, setD, changed] = useDraft(start)
   const [forget, setForget] = useState('')
@@ -79,7 +80,7 @@ function General() {
     must(await supabase.from('settings').update({
       business_name: d.business_name.trim() || 'KONU', default_language: d.default_language, calling_window_start: d.start, calling_window_end: d.end, no_sundays: d.no_sundays,
       quiet_hours: { start: d.quiet_start, end: d.quiet_end }, max_concurrent_lines: d.lines, recording_retention_days: Math.max(1, d.retention),
-      consent_text: d.consent.trim(), ai_disclosure_text: d.disclosure.trim(), notification_matrix: d.matrix, caller_memory_enabled: d.memory,
+      consent_text: d.consent.trim(), ai_disclosure_text: d.disclosure.trim(), notification_matrix: d.matrix, caller_memory_enabled: d.memory, missed_call_callback: d.missed,
     }).eq('id', 1))
     await qc.invalidateQueries({ queryKey: ['settings'] })
   }, 'Settings saved. Agents use the new wording from their next publish.')
@@ -95,6 +96,7 @@ function General() {
         <Field label="Outgoing calls from (IST)" hint="No outgoing call, retry or campaign call starts outside this window. Test calls are exempt.">{(id) => <input id={id} type="time" value={d.start} onChange={(e) => set({ start: e.target.value })} />}</Field>
         <Field label="Until">{(id) => <input id={id} type="time" value={d.end} onChange={(e) => set({ end: e.target.value })} />}</Field>
         <Switch label="No outgoing calls on Sundays" checked={d.no_sundays} onChange={(v) => set({ no_sundays: v })} />
+        <Switch label="Call back missed incoming calls" checked={d.missed} onChange={(v) => set({ missed: v })} />
         <Field label={`Lines in use at once: ${d.lines} of 4`} hint="Inbound and outbound together.">{(id) => <input id={id} type="range" min={1} max={4} value={d.lines} onChange={(e) => set({ lines: Number(e.target.value) })} />}</Field>
         <Field label="Quiet hours from" hint="No WhatsApp follow-ups from n8n in this time.">{(id) => <input id={id} type="time" value={d.quiet_start} onChange={(e) => set({ quiet_start: e.target.value })} />}</Field>
         <Field label="Quiet hours until">{(id) => <input id={id} type="time" value={d.quiet_end} onChange={(e) => set({ quiet_end: e.target.value })} />}</Field>

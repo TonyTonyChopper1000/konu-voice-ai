@@ -130,7 +130,7 @@ POST one event per request, signed. Identify the call with `call_id` (from `call
 | `call.fields` | `fields: {…}` | Answers saved live during the call: merged into the call's `extracted` and the lead's captured fields. |
 | `whatsapp.in` | `phone`, `text`, `name?`, `intent?` (`stop`, `callback`, `call_now`, `other`), `callback_at?`, `ref?` | Logged on the lead (an unknown number becomes a WhatsApp lead). `stop`, or a message starting with stop / don't call: DNC at once, queued calls cancelled. `callback`: next step and a queued call at `callback_at`. `call_now`: queued now. |
 | `tick` | — | Nothing is recorded; dials whatever is due (retries, callbacks, campaigns). Send every 15 minutes or so. |
-| `action.done` | `action` (e.g. `whatsapp_brochure`, `site_visit_booked`), `ok?`, `detail?` | An entry on the lead's timeline |
+| `action.done` | `action` (e.g. `whatsapp_brochure`, `site_visit_booked`, `handover`, `handover_failed`), `ok?`, `detail?` | An entry on the lead's timeline. `handover_failed` (with `detail.rep`) also notifies the admin and gives the lead that owner and a next step. |
 | `error` | `message`, `workflow?` | A notification for the admin. With a call id, the call fails and its line is freed. |
 
 Phone numbers may arrive in any common form (`98…`, `098…`, `+91 98…`, `040 …`, `1800 …`); they are stored as E.164.
@@ -140,6 +140,10 @@ Phone numbers may arrive in any common form (`98…`, `098…`, `+91 98…`, `04
 The console dials by itself after `lead.created`, `call.ended`, `error` and `whatsapp.in`, and on every `tick`. Each time it takes, while lines are free: instant leads and callbacks that are due (callbacks first), then running campaigns within their own window and share of the lines. Each one arrives at n8n as a normal `call.start` (with `queue_id` or `campaign_id`, `reason` and `variables`).
 
 When a queued call ends without being reached, the next try is planned from the agent's *Retry after* minutes (instant leads) or the campaign's retry delays, up to the most tries; then it is given up. A `call.analyzed` with outcome `callback` and `extracted.callback_at` queues a call at that time.
+
+## The voice service
+
+`voice/` sends `call.ringing` (incoming, as in the table above, and outgoing), `call.answered` and `action.done` straight here, signed with the same secret. The end of each call goes through n8n (`call-ended`), or straight here as `call.ended` if n8n cannot be reached. An incoming call that never got through (busy lines, or the caller gave up while it rang) is queued for a call-back by the database (`queue_missed_call`, Settings → *Call back missed incoming calls*).
 
 ## Order and timing
 

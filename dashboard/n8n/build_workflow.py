@@ -249,7 +249,7 @@ return [{ json: { body: {
   tool_urls: { save_answer: `${T}/save-answer`, slots: `${T}/slots`, book: `${T}/book`, transfer: `${T}/transfer` },
   ended_url: `${KONU.n8n}/webhook/konu/voice/call-ended` } } }];""", X(5), Y)
 node('Start call (voice service)', 'httpRequest', {
-    'method': 'POST', 'url': 'https://VOICE_AGENT_URL/calls/start', 'authentication': 'genericCredentialType', 'genericAuthType': 'httpHeaderAuth',
+    'method': 'POST', 'url': "={{ String($vars.KONU_VOICE_URL || 'https://VOICE_AGENT_URL').replace(/\\/+$/, '') }}/calls/start", 'authentication': 'genericCredentialType', 'genericAuthType': 'httpHeaderAuth',
     'sendBody': True, 'specifyBody': 'json', 'jsonBody': '={{ JSON.stringify($json.body) }}', 'options': {'timeout': 12000},
 }, X(6), Y, 4.2, onError='continueErrorOutput')
 respond('call.start: started', '={{ JSON.stringify({ provider_call_id: String($json.call_id || $json.id || $json.provider_call_id || "") || null }) }}', X(7), Y - 60)
@@ -287,7 +287,7 @@ respond('Voice: 200', '={{ JSON.stringify({ ok: true }) }}', X(3), Y)
 code('Build summary prompt', r"""
 const b = $('Voice: call ended').first().json.body || {};
 if (b.pickup !== 'answered' || !Array.isArray(b.transcript) || !b.transcript.length) return [];
-const id = String(b.konu_call_id || b.call_id || ''); const mem = ($getWorkflowStaticData('global').calls || {})[id] || {};
+const id = String(b.konu_call_id || b.call_id || ''); const mem = ($getWorkflowStaticData('global').calls || {})[id] || b.context || {};
 const outcomes = mem.outcomes && mem.outcomes.length ? mem.outcomes : ['qualified', 'interested', 'callback', 'not_interested', 'voicemail', 'wrong_number', 'dnc_requested'];
 const fields = mem.fields && mem.fields.length ? mem.fields : ['budget_range', 'configuration', 'purpose', 'possession_timeline', 'visit_at'];
 const transcript = b.transcript.map((t) => `${t.role || t.speaker}: ${t.text}`).join('\n').slice(0, 40000);
@@ -347,7 +347,7 @@ chain('Tool: save answer', 'Answer -> call.fields', 'Send answer', 'Respond save
 
 webhook('Tool: transfer', 'konu/tool/transfer', X(0), Y + 200, header_auth=True)
 code('Reps: transfer number', KONU + REPS + r"""
-const b = $input.first().json.body || {}; const mem = ($getWorkflowStaticData('global').calls || {})[String(b.konu_call_id || b.call_id || '')] || {};
+const b = $input.first().json.body || {}; const mem = ($getWorkflowStaticData('global').calls || {})[String(b.konu_call_id || b.call_id || '')] || b.context || {};
 const rep = REPS.find((r) => r.can_take_transfers && (r.projects.includes(mem.project) || r.projects.includes('*')));
 const number = mem.transfer || (rep && rep.phone) || null;
 return [{ json: { number, ...toConsole({ event: 'action.done', ...callRef(b), action: 'transfer', ok: !!number, detail: { to: number, rep: rep ? rep.name : null } }) } }];""", X(1), Y + 200)
@@ -389,7 +389,7 @@ webhook('Tool: book', 'konu/tool/book', X(0), Y + 640, header_auth=True)
 code('Check hold', r"""
 const b = $input.first().json.body || {}; const callId = String(b.konu_call_id || b.call_id || '');
 const sd = $getWorkflowStaticData('global'); const h = (sd.holds || []).find((x) => x.slot_id === b.slot_id && x.call === callId && x.expires > Date.now());
-const mem = (sd.calls || {})[callId] || {};
+const mem = (sd.calls || {})[callId] || b.context || {};
 return [{ json: { ok: !!h, hold: h || null, b, name: mem.name || b.name || '', phone: mem.phone || b.phone || '', project: mem.project || b.project || '' } }];""", X(1), Y + 640)
 iff('Hold still ours?', '={{ $json.ok }}', X(2), Y + 640)
 respond('Respond book failed', '={{ JSON.stringify({ booked: false, reason: "That slot is no longer held. Ask for slots again." }) }}', X(3), Y + 760)
@@ -482,7 +482,7 @@ chain('agent.sync', 'Check signature (agent.sync)', 'Respond agent.sync')
 sticky('SETUP', '## SETUP (search the workflow for these)\n'
        '- n8n Variables (Settings -> Variables): `KONU_SECRET` = the same value as `N8N_SHARED_SECRET` in Supabase; optional `KONU_SUPABASE_URL`, `KONU_N8N_URL`. '
        'No Variables on your plan? Replace `PASTE_KONU_SECRET` in the Code nodes instead.\n'
-       '- `https://VOICE_AGENT_URL` -> the KONU voice service. Credential: header auth "KONU voice service" on **Start call** and on the voice/tool webhooks (same key).\n'
+       '- The KONU voice service: set the n8n Variable `KONU_VOICE_URL` (e.g. https://voice.konu.in), or replace `https://VOICE_AGENT_URL` in **Start call**. Credential: header auth `x-konu-voice-key` = the server\'s VOICE_API_KEY, on **Start call** and on the voice/tool webhooks (same key).\n'
        '- Anthropic: header auth credential (`x-api-key`) on both **Claude Haiku** nodes.\n'
        '- WhatsApp Cloud API credential + `YOUR_WA_PHONE_NUMBER_ID`; approved templates: konu_pre_call, konu_ask_permission, konu_brochure, konu_rep_alert, konu_stop_confirm, konu_callback_confirm.\n'
        '- Google Calendar credential; reps in every node named `Reps ...`; `YOUR_GOOGLE_LEAD_FORM_KEY`; `PROJECT_BY_CAMPAIGN` in **Clean lead and sign**.\n'

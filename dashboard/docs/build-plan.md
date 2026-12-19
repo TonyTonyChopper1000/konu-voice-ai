@@ -20,6 +20,7 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 | 5 | Instant leads, Campaigns (lists, scheduler, retries) | **Done** |
 | 6 | Performance, Usage & cost, Home command center, notifications | **Done** |
 | 7 | Integrations, Settings (DNC, caller memory, notifications) | **Done** |
+| 9 | The voice service (`voice/`): outgoing and incoming calls speak, handover to a person, missed-call call-backs | **Built**: needs the Plivo and Sarvam keys and a server to go live |
 | 8 | Sign-in screen (the landing page was removed later), in-app motion, demo seed data, live question box, QA against the acceptance list | **Done** (QA steps that need real calls: `docs/qa.md`) |
 
 ## n8n contract (built in phase 3)
@@ -99,3 +100,12 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 
 - **The public landing page is gone.** Signed-out visitors get the sign-in screen at any address (`src/signin/`): voice ribbons that swell as you type and surge while signing in, a glass live-call card cycling Telugu, Hindi and English lines, a greeting in all three, a Caps Lock warning, and a form that shakes on a refused sign-in. The drifting background light is drawn with gradients rather than a blur filter, which keeps it at 60 fps.
 - **Console motion layer** (`src/styles/motion.css`): page changes fade with a short lift (view transitions on `main` only); titles, sections, cards, tiles, table rows and kanban cards arrive one after another; the sidebar highlight slides on a spring; cards lift with a light that follows the pointer (`src/app/useSpotlight.ts`); buttons press in; popups move on springs. The Home voice wave fades at both ends, shows who is speaking, and pauses off screen. All skipped under reduced motion.
+
+## Phase 9 notes: the voice service
+
+- **Where:** `voice/`, a small Node service KONU runs on its own server (Docker; Lightsail Mumbai is enough for 4 lines). Plivo streams each call's audio to it over a websocket. Sarvam recognises speech (Saarika) and speaks (Bulbul); the agent thinks with Sarvam's chat model, or Claude with `BRAIN=anthropic`. The provider, speech and model each sit behind a small interface, so Exotel or Twilio can be added beside Plivo.
+- **Same contract:** n8n starts outgoing calls exactly as before (`POST /calls/start`), and the end and the tools go to n8n's existing webhooks. Incoming calls use the console's existing inbound `call.ringing`. Only small n8n changes were needed: the `KONU_VOICE_URL` variable, and falling back to the call's `context` for incoming calls.
+- **Database (`…0009_voice.sql`):** `queue_missed_call` puts an incoming caller who never got through on the instant queue as a call-back (Settings switch, on by default; DNC respected). `flag_failed_handover` notifies the admin when a handover did not connect, and gives the lead the person tried as its owner and a next step. New notification kind `handover_failed`.
+- **Console:** Integrations → *KONU voice service* (address + key, with a live check); Settings → *Call back missed incoming calls*, and the *Handover did not connect* notification.
+- **Tested:** 42 service tests (whole calls against fakes: barge-in, tools, booking, handover and its fallback, language switch, failures), the database checks, and a load test: 24 calls pushed at once, never more than 4 at a time, every call reported. The service adds about 2 ms to each turn, on top of the speech and model APIs.
+- **Not yet tested against Plivo and Sarvam:** no keys were available. The first real test call is the acceptance step (`docs/qa.md` §9).
