@@ -243,6 +243,24 @@ export const INTEGRATIONS: IntegrationDef[] = [
     },
   },
   {
+    kind: 'voice_service', name: 'KONU voice service', category: 'Calling and voice', auth: 'api_key',
+    blurb: 'The server that speaks on the phone: it places and answers calls for the agents.',
+    fields: [
+      { key: 'url', label: 'Address', placeholder: 'https://voice.konu.in', hint: 'The same address n8n starts calls on.' },
+      { key: 'api_key', label: 'Voice service key', secret: true, hint: 'VOICE_API_KEY on the server (also the Header Auth key in n8n).' },
+    ],
+    how: 'Asks the service whether it is up and how many lines are in use.',
+    check: async (v, f) => {
+      const base = String(v.url ?? '').replace(/\/+$/, '')
+      if (!base.startsWith('https://')) return { ok: false, detail: 'The address must start with https://' }
+      const res = await f(`${base}/health`, { headers: { 'x-konu-voice-key': v.api_key } })
+      const b = await json(res)
+      if (!res.ok || b.ok !== true) return fail(b, res)
+      if (!b.lines) return { ok: false, detail: 'The service answered, but did not accept the key.' }
+      return { ok: true, detail: `Up · ${b.telephony} · ${b.lines.busy} of ${b.lines.max} lines in use${b.recording ? ' · recording on' : ''}` }
+    },
+  },
+  {
     kind: 'plivo', name: 'Plivo', category: 'Calling and voice', auth: 'api_key',
     blurb: 'Numbers and calls, if the voice service uses Plivo.',
     fields: [{ key: 'auth_id', label: 'Auth ID' }, { key: 'auth_token', label: 'Auth token', secret: true }],

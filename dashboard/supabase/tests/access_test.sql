@@ -400,6 +400,36 @@ select public.forget_caller('98333 33333');
 select pg_temp.check(not exists (select 1 from public.caller_memory where phone = '+919833333333'), 'a caller can be forgotten');
 reset role;
 
+-- Phase 9: the voice service
+set role service_role;
+-- all 4 lines busy: an incoming call is refused, and the caller is queued for a call-back
+select public.apply_call_event(jsonb_build_object('event', 'call.ringing', 'direction', 'inbound', 'provider_call_id', 'pv-8' || n, 'from', '+91984444450' || n, 'to', '+914012345678')) from generate_series(1, 4) n;
+create temp table inb_busy as select public.apply_call_event('{"event": "call.ringing", "direction": "inbound", "provider_call_id": "pv-90", "from": "+919844444401", "to": "+914012345678"}') as r;
+select pg_temp.check((select r ->> 'reason' = 'no_free_line' and not (r ->> 'accept')::boolean from inb_busy), 'an incoming call with every line busy is refused');
+select pg_temp.check(exists (select 1 from public.instant_queue q join public.leads l on l.id = q.lead_id where l.phone = '+919844444401' and q.reason = 'missed_call' and q.status = 'pending'), 'the busy caller is queued for a call-back');
+select pg_temp.check(exists (select 1 from public.lead_events e join public.leads l on l.id = e.lead_id where l.phone = '+919844444401' and e.title = 'Missed call: calling back'), 'the call-back shows on the lead');
+select public.apply_call_event(jsonb_build_object('event', e, 'provider_call_id', 'pv-8' || n)) from generate_series(1, 4) n, unnest(array['call.answered', 'call.ended']) e order by n, e;
+-- a caller who hangs up while it rings is called back too, unless that is switched off
+select public.apply_call_event('{"event": "call.ringing", "direction": "inbound", "provider_call_id": "pv-91", "from": "+919844444402", "to": "+914012345678"}');
+select public.apply_call_event('{"event": "call.ended", "provider_call_id": "pv-91", "status": "no_answer"}');
+select pg_temp.check(exists (select 1 from public.instant_queue q join public.leads l on l.id = q.lead_id where l.phone = '+919844444402' and q.reason = 'missed_call'), 'a caller who gave up while it rang is queued for a call-back');
+update public.settings set missed_call_callback = false where id = 1;
+select public.apply_call_event('{"event": "call.ringing", "direction": "inbound", "provider_call_id": "pv-92", "from": "+919844444403", "to": "+914012345678"}');
+select public.apply_call_event('{"event": "call.ended", "provider_call_id": "pv-92", "status": "no_answer"}');
+select pg_temp.check(not exists (select 1 from public.instant_queue q join public.leads l on l.id = q.lead_id where l.phone = '+919844444403'), 'with missed-call call-backs off, nobody is queued');
+update public.settings set missed_call_callback = true where id = 1;
+-- an answered call is not a missed call
+select public.apply_call_event('{"event": "call.ringing", "direction": "inbound", "provider_call_id": "pv-93", "from": "+919844444404", "to": "+914012345678"}');
+select public.apply_call_event('{"event": "call.answered", "provider_call_id": "pv-93"}');
+-- the agent tried to hand over and nobody took it
+select public.apply_call_event('{"event": "action.done", "provider_call_id": "pv-93", "action": "handover_failed", "ok": false, "detail": {"rep": "Ramesh", "reason": "nobody_answered"}}');
+select pg_temp.check(exists (select 1 from public.notifications where kind = 'handover_failed' and body like '%tried Ramesh%'), 'a failed handover notifies the admin');
+select pg_temp.check((select assigned_to = 'Ramesh' and next_action is not null from public.leads where phone = '+919844444404'), 'and the lead gets an owner and a next step');
+select public.apply_call_event('{"event": "call.ended", "provider_call_id": "pv-93", "status": "completed"}');
+select pg_temp.check(not exists (select 1 from public.instant_queue q join public.leads l on l.id = q.lead_id where l.phone = '+919844444404' and q.reason = 'missed_call'), 'an answered incoming call is not called back as missed');
+select pg_temp.check(not exists (select 1 from public.call_lines where state <> 'idle'), 'every line is free again');
+reset role;
+
 -- Realtime
 select pg_temp.check((select count(*) from pg_publication_tables where pubname = 'supabase_realtime') = 5, 'realtime covers the 5 live tables');
 

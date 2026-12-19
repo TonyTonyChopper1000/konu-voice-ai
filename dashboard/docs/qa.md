@@ -79,6 +79,19 @@ Automated checks: `npm test` (app, 131 tests), `npm run test:db` (database rules
   are not registered until their Header Auth credential is set and the workflow republished. Then run
   Numbers & lines → Check connection.
 
+## 9. The voice service speaks (phase 9)
+
+- **Automated:** `cd voice && npm test` (whole calls against fakes) and `npm run loadtest` (24 calls, the 4-line limit, every call reported). Database: the Phase 9 block in `access_test.sql` (busy and missed incoming calls are called back, a failed handover notifies and assigns an owner).
+- **By hand, once the server and keys are in place** (`voice/README.md`):
+  1. Integrations → *KONU voice service* → Check: "Up · plivo · 0 of 4 lines in use".
+  2. Publish an agent with Telugu as its first language. Use **Test call** to your own phone: it rings, the agent says its opening line in Telugu, and the call shows live on Home and the top bar.
+  3. Say "Hindi lo matladandi", then something in Hindi: the agent switches to Hindi.
+  4. Talk over the agent: it stops within half a second.
+  5. Ask for a person: the rep's phone rings, they hear a summary and press 1. Try again with the rep not answering: you are back with the agent, which offers a call-back. The bell shows *Handover did not connect*.
+  6. Call the KONU number from another phone: the inbound agent answers, the call is live on Incoming, then shows in Conversations with its transcript, summary, outcome and captured fields.
+  7. Make 4 calls busy and call the number: the caller hears the busy message, and Instant leads shows a call-back queued.
+- Report live calling and transfers as **untested** until this has been done.
+
 ## Demo data for looking around
 
 `SEED_DEMO=true … npm run seed:demo` adds marked demo rows; `-- --clear` removes them. See the README.

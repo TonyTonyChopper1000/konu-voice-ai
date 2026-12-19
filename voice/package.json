@@ -1,0 +1,25 @@
+{
+  "name": "konu-voice-service",
+  "private": true,
+  "version": "0.1.0",
+  "description": "KONU Voice: the service that speaks on the phone. n8n starts calls here; the telephony provider streams the audio here.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "dev": "node --experimental-transform-types src/index.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "loadtest": "node --experimental-transform-types scripts/loadtest.ts"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.13",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

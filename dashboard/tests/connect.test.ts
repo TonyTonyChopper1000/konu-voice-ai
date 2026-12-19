@@ -58,6 +58,14 @@ describe('provider checks', () => {
     const f = (async () => { throw new Error('getaddrinfo ENOTFOUND') }) as unknown as typeof fetch
     expect(await checkIntegration('anthropic', { api_key: 'k' }, f)).toEqual({ ok: false, detail: 'Could not reach the service: getaddrinfo ENOTFOUND' })
   })
+  it('the voice service: up, with lines in use, and a wrong key or http address is said plainly', async () => {
+    const seen: { url: string; key: string }[] = []
+    const f = (async (u: string, init?: RequestInit) => { seen.push({ url: u, key: ((init?.headers ?? {}) as Record<string, string>)['x-konu-voice-key'] }); return reply(200, { ok: true, service: 'konu-voice', telephony: 'plivo', lines: { busy: 1, max: 4 } }) }) as unknown as typeof fetch
+    expect(await checkIntegration('voice_service', { url: 'https://voice.konu.in/', api_key: 'k1' }, f)).toEqual({ ok: true, detail: 'Up · plivo · 1 of 4 lines in use' })
+    expect(seen[0]).toEqual({ url: 'https://voice.konu.in/health', key: 'k1' })
+    expect((await checkIntegration('voice_service', { url: 'https://v.x', api_key: 'bad' }, ok({ ok: true, service: 'konu-voice', telephony: 'plivo' }))).detail).toBe('The service answered, but did not accept the key.')
+    expect((await checkIntegration('voice_service', { url: 'http://v.x', api_key: 'k' }, ok({}))).ok).toBe(false)
+  })
   it('every integration has a name, category and fields', () => {
     for (const i of INTEGRATIONS) { expect(i.name && i.category && i.blurb).toBeTruthy(); expect(new Set(i.fields.map((f) => f.key)).size).toBe(i.fields.length) }
     expect(new Set(INTEGRATIONS.map((i) => i.kind)).size).toBe(INTEGRATIONS.length)
