@@ -30,6 +30,5 @@ create function vault.update_secret(i uuid, s text) returns void language sql as
 
 create publication supabase_realtime;
 
--- Supabase's default: new tables in public are granted to the API roles; RLS decides.
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+-- Newer Supabase projects do NOT grant new tables to the API roles automatically (the live
+-- project proved it), so the stand-in grants nothing either: every migration must grant explicitly.
