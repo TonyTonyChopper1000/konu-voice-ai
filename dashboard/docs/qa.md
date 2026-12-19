@@ -66,9 +66,9 @@ Automated checks: `npm test` (app, 131 tests), `npm run test:db` (database rules
 ## 7. The landing page runs at 60 fps and degrades with reduced motion
 
 - **Measured** (headless Chromium, 1440×900, local build): 60 fps with the p95 frame at 16.8 ms and no long frames,
-  in the hero (greeting and waveform running) and while scrolling. LCP about 1 s on desktop and mobile.
+  in the hero (greeting, phone call and voice waves running) and while scrolling. LCP about 1 s on desktop and mobile.
   No horizontal overflow at 390 px.
-- With reduced motion: the greeting stays on నమస్కారం, the waveform and timeline stand still, and the call sheet shows at once.
+- With reduced motion: the greeting stays on నమస్కారం, the waves, timeline and console tilt stand still, and the whole call shows at once.
 - **By hand:** open `/` signed out on a mid-range laptop; then turn on "Reduce motion" in the OS and reload.
 
 ## 8. The existing n8n workflow still works

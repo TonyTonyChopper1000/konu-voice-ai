@@ -1,7 +1,7 @@
 // The public page at / for anyone not signed in: what KONU Voice does, and one action, Sign in
-// (still only the KONU admin account gets in). One orchestrated moment on load; reduced motion is still.
+// (still only the KONU admin account gets in). Reduced motion keeps everything still.
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'motion/react'
-import { Pause, Play } from 'lucide-react'
+import { CalendarCheck, MessageCircle, Pause, PhoneCall, Play, Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { SignInScreen } from '../app/SignIn'
 import { Ticker } from '../app/Ticker'
@@ -23,7 +23,7 @@ function Greeting() {
   const [i, setI] = useState(0)
   useEffect(() => {
     if (still) return
-    const t = setInterval(() => setI((n) => (n + 1) % GREETINGS.length), 2600)
+    const t = setInterval(() => setI((n) => (n + 1) % GREETINGS.length), 2400)
     return () => clearInterval(t)
   }, [still])
   const g = GREETINGS[i]
@@ -31,33 +31,27 @@ function Greeting() {
     <p className="lp-greeting" aria-label="Namaskaram, Namaste, Hello">
       <AnimatePresence mode="wait" initial={false}>
         <motion.span key={g.text} lang={g.lang} aria-hidden="true"
-          initial={{ opacity: 0, y: '0.25em' }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: '-0.2em' }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>{g.text}</motion.span>
+          initial={{ opacity: 0, y: '0.3em', filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: '-0.25em', filter: 'blur(8px)' }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>{g.text}</motion.span>
       </AnimatePresence>
     </p>
   )
 }
 
-const CALL = [
-  { at: '0:00', who: 'Preeti', agent: true, text: 'Namaste Ravi garu, this is Preeti from KONU, about IRA Moonglade. Is this a good time?' },
-  { at: '0:06', who: 'Ravi', text: 'Haan, cheppandi. I filled the form for a 3 BHK.' },
-  { at: '0:11', who: 'Preeti', agent: true, text: 'The 3 BHKs start at 1,850 sq ft. Would Saturday at 11 work for a site visit?' },
-  { at: '0:19', who: 'Ravi', text: 'Saturday 11 is fine.' },
-  { at: '0:22', who: 'Preeti', agent: true, text: 'Booked. I’m sending the location to your WhatsApp now.' },
-]
-
-function Wave() {
+/** Voice bars, drawn every frame from a few sine waves. */
+function Wave({ bars = 48, className }: { bars?: number; className: string }) {
   const ref = useRef<SVGSVGElement>(null)
   const still = useReducedMotion()
   useEffect(() => {
-    const bars = Array.from(ref.current?.querySelectorAll('rect') ?? [])
+    const rects = Array.from(ref.current?.querySelectorAll('rect') ?? [])
     let raf = 0
     const draw = (t: number) => {
-      bars.forEach((b, i) => {
-        const x = i / bars.length
-        const v = still ? 0.3 + 0.2 * Math.sin(x * 11) : 0.15 + 0.6 * Math.abs(Math.sin(t / 380 + x * 8)) * (0.5 + 0.5 * Math.sin(t / 1100 + x * 15))
-        const h = Math.max(2, v * 22)
-        b.setAttribute('y', String(12 - h / 2)); b.setAttribute('height', String(h))
+      rects.forEach((r, i) => {
+        const x = i / rects.length
+        const env = Math.sin(x * Math.PI)
+        const v = still ? 0.25 + 0.35 * env : (0.12 + 0.88 * Math.abs(Math.sin(t / 340 + x * 9)) * (0.45 + 0.55 * Math.sin(t / 1300 + x * 17))) * (0.35 + 0.65 * env)
+        const h = Math.max(3, Math.abs(v) * 100)
+        r.setAttribute('y', String(50 - h / 2)); r.setAttribute('height', String(h))
       })
       if (!still) raf = requestAnimationFrame(draw)
     }
@@ -65,72 +59,110 @@ function Wave() {
     return () => cancelAnimationFrame(raf)
   }, [still])
   return (
-    <svg ref={ref} className="lp-wave" viewBox="0 0 120 24" aria-hidden="true" preserveAspectRatio="none">
-      {Array.from({ length: 30 }, (_, i) => <rect key={i} x={i * 4} y="11" width="2" height="2" rx="1" />)}
+    <svg ref={ref} className={className} viewBox={`0 0 ${bars * 10} 100`} preserveAspectRatio="none" aria-hidden="true">
+      {Array.from({ length: bars }, (_, i) => <rect key={i} x={i * 10 + 2} y="48" width="6" height="4" rx="3" />)}
     </svg>
   )
 }
 
-function CallSheet() {
+const CALL = [
+  { who: 'agent', text: 'Namaste Ravi garu! Preeti from KONU, about IRA Moonglade.' },
+  { who: 'lead', text: 'Haan, cheppandi. 3 BHK kosam form fill chesa.' },
+  { who: 'agent', text: '3 BHKs start at 1,850 sq ft. Saturday 11 am site visit?' },
+  { who: 'lead', text: 'Saturday is perfect.' },
+]
+
+function Phone() {
   const still = useReducedMotion()
+  const [shown, setShown] = useState(still ? CALL.length + 1 : 0)
+  const [secs, setSecs] = useState(still ? 24 : 0)
+  useEffect(() => {
+    if (still) return
+    const step = setInterval(() => setShown((n) => (n > CALL.length + 2 ? 0 : n + 1)), 1500)
+    const tick = setInterval(() => setSecs((s) => s + 1), 1000)
+    return () => { clearInterval(step); clearInterval(tick) }
+  }, [still])
+  useEffect(() => { if (shown === 0) setSecs(0) }, [shown])
   return (
-    <figure className="lp-call" aria-label="An example call">
-      <header>
-        <div><b>Outgoing call to Ravi</b><span>Meta ad lead, called 38 s after the form</span></div>
-        <Wave />
-      </header>
-      <ol>
-        {CALL.map((l, i) => (
-          <motion.li key={i} data-agent={l.agent || undefined}
-            initial={still ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 + i * 0.55, duration: 0.4 }}>
-            <time>{l.at}</time><b>{l.who}</b><p>{l.text}</p>
-          </motion.li>
-        ))}
+    <div className="lp-phone" aria-label="An example call between a KONU agent and a buyer">
+      <div className="lp-phone-top">
+        <span className="lp-live"><i />Live call</span>
+        <time>0:{String(secs).padStart(2, '0')}</time>
+      </div>
+      <div className="lp-phone-who">
+        <span className="lp-avatar" aria-hidden="true">R</span>
+        <div><b>Ravi Kumar</b><span>Meta lead · IRA Moonglade</span></div>
+      </div>
+      <Wave bars={28} className="lp-phone-wave" />
+      <ol className="lp-bubbles">
+        <AnimatePresence initial={false}>
+          {CALL.slice(0, Math.min(shown, CALL.length)).map((l, i) => (
+            <motion.li key={i} data-who={l.who} layout={!still}
+              initial={{ opacity: 0, y: 12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 32 }}>{l.text}</motion.li>
+          ))}
+        </AnimatePresence>
       </ol>
-      <motion.figcaption initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 + CALL.length * 0.55 }}>
-        Outcome: site visit, Saturday 11:00. Saved to the lead with budget and BHK.
-      </motion.figcaption>
-    </figure>
+      <AnimatePresence>
+        {shown > CALL.length && (
+          <motion.p className="lp-booked" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            <CalendarCheck size={18} aria-hidden="true" />Site visit booked · Sat 11:00
+          </motion.p>
+        )}
+      </AnimatePresence>
+    </div>
   )
 }
 
 function Hero({ onSignIn }: { onSignIn: () => void }) {
   return (
     <section className="lp-hero" aria-labelledby="lp-title">
-      <div className="lp-hero-text">
-        <Greeting />
-        <h1 id="lp-title">KONU’s voice agents call every property enquiry within a minute, in Telugu, Hindi or English, and book the site visit.</h1>
-        <p className="lp-sub">They also answer every call to KONU’s numbers and work through campaign lists. This console is where the team sets them up and sees every call, lead and result.</p>
-        <button type="button" className="lp-btn" onClick={onSignIn}>Sign in</button>
+      <nav className="lp-nav" aria-label="KONU Voice">
+        <img src={logo} width="100" height="24" alt="KONU" className="vt-logo" />
+        <span>Voice</span>
+        <button type="button" className="lp-btn lp-btn-ghost" onClick={onSignIn}>Sign in</button>
+      </nav>
+      <div className="lp-hero-body">
+        <div className="lp-hero-text">
+          <Greeting />
+          <h1 id="lp-title">Every lead, called in under a minute.</h1>
+          <p className="lp-sub">AI voice agents for KONU that speak Telugu, Hindi and English, and book the site visit.</p>
+          <button type="button" className="lp-btn lp-btn-white" onClick={onSignIn}>Sign in to the console</button>
+        </div>
+        <Phone />
       </div>
-      <CallSheet />
+      <Wave bars={90} className="lp-hero-wave" />
     </section>
   )
 }
 
-// ---------------------------------------------------------------- what happens to an enquiry
+// ---------------------------------------------------------------- how it works
 
 const STEPS = [
-  { at: '0 s', title: 'An enquiry arrives', text: 'From a Meta or Google lead form, the website, a property portal or WhatsApp.' },
-  { at: '38 s', title: 'KONU calls', text: 'In the caller’s language, with the project’s facts, prices and visit slots.' },
-  { at: '3 min', title: 'The visit is booked', text: 'Into a free slot on the sales team’s calendar, with the location on WhatsApp.' },
-  { at: '3 min', title: 'The rep is told', text: 'With the summary, budget and BHK, so nobody asks the buyer twice.' },
+  { icon: Sparkles, at: '0 s', title: 'Lead comes in', text: 'Meta, Google, website, portal or WhatsApp' },
+  { icon: PhoneCall, at: '38 s', title: 'Agent calls', text: 'In the buyer’s language' },
+  { icon: CalendarCheck, at: '3 min', title: 'Visit booked', text: 'Straight onto the sales calendar' },
+  { icon: MessageCircle, at: '3 min', title: 'Rep notified', text: 'Summary, budget and BHK on WhatsApp' },
 ]
 
-function Timeline() {
+function How() {
   const ref = useRef<HTMLOListElement>(null)
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 85%', 'end 55%'] })
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 80%', 'end 60%'] })
   const scale = useTransform(scrollYProgress, [0, 1], [0, 1])
   return (
-    <section className="lp-section" aria-labelledby="lp-steps">
-      <h2 id="lp-steps">What happens to an enquiry</h2>
-      <ol className="lp-steps" ref={ref}>
-        <motion.span className="lp-steps-line" style={{ scaleX: scale }} aria-hidden="true" />
-        {STEPS.map((s, i) => (
-          <li key={i}><time>{s.at}</time><h3>{s.title}</h3><p>{s.text}</p></li>
-        ))}
-      </ol>
-      <p className="lp-fine">Times from a typical call. The first ring depends on how quickly the lead source sends the form.</p>
+    <section className="lp-dark" aria-labelledby="lp-how">
+      <div className="lp-wrap">
+        <h2 id="lp-how">From enquiry to site visit in three minutes</h2>
+        <ol className="lp-steps" ref={ref}>
+          <motion.span className="lp-steps-line" style={{ scaleX: scale }} aria-hidden="true" />
+          {STEPS.map((s) => (
+            <li key={s.title}>
+              <span className="lp-step-icon"><s.icon size={22} aria-hidden="true" /></span>
+              <time>{s.at}</time><h3>{s.title}</h3><p>{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   )
 }
@@ -138,89 +170,84 @@ function Timeline() {
 // ---------------------------------------------------------------- the console
 
 const LINES = [
-  { n: 1, state: 'Talking', who: 'Ravi Kumar', agent: 'Preeti', on: true },
-  { n: 2, state: 'Ringing', who: 'Sita Rao', agent: 'Arjun', on: true },
-  { n: 3, state: 'Talking', who: '+91 98444 44444', agent: 'Ira', on: true },
-  { n: 4, state: 'Free', who: '', agent: '', on: false },
+  { n: 1, who: 'Ravi Kumar', state: 'Talking · Preeti', on: 'talk' },
+  { n: 2, who: 'Sita Rao', state: 'Ringing · Arjun', on: 'ring' },
+  { n: 3, who: '+91 98444 44444', state: 'Talking · Ira', on: 'talk' },
+  { n: 4, who: 'Free', state: '', on: '' },
 ]
 
 function Console() {
+  const ref = useRef<HTMLDivElement>(null)
+  const still = useReducedMotion()
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'center center'] })
+  const rotateX = useTransform(scrollYProgress, [0, 1], [still ? 0 : 18, 0])
+  const scale = useTransform(scrollYProgress, [0, 1], [still ? 1 : 0.92, 1])
   return (
-    <section className="lp-section lp-console-sec" aria-labelledby="lp-console">
-      <div className="lp-console-text">
-        <h2 id="lp-console">One screen for every call</h2>
-        <p>Who is on each of the four lines right now, today’s calls against yesterday, the leads waiting for a callback, and every conversation with its recording, transcript and summary.</p>
-      </div>
-      <div className="lp-console" aria-label="The console, with example numbers">
-        <div className="lp-console-bar"><img src={logo} width="62" height="15" alt="" /><span>Today</span></div>
-        <dl className="lp-kpis">
-          {[['Calls', '126'], ['Answered', '61%'], ['Qualified', '18'], ['Visits booked', '9']].map(([k, v]) => (
-            <div key={k}><dt>{k}</dt><dd><Ticker value={v} /></dd></div>
-          ))}
-        </dl>
-        <ul className="lp-lines">
-          {LINES.map((l) => (
-            <li key={l.n} data-on={l.on || undefined}><span>Line {l.n}</span><i aria-hidden="true" /><b>{l.who || 'Free'}</b><em>{l.on ? `${l.state} with ${l.agent}` : ''}</em></li>
-          ))}
-        </ul>
+    <section className="lp-light" aria-labelledby="lp-console">
+      <div className="lp-wrap lp-center">
+        <h2 id="lp-console">Every call, live, on one screen</h2>
+        <p className="lp-sub-dark">Four lines, today’s numbers, every recording and summary.</p>
+        <div className="lp-persp" ref={ref}>
+          <motion.div className="lp-console" style={{ rotateX, scale }}>
+            <div className="lp-console-bar"><img src={logo} width="64" height="15" alt="" /><span>Today</span><span className="lp-live lp-live-dark"><i />3 on calls</span></div>
+            <dl className="lp-kpis">
+              {[['Calls', '126'], ['Answered', '61%'], ['Qualified', '18'], ['Visits booked', '9']].map(([k, v]) => (
+                <div key={k}><dt>{k}</dt><dd><Ticker value={v} /></dd></div>
+              ))}
+            </dl>
+            <ul className="lp-lines">
+              {LINES.map((l) => (
+                <li key={l.n} data-on={l.on || undefined}><span>Line {l.n}</span><i aria-hidden="true" /><b>{l.who}</b><em>{l.state}</em></li>
+              ))}
+            </ul>
+          </motion.div>
+        </div>
         <p className="lp-fine">Example numbers</p>
       </div>
     </section>
   )
 }
 
-// ---------------------------------------------------------------- incoming and outgoing
-
-function Directions() {
-  return (
-    <section className="lp-section" aria-labelledby="lp-dir">
-      <h2 id="lp-dir">Answers calls and makes them</h2>
-      <div className="lp-dir">
-        <div>
-          <h3>Incoming</h3>
-          <p>Every call to KONU’s numbers is answered, evenings and Sundays too. The agent remembers a returning caller, answers from the project’s facts and books the visit. A missed call is called back.</p>
-        </div>
-        <div>
-          <h3>Outgoing</h3>
-          <p>New enquiries are called within a minute. Campaigns work through an uploaded list inside calling hours, retry the ones who did not pick up, never use more than four lines, and skip anyone on the do-not-call list.</p>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// ---------------------------------------------------------------- hear it
+// ---------------------------------------------------------------- languages
 
 const SAMPLES = [
-  { key: 'te', name: 'Telugu', native: 'తెలుగు', src: 'audio/suresh.mp3', from: 17.96, to: 20.65 },
-  { key: 'hi', name: 'Hindi', native: 'हिंदी', src: 'audio/pooja.mp3', from: 29.59, to: 34.74 },
+  { key: 'te', native: 'తెలుగు', name: 'Telugu', src: 'audio/suresh.mp3', from: 17.96, to: 20.65 },
+  { key: 'hi', native: 'हिंदी', name: 'Hindi', src: 'audio/pooja.mp3', from: 29.59, to: 34.74 },
+  { key: 'en', native: 'English', name: 'Browser voice', say: 'Hello, this is KONU. Shall I book your site visit for Saturday at eleven?' },
 ]
 
-function Hear() {
+function Languages() {
   const audio = useRef<HTMLAudioElement | null>(null)
   const [playing, setPlaying] = useState<string | null>(null)
-  const stop = () => { audio.current?.pause(); setPlaying(null) }
+  const stop = () => { audio.current?.pause(); if ('speechSynthesis' in window) window.speechSynthesis.cancel(); setPlaying(null) }
   const play = (s: (typeof SAMPLES)[number]) => {
     if (playing === s.key) { stop(); return }
+    stop()
+    if (s.say) {
+      if (!('speechSynthesis' in window)) return
+      const u = new SpeechSynthesisUtterance(s.say); u.lang = 'en-IN'; u.onend = () => setPlaying(null)
+      window.speechSynthesis.speak(u); setPlaying(s.key); return
+    }
     const a = audio.current ?? (audio.current = new Audio())
-    a.pause()
     a.src = `${import.meta.env.BASE_URL}${s.src}`
-    a.currentTime = s.from
-    a.ontimeupdate = () => { if (a.currentTime >= s.to) stop() }
+    a.currentTime = s.from ?? 0
+    a.ontimeupdate = () => { if (a.currentTime >= (s.to ?? Infinity)) stop() }
     void a.play().then(() => setPlaying(s.key)).catch(() => setPlaying(null))
   }
-  useEffect(() => () => audio.current?.pause(), [])
+  useEffect(() => () => stop(), []) // eslint-disable-line react-hooks/exhaustive-deps -- stop on unmount only
   return (
-    <section className="lp-section" aria-labelledby="lp-hear">
-      <h2 id="lp-hear">Hear an agent</h2>
-      <p className="lp-lead">Agents switch language mid-call when the caller does. These are lines from sample calls.</p>
-      <div className="lp-hear">
-        {SAMPLES.map((s) => (
-          <button key={s.key} type="button" className="lp-play" aria-pressed={playing === s.key} onClick={() => play(s)}>
-            {playing === s.key ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
-            <span lang={s.key}>{s.native}</span><small>{s.name}</small>
-          </button>
-        ))}
+    <section className="lp-light lp-lang-sec" aria-labelledby="lp-lang">
+      <div className="lp-wrap">
+        <h2 id="lp-lang">Speaks the way Hyderabad speaks</h2>
+        <div className="lp-langs">
+          {SAMPLES.map((s) => (
+            <button key={s.key} type="button" className="lp-lang" aria-pressed={playing === s.key} onClick={() => play(s)} aria-label={`Play a ${s.key === 'en' ? 'English' : s.name} sample`}>
+              <span className="lp-lang-word" lang={s.key}>{s.native}</span>
+              <span className="lp-lang-play">{playing === s.key ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}{playing === s.key ? 'Playing' : 'Hear it'}</span>
+              {playing === s.key && <Wave bars={20} className="lp-lang-wave" />}
+            </button>
+          ))}
+        </div>
       </div>
     </section>
   )
@@ -240,20 +267,14 @@ export function Landing() {
   const open = () => setSigningIn(true)
   return (
     <div className="lp" id="main">
-      <nav className="lp-nav" aria-label="KONU Voice">
-        <img src={logo} width="92" height="22" alt="KONU" className="vt-logo" />
-        <span>Voice</span>
-        <button type="button" className="lp-btn lp-btn-quiet" onClick={open}>Sign in</button>
-      </nav>
       <Hero onSignIn={open} />
-      <Timeline />
+      <How />
       <Console />
-      <Directions />
-      <Hear />
+      <Languages />
       <footer className="lp-footer">
-        <img src={logo} width="92" height="22" alt="KONU" />
-        <p>KONU Voice is KONU’s own console, for the team at KONU (Kokku Proptech), Hyderabad. There is no sign-up.</p>
-        <button type="button" className="lp-btn lp-btn-light" onClick={open}>Sign in</button>
+        <p className="lp-footer-big">Ready when the next lead is.</p>
+        <button type="button" className="lp-btn lp-btn-white" onClick={open}>Sign in</button>
+        <small>KONU Voice is for the KONU (Kokku Proptech) team, Hyderabad.</small>
       </footer>
     </div>
   )
