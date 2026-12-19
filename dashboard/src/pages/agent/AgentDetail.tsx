@@ -5,7 +5,7 @@ import { Empty, Failed, Loading } from '../../app/states'
 import { ConfirmButton, Drawer, Field, SaveBar, Switch, useAction, useDraft } from '../../app/ui'
 import { agentAi } from '../../lib/agentAi'
 import {
-  archiveAgent, duplicateAgent, previewCompiled, restoreVersion, saveVersion, setAgentProjects, setTakingCalls, updateAgent, updateScript, useAgentDetail, useAgentMinutes, useAgentRefresh, useProjects,
+  archiveAgent, duplicateAgent, previewCompiled, publishAgent, restoreVersion, saveVersion, setAgentProjects, setTakingCalls, updateAgent, updateScript, useAgentDetail, useAgentMinutes, useAgentRefresh, useProjects,
   type AgentDetail as Detail,
 } from '../../lib/agents'
 import { JOB_NAME, STATUS_NAME } from '../../lib/db'
@@ -14,6 +14,7 @@ import { useOnline } from '../../lib/queries'
 import { go, Link } from '../../lib/router'
 import { voiceName } from '../../lib/voices'
 import { fill, LANGUAGE_NAME, type Job, type RuntimePayload } from '../../../supabase/functions/_shared/compile'
+import { TestCall } from '../../app/TestCall'
 import { ActionsTab, JobTab, OutcomesTab, ScriptTab, TrainingTab, VoiceTab } from './AgentTabs'
 
 export const TABS = [
@@ -60,8 +61,10 @@ function AgentHeader({ d, onRehearse }: { d: Detail; onRehearse: () => void }) {
   const minutes = useAgentMinutes(a.id)
   const { busy, run } = useAction()
   const live = a.status === 'live' && a.taking_calls
+  const [testing, setTesting] = useState(false)
   return (
     <header className="page-head agent-head">
+      {testing && <TestCall agent={a} onClose={() => setTesting(false)} />}
       <div>
         <p className="crumb"><Link to="/agents">AI agents</Link></p>
         <h1>{a.name} <span className="badge" data-status={a.status}>{live ? 'Live' : STATUS_NAME[a.status]}</span></h1>
@@ -72,9 +75,9 @@ function AgentHeader({ d, onRehearse }: { d: Detail; onRehearse: () => void }) {
           hint={a.published_version == null ? 'Publish first' : undefined}
           onChange={(on) => void run('take', async () => { await setTakingCalls(a, on); refresh(a.id) }, on ? 'Taking calls' : 'Paused: no new calls')} />
         <button type="button" className="btn" onClick={onRehearse}><MessageSquare size={16} aria-hidden="true" />Rehearse</button>
-        <button type="button" className="btn" disabled title="Test calls arrive with the n8n connection in phase 3"><Phone size={16} aria-hidden="true" />Test call</button>
+        <button type="button" className="btn" onClick={() => setTesting(true)}><Phone size={16} aria-hidden="true" />Test call</button>
         <button type="button" className="btn btn-primary" disabled={busy !== null}
-          onClick={() => void run('pub', async () => { const v = await saveVersion(a.id, { publish: true, note: 'Published from the console' }); refresh(a.id); return v }, 'Published. New calls use this version.')}>
+          onClick={() => void run('pub', async () => { const v = await publishAgent(a.id, 'Published from the console'); refresh(a.id); return v }, 'Published. New calls use this version.')}>
           <Send size={16} aria-hidden="true" />{busy === 'pub' ? 'Publishing…' : 'Publish'}
         </button>
       </div>

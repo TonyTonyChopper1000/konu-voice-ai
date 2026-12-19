@@ -15,8 +15,8 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 |---|---|---|
 | 1 | Database, sign-in lock, console shell (sidebar, top bar, live lines, notifications, ⌘K, themes) | **Done** |
 | 2 | Projects, agents (list, wizard, the 8 tabs), agent compiler | **Done** |
-| 3 | n8n contract: edge functions, signed calls, Realtime, the line guard wired in, test call | Next |
-| 4 | Conversations, Leads (pipeline, drawer), Incoming calls | |
+| 3 | n8n contract: edge functions, signed calls, Realtime, the line guard wired in, test call | **Built**: deploy and wire n8n to finish |
+| 4 | Conversations, Leads (pipeline, drawer), Incoming calls | Next |
 | 5 | Instant leads, Campaigns (lists, scheduler, retries) | |
 | 6 | Performance, Usage & cost, Home command center, notifications | |
 | 7 | Integrations, Settings (DNC, caller memory, notifications) | |
@@ -47,3 +47,12 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 - **`agent-runtime`** is written and tested but not deployed yet: it needs `supabase functions deploy agent-runtime --no-verify-jwt` and the `N8N_SHARED_SECRET` secret, done with phase 3.
 - **Test call** stays disabled until phase 3 connects n8n. Voice preview uses the browser's own speech and says so.
 - **Integrations** (Meta Ads, Google Ads, LinkedIn, YouTube, Instagram, Facebook, Gmail, Outlook, Teams, Calendar…) are planned for phase 7 as cards that ask for keys or OAuth and test the connection server-side; the `integrations` table already accepts any kind.
+
+## Phase 3 notes
+
+- **Contract:** `docs/n8n-contract.md` is the reference for the n8n side (payloads, signing snippets, event table).
+- **Decisions in the database:** `start_call` (agent live, DNC, calling window, lead, line) and `apply_call_event` (once-only events: call state, line, lead stage and captured fields, caller memory, notifications, DNC opt-out) are plpgsql, tested in `supabase/tests/access_test.sql`. Only the service role can run them.
+- **Edge functions:** `dispatch` (admin only: test call, call, agent.sync, ping), `n8n-events` (signed), `agent-runtime` (signed). Not deployed from here: they need a Supabase access token.
+- **Provider-agnostic:** nothing assumes Exotel, Plivo or Twilio. Once the existing workflow export and the provider are known, the n8n side is wrapped to post these events.
+- **Numbers** accept landlines and toll-free numbers (`any_e164`), so an incoming call to `040…` finds its agent.
+- **Housekeeping:** `konu_housekeeping()` every 5 minutes through pg_cron when it is available (frees stuck lines, forgets old nonces).

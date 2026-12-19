@@ -2,9 +2,10 @@
 import { Bot, Copy, MoreHorizontal, Pause, Phone, Play, Plus, Search, Trash2 } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Empty, Failed, Loading } from '../app/states'
+import { TestCall } from '../app/TestCall'
 import { useAction } from '../app/ui'
 import { useDismiss } from '../app/useDismiss'
-import { archiveAgent, duplicateAgent, saveVersion, setTakingCalls, useAgentRefresh, useAgents, type AgentCard } from '../lib/agents'
+import { archiveAgent, duplicateAgent, publishAgent, setTakingCalls, useAgentRefresh, useAgents, type AgentCard } from '../lib/agents'
 import { JOB_NAME, STATUS_NAME, type AgentJob } from '../lib/db'
 import { ago } from '../lib/format'
 import { useOnline } from '../lib/queries'
@@ -81,6 +82,7 @@ function AgentTile({ a }: { a: AgentCard }) {
   const refresh = useAgentRefresh()
   const { busy, run } = useAction()
   const [menu, setMenu] = useState(false)
+  const [testing, setTesting] = useState(false)
   const wrap = useRef<HTMLDivElement>(null)
   useDismiss(menu, () => setMenu(false), wrap)
   const projects = a.projects.map((p) => p.project?.name).filter(Boolean)
@@ -115,11 +117,12 @@ function AgentTile({ a }: { a: AgentCard }) {
       </ul>
       <div className="card-actions">
         {a.published_version == null
-          ? <button type="button" className="btn btn-small btn-primary" disabled={busy !== null} onClick={() => void run('pub', async () => { await saveVersion(a.id, { publish: true, note: 'First publish' }); refresh(a.id) }, `${a.name} is live`)}>{busy === 'pub' ? 'Publishing…' : 'Publish'}</button>
+          ? <button type="button" className="btn btn-small btn-primary" disabled={busy !== null} onClick={() => void run('pub', async () => { await publishAgent(a.id, 'First publish'); refresh(a.id) }, `${a.name} is live`)}>{busy === 'pub' ? 'Publishing…' : 'Publish'}</button>
           : live
             ? <button type="button" className="btn btn-small" disabled={busy !== null} onClick={() => void run('pause', async () => { await setTakingCalls(a, false); refresh(a.id) }, `${a.name} paused`)}><Pause size={15} aria-hidden="true" />Pause</button>
             : <button type="button" className="btn btn-small" disabled={busy !== null} onClick={() => void run('resume', async () => { await setTakingCalls(a, true); refresh(a.id) }, `${a.name} is taking calls`)}><Play size={15} aria-hidden="true" />Resume</button>}
-        <button type="button" className="btn btn-small" disabled title="Test calls arrive with the n8n connection in phase 3"><Phone size={15} aria-hidden="true" />Test call</button>
+        <button type="button" className="btn btn-small" onClick={() => setTesting(true)}><Phone size={15} aria-hidden="true" />Test call</button>
+        {testing && <TestCall agent={a} onClose={() => setTesting(false)} />}
         <Link to={`/agents/${a.id}`} className="btn btn-small">Open</Link>
       </div>
     </article>

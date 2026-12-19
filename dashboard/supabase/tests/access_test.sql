@@ -156,6 +156,77 @@ end $$;
 select pg_temp.check((select count(*) from public.agent_versions) = 0, 'another account sees no versions');
 reset role;
 
+-- Phase 3: the n8n contract
+update public.call_lines set state = 'idle', call_id = null, agent_id = null, lead_id = null, since = null;
+update public.settings set calling_window_start = '00:00', calling_window_end = '23:59:59', no_sundays = false;
+insert into public.numbers (id, e164, label, inbound_enabled) values ('00000000-0000-0000-0000-0000000000e1', '+914012345678', 'Main line', true);
+insert into public.agents (id, name, job, status, taking_calls, published_version, current_version, number_id)
+  values ('00000000-0000-0000-0000-0000000000a3', 'Live receptionist', 'inbound', 'live', true, 1, 2, '00000000-0000-0000-0000-0000000000e1');
+insert into public.agents (id, name, job) values ('00000000-0000-0000-0000-0000000000a4', 'Draft caller', 'instant');
+set role service_role;
+select pg_temp.check(public.start_call('{"agent_id": "00000000-0000-0000-0000-0000000000a4", "phone": "9811111111"}') ->> 'reason' = 'agent_not_live', 'a draft agent cannot place real calls');
+select pg_temp.check(public.start_call('{"agent_id": "00000000-0000-0000-0000-0000000000a3", "phone": "+919876543210"}') ->> 'reason' = 'dnc', 'start_call refuses a DNC number');
+select pg_temp.check(public.start_call('{"agent_id": "00000000-0000-0000-0000-0000000000a3", "phone": "123"}') ->> 'reason' = 'bad_phone', 'start_call refuses a bad number');
+create temp table test_call as select public.start_call('{"agent_id": "00000000-0000-0000-0000-0000000000a4", "phone": "9822222222", "test": true}') as r;
+select pg_temp.check((select (r ->> 'ok')::boolean and (r ->> 'test')::boolean and r ->> 'line_id' is not null from test_call), 'a test call works for a draft and takes a line');
+select pg_temp.check((select dry_run and lead_id is null from public.calls where id = (select (r ->> 'call_id')::uuid from test_call)), 'a test call is dry run and makes no lead');
+create temp table real_call as select public.start_call('{"agent_id": "00000000-0000-0000-0000-0000000000a3", "phone": "098333 33333", "source": "meta"}') as r;
+select pg_temp.check((select (r ->> 'ok')::boolean and r ->> 'phone' = '+919833333333' and (r ->> 'agent_version')::int = 1 from real_call), 'a real call goes out on the published version');
+select pg_temp.check((select source from public.leads where phone = '+919833333333') = 'meta', 'a real call makes its lead');
+update public.settings set calling_window_start = '00:00', calling_window_end = '00:00:01';
+select pg_temp.check(public.start_call('{"agent_id": "00000000-0000-0000-0000-0000000000a3", "phone": "9844444444"}') ->> 'reason' = 'outside_window', 'no real calls outside the calling window');
+update public.settings set calling_window_end = '23:59:59';
+-- the life of the real call
+create temp table rc as select (r ->> 'call_id')::uuid as id from real_call;
+select pg_temp.check((public.apply_call_event(jsonb_build_object('event', 'call.ringing', 'call_id', (select id from rc), 'provider_call_id', 'pv-1')) ->> 'ok')::boolean, 'ringing is applied');
+select pg_temp.check((select state from public.call_lines where call_id = (select id from rc)) = 'ringing', 'the line shows ringing');
+select pg_temp.check((public.apply_call_event('{"event": "call.ringing", "provider_call_id": "pv-1"}'::jsonb || jsonb_build_object('call_id', (select id from rc))) ->> 'duplicate')::boolean, 'a repeated event changes nothing');
+select public.apply_call_event('{"event": "call.answered", "provider_call_id": "pv-1", "at": "2026-12-19T10:00:00Z"}');
+select pg_temp.check((select status from public.calls where id = (select id from rc)) = 'in_progress', 'answered by provider call id');
+select pg_temp.check((select state from public.call_lines where call_id = (select id from rc)) = 'talking', 'the line shows talking');
+select public.apply_call_event('{"event": "call.ended", "provider_call_id": "pv-1", "at": "2026-12-19T10:03:00Z", "recording_url": "https://rec.example/1"}');
+select pg_temp.check((select status = 'completed' and duration_s = 180 from public.calls where id = (select id from rc)), 'ending works out status and duration');
+select pg_temp.check(not exists (select 1 from public.call_lines where call_id = (select id from rc)), 'ending frees the line');
+select pg_temp.check((select stage from public.leads where phone = '+919833333333') = 'contacted', 'an answered call moves the lead to contacted');
+select public.apply_call_event('{"event": "call.analyzed", "provider_call_id": "pv-1", "outcome": "qualified", "summary": "Wants a 3 BHK.", "extracted": {"name": "Ravi", "configuration": "3 BHK", "visit_at": "2026-12-21T05:30:00Z"}}');
+select pg_temp.check((select name = 'Ravi' and captured ->> 'configuration' = '3 BHK' and is_hot and stage = 'visit_scheduled' from public.leads where phone = '+919833333333'), 'analysis fills the lead and books the visit');
+select pg_temp.check((select count(*) from public.notifications where kind = 'visit_booked') = 1, 'a booked visit notifies');
+select pg_temp.check((select summary from public.caller_memory where phone = '+919833333333') = 'Wants a 3 BHK.', 'caller memory is kept');
+select pg_temp.check((select count(*) from public.lead_events where kind = 'call' and lead_id = (select id from public.leads where phone = '+919833333333')) = 1, 'the call lands on the lead timeline');
+-- an inbound call
+create temp table inb as select public.apply_call_event('{"event": "call.ringing", "direction": "inbound", "provider_call_id": "pv-2", "from": "+919833333333", "to": "+914012345678"}') as r;
+select pg_temp.check((select (r ->> 'accept')::boolean and r ->> 'agent_id' = '00000000-0000-0000-0000-0000000000a3' from inb), 'an inbound call goes to the agent on that number');
+select pg_temp.check((select r -> 'memory' ->> 'summary' from inb) = 'Wants a 3 BHK.', 'a returning caller comes with their memory');
+select public.apply_call_event('{"event": "call.analyzed", "provider_call_id": "pv-2", "opt_out": true}');
+select pg_temp.check(exists (select 1 from public.dnc where phone = '+919833333333' and source = 'call_opt_out'), 'opting out on a call adds the number to DNC');
+select public.apply_call_event('{"event": "call.ended", "provider_call_id": "pv-2"}');
+select pg_temp.check((select (public.apply_call_event('{"event": "call.ringing", "direction": "inbound", "provider_call_id": "pv-3", "from": "9855555555", "to": "+914099999999"}') ->> 'accept')::boolean) = false, 'a number with no agent is not answered');
+select pg_temp.check(public.any_e164('040 1234 5678') = '+914012345678' and public.any_e164('1800 123 4567') = '+9118001234567' and public.any_e164('123') is null and public.any_e164('+91 40 1234 5678') = '+914012345678' and public.any_e164('98111 11111') = '+919811111111', 'any_e164 handles landlines and mobiles');
+-- n8n trouble and odd input
+select pg_temp.check((public.apply_call_event('{"event": "call.answered", "provider_call_id": "nope"}') ->> 'ok')::boolean = false, 'an unknown call is refused, not invented');
+select pg_temp.check((select status from public.webhook_events where idempotency_key = 'nope:call.answered') = 'failed', 'the refusal is logged');
+select pg_temp.check((public.apply_call_event('{"event": "rm -rf"}') ->> 'ok')::boolean = false, 'unknown events are refused');
+select public.apply_call_event(jsonb_build_object('event', 'error', 'call_id', (select r ->> 'call_id' from test_call), 'message', 'Telephony down'));
+select pg_temp.check((select status = 'failed' from public.calls where id = (select (r ->> 'call_id')::uuid from test_call)), 'an n8n error fails its call');
+select pg_temp.check(not exists (select 1 from public.call_lines where state <> 'idle'), 'and every line is free again');
+select pg_temp.check((select count(*) from public.notifications where kind = 'n8n_failure') = 1, 'an n8n error notifies');
+select pg_temp.check((public.apply_call_event('{"event": "lead.created", "phone": "9866666666", "name": "Sita", "source": "meta", "ref": "fb-1"}') ->> 'lead_id') is not null, 'n8n can add a lead');
+select public.konu_housekeeping();
+reset role;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+do $$ begin
+  perform public.start_call('{"agent_id": "00000000-0000-0000-0000-0000000000a3", "phone": "9877777777"}');
+  raise exception 'FAILED: the browser could start a call directly';
+exception when insufficient_privilege then raise notice 'ok: even the admin''s browser cannot call start_call directly';
+end $$;
+do $$ begin
+  perform public.apply_call_event('{"event": "lead.created", "phone": "9877777777"}');
+  raise exception 'FAILED: the browser could post n8n events';
+exception when insufficient_privilege then raise notice 'ok: the browser cannot post n8n events';
+end $$;
+reset role;
+
 -- Realtime
 select pg_temp.check((select count(*) from pg_publication_tables where pubname = 'supabase_realtime') = 5, 'realtime covers the 5 live tables');
 

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useId } from 'react'
 import type { AgentNav, LeadHit, LineRow, NotificationRow } from './db'
 import { useAuth } from './auth'
 import { supabase } from './supabase'
@@ -14,13 +14,16 @@ export function useOnline() {
 export function useRealtime(table: string, keys: readonly (readonly unknown[])[], enabled: boolean) {
   const qc = useQueryClient()
   const id = JSON.stringify(keys)
+  // Each subscriber gets its own channel: two parts of one page watching the same table would
+  // otherwise share a name, and adding to an already-subscribed channel throws.
+  const own = useId()
   useEffect(() => {
     if (!enabled) return
-    const channel = supabase.channel(`rt-${table}-${id}`)
+    const channel = supabase.channel(`rt-${table}-${id}-${own}`)
       .on('postgres_changes', { event: '*', schema: 'public', table }, () => { keys.forEach((k) => qc.invalidateQueries({ queryKey: k })) })
       .subscribe()
     return () => { void supabase.removeChannel(channel) }
-  }, [table, id, enabled, qc])
+  }, [table, id, enabled, qc, own])
 }
 
 const must = <T,>(r: { data: T | null; error: { message: string } | null }): T => { if (r.error) throw new Error(r.error.message); return r.data as T }

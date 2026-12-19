@@ -5,6 +5,7 @@ import {
   compileAgent, loadCompileInput, sourceOf,
   type Actions, type AgentConfig, type Behaviour, type CaptureField, type Job, type JobConfig, type ProjectRow, type ScriptRow, type Voice,
 } from '../../supabase/functions/_shared/compile'
+import { dispatch } from './calls'
 import type { AgentStatus } from './db'
 import { useOnline, useRealtime } from './queries'
 import { supabase } from './supabase'
@@ -54,7 +55,7 @@ export async function brochureLink(path: string): Promise<string> {
 
 export type AgentCard = {
   id: string; name: string; role: string | null; job: Job; status: AgentStatus; taking_calls: boolean
-  primary_language: string; languages: string[]; voice: Voice; current_version: number; published_version: number | null
+  primary_language: string; languages: string[]; voice: Voice; config: AgentConfig; current_version: number; published_version: number | null
   updated_at: string; number: { e164: string; label: string } | null
   projects: { project: { id: string; name: string } | null }[]
   stats: { calls_today: number; leads_today: number; qualified_today: number; seconds_total: number }
@@ -69,7 +70,7 @@ export function useAgents() {
     enabled: online,
     queryFn: async () => {
       const [agents, stats] = await Promise.all([
-        supabase.from('agents').select('id, name, role, job, status, taking_calls, primary_language, languages, voice, current_version, published_version, updated_at, number:numbers(e164, label), projects:agent_projects(project:projects(id, name))').neq('status', 'archived').order('updated_at', { ascending: false }),
+        supabase.from('agents').select('id, name, role, job, status, taking_calls, primary_language, languages, voice, config, current_version, published_version, updated_at, number:numbers(e164, label), projects:agent_projects(project:projects(id, name))').neq('status', 'archived').order('updated_at', { ascending: false }),
         supabase.from('agent_stats').select('*'),
       ])
       const byAgent = new Map((must(stats) as (AgentCard['stats'] & { agent_id: string })[]).map((s) => [s.agent_id, s]))
@@ -212,6 +213,17 @@ export async function saveVersion(id: string, opts: { publish: boolean; note?: s
   const compiled = compileAgent({ ...input, version })
   const snapshot = { compiled, source: sourceOf(input) }
   return must(await supabase.rpc('save_agent_version', { p_agent: id, p_snapshot: snapshot, p_note: opts.note ?? null, p_publish: opts.publish })) as number
+}
+
+/**
+ * Publishes and tells n8n. The sync is a courtesy: n8n fetches the agent by version at call
+ * time anyway, so a failed sync (n8n not set up yet) never blocks publishing. It shows in the
+ * event log on Numbers & lines.
+ */
+export async function publishAgent(id: string, note: string): Promise<number> {
+  const version = await saveVersion(id, { publish: true, note })
+  void dispatch('agent_sync', { agent_id: id, version })
+  return version
 }
 
 /** The compiled payload for the working copy, as the call engine would get it with draft=1. */

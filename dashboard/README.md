@@ -2,7 +2,7 @@
 
 The control room for KONU's AI voice agents, for incoming calls and outgoing campaigns. n8n places and receives the calls; this console is where agents are set up and where every call, lead and result is kept (Supabase). One workspace, one admin login.
 
-It is being built in phases (see `docs/build-plan.md`). **Phases 1 and 2 are in:** the database, the sign-in lock, the console shell, Projects, and AI agents (list, new-agent wizard, the 8 agent tabs, rehearsal, versions and publishing). Home, Conversations, Leads and Performance still show the made-up **sample day** until their phases connect them to the database; each says so in a strip at the top.
+It is being built in phases (see `docs/build-plan.md`). **Phases 1–3 are in:** the database, the sign-in lock, the console shell, Projects, AI agents (list, new-agent wizard, the 8 agent tabs, rehearsal, versions and publishing), and the n8n connection (test calls, Numbers & lines, signed edge functions). Home, Conversations, Leads and Performance still show the made-up **sample day** until their phases connect them to the database; each says so in a strip at the top.
 
 ## Run it
 
@@ -19,7 +19,7 @@ To look around locally without signing in, add `VITE_DEV_SKIP_AUTH=true` to `.en
 
 ## Set up Supabase (once)
 
-1. **Apply the schema.** In the Supabase dashboard open SQL Editor and run each file in `supabase/migrations/` in name order (`…0001_konu_core.sql`, `…0002_api_grants.sql`, `…0003_agents.sql`). Or with the CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
+1. **Apply the schema.** In the Supabase dashboard open SQL Editor and run each file in `supabase/migrations/` in name order (`…0001_konu_core.sql`, `…0002_api_grants.sql`, `…0003_agents.sql`, `…0004_n8n.sql`). Or with the CLI: `npx supabase link --project-ref <ref>` then `npx supabase db push`.
 2. **Turn on the sign-up lock.** Authentication, Hooks, add a *Before User Created* hook, type *Postgres*, schema `public`, function `hook_before_user_created`. From then on Supabase refuses to create any account except the allowed one.
 3. **Sign-in methods.** Authentication, Sign In / Providers: keep Email on. For Google, turn on Google and paste a Google OAuth client ID and secret (Google Cloud console, OAuth client for a web app, redirect URI `https://<ref>.supabase.co/auth/v1/callback`).
 4. **Addresses.** Authentication, URL Configuration: set Site URL to the console's address and add it (and `http://localhost:5173` for local work) to Redirect URLs.
@@ -36,6 +36,19 @@ The recordings ship with open-source stand-in voices. To switch:
 3. Redeploy.
 
 The build asks Sarvam (Bulbul v3) for every line in `src/data/conversations.json` and replaces the recordings. Lines are kept between builds, so a line that has not changed is not paid for twice. If Sarvam cannot be reached, the stand-in voices stay. Change who speaks with `voices` in the same file. The key is used only while building and never reaches the browser.
+
+## Connect n8n (calls)
+
+1. Make a long random secret (`openssl rand -hex 32`). In Supabase: Edge Functions, Secrets, add `N8N_SHARED_SECRET`. In n8n, save the same value as `KONU_SECRET`.
+2. Deploy the functions (needs the Supabase CLI logged in, `npx supabase login`):
+   ```
+   npx supabase link --project-ref <ref>
+   npx supabase functions deploy agent-runtime --no-verify-jwt
+   npx supabase functions deploy n8n-events --no-verify-jwt
+   npx supabase functions deploy dispatch
+   ```
+3. In n8n, build the webhooks and events described in `docs/n8n-contract.md`.
+4. In the console, open Numbers & lines: check the n8n address, click Check connection, add your KONU numbers, then try a Test call from an agent.
 
 ## Claude in the agent builder
 
@@ -69,6 +82,9 @@ To let Claude Haiku 5.5 take the questions it cannot count, add `ANTHROPIC_API_K
 | KONU templates, voices | `src/lib/templates.ts`, `src/lib/voices.ts` |
 | The agent compiler (shared with the edge function) | `supabase/functions/_shared/compile.ts` |
 | What n8n fetches before a call (signed) | `supabase/functions/agent-runtime/` |
+| Console → n8n, and n8n → console | `supabase/functions/dispatch/`, `supabase/functions/n8n-events/`, logic in `supabase/functions/_shared/` and `…0004_n8n.sql` |
+| The n8n contract | `docs/n8n-contract.md` |
+| Numbers & lines, test calls | `src/pages/Numbers.tsx`, `src/app/TestCall.tsx`, `src/lib/calls.ts` |
 | Claude for the agent builder | `api/agent-ai.js`, `src/lib/agentAi.ts` |
 | Colours for light and dark | `src/styles/tokens.css` |
 | Phone numbers (+91), India time and ₹ | `src/lib/phone.ts`, `src/lib/format.ts` |

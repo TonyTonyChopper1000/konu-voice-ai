@@ -10,6 +10,7 @@ import { Today } from '../pages/Today'
 import { AgentDetailPage } from '../pages/agent/AgentDetail'
 import { AgentsPage } from '../pages/Agents'
 import { NewAgentPage } from '../pages/NewAgent'
+import { NumbersPage } from '../pages/Numbers'
 import { ProjectPage, ProjectsPage } from '../pages/Projects'
 import { Planned, SampleNote } from './Planned'
 
@@ -51,11 +52,7 @@ export const ROUTES: Route[] = [
 
   { pattern: '/projects', title: () => 'Projects', render: () => <ProjectsPage /> },
   { pattern: '/projects/:id', title: (p) => (p.id === 'new' ? 'New project' : 'Project'), render: (p) => <ProjectPage id={p.id} /> },
-  { pattern: '/numbers', ...planned('Numbers & lines', 3, 'KONU numbers and the 4 calling lines.', [
-    'Each number: label, type, assigned agent, inbound on or off',
-    'Line monitor: the 4 lines live',
-    'Consented contacts only, the calling window, automatic DNC on opt-out, TRAI DND and DLT',
-  ]) },
+  { pattern: '/numbers', title: () => 'Numbers & lines', render: () => <NumbersPage /> },
   { pattern: '/usage', ...planned('Usage & cost', 6, 'Minutes and spend. Nothing to buy here.', [
     'Minutes by agent, campaign and day',
     'Telephony, voice and AI cost per call, from the rates in Settings',

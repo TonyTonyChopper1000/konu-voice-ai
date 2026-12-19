@@ -265,3 +265,27 @@ ul.chips li { padding: 4px 10px; border-radius: 7px; background: var(--wash); fo
 
 .pin { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; }
 @media (max-width: 860px) { .pin { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------------------------------------------------------------- calls and numbers */
+
+.gap { gap: 14px; }
+.call-steps { display: grid; gap: 6px; padding: 0; list-style: none; }
+.call-steps li { display: flex; align-items: center; gap: 10px; min-height: 34px; color: var(--soft); }
+.call-steps li span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--wash); font-size: 12px; font-weight: 700; }
+.call-steps li[data-done] { color: var(--ink); }
+.call-steps li[data-done] span { background: var(--good-wash); color: var(--good); }
+.call-steps li[data-now] { color: var(--ink); font-weight: 600; }
+.call-steps li[data-now] span { background: var(--accent); color: var(--on-accent); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px var(--blue-faint); } }
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.way, .good-text, .bad-text { display: inline-flex; align-items: center; gap: 5px; }
+.good-text { color: var(--good); }
+.bad-text { color: var(--bad); }
+.setup { margin-top: 14px; }
+.setup summary { cursor: pointer; color: var(--deep); font-weight: 600; }
+.setup ol { margin-top: 10px; }
+.bullets.numbered { list-style: decimal; }
+.panel code { padding: 1px 5px; border-radius: 5px; background: var(--wash); font-size: 13px; }
+.panel h2 .badge { margin-left: 4px; }
+@media (prefers-reduced-motion: reduce) { .call-steps li[data-now] span, .spin { animation: none; } }
