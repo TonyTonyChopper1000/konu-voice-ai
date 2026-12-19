@@ -1,11 +1,11 @@
-// Numbers & lines: KONU's phone numbers, the 4 lines live, and the connection to n8n.
-import { Activity, ArrowDownLeft, ArrowUpRight, CheckCircle2, Hash, Plug, Plus, Trash2, XCircle } from 'lucide-react'
+// Numbers & lines: KONU's phone numbers and the 4 lines live. The calling engine's settings are in Settings → Advanced.
+import { Activity, Hash, Plug, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { LineSlots } from '../app/LiveLines'
 import { Empty, Failed, Loading } from '../app/states'
-import { ConfirmButton, Drawer, Field, SaveBar, Switch, useAction, useDraft, useToast } from '../app/ui'
-import { anyE164, deleteNumber, dispatch, saveN8n, saveNumber, useN8n, useNumberList, useRecentEvents, type NumberRow } from '../lib/calls'
-import { ago, showDateTime } from '../lib/format'
+import { SectionHead } from '../app/kit'
+import { ConfirmButton, Drawer, Field, Switch, useAction } from '../app/ui'
+import { anyE164, deleteNumber, saveNumber, useN8n, useNumberList, type NumberRow } from '../lib/calls'
 import { showPhone } from '../lib/phone'
 import { useLines, useOnline } from '../lib/queries'
 import { Link } from '../lib/router'
@@ -20,15 +20,14 @@ export function NumbersPage() {
       <header className="page-head">
         <div>
           <h1>Numbers & lines</h1>
-          <p>KONU's phone numbers, the 4 calling lines right now, and the connection to n8n, which places and answers the calls.</p>
+          <p>KONU's phone numbers and the 4 calling lines right now.</p>
         </div>
+        {online && <EngineChip />}
       </header>
-      {!online ? <section className="part"><Empty icon={Hash} title="Not connected" text="Sign in to manage numbers and the n8n connection." /></section> : (
+      {!online ? <section className="part"><Empty icon={Hash} title="Not connected" text="Sign in to manage numbers." /></section> : (
         <>
           <Lines />
-          <Connection />
           <Numbers />
-          <Events />
         </>
       )}
     </div>
@@ -40,63 +39,9 @@ function Lines() {
   const busy = (lines.data ?? []).filter((l) => l.state !== 'idle').length
   return (
     <section className="part panel" aria-labelledby="lines-h">
-      <h2 id="lines-h"><Activity size={17} aria-hidden="true" /> Lines <span className="muted">{busy} of {lines.data?.length ?? 4} busy</span></h2>
+      <SectionHead id="lines-h" icon={Activity} title="Lines" count={`${busy} of ${lines.data?.length ?? 4} busy`}
+        tip="At most 4 calls run at once, inbound and outbound together. A 5th dial waits in its queue; a 5th incoming caller is told the lines are busy. A line stuck for 15 minutes is freed automatically." />
       {lines.isPending ? <Loading rows={2} /> : lines.isError ? <Failed what="the lines" retry={() => lines.refetch()} /> : <LineSlots lines={lines.data} />}
-      <p className="muted small">At most 4 calls run at once, inbound and outbound together. A 5th dial waits in its queue; a 5th incoming caller is told the lines are busy. A line stuck for 15 minutes is freed automatically.</p>
-    </section>
-  )
-}
-
-function Connection() {
-  const n8n = useN8n()
-  const qc = useQueryClient()
-  const toast = useToast()
-  const { busy, run } = useAction()
-  const start = { enabled: n8n.data?.enabled ?? false, base_url: n8n.data?.config.base_url ?? '', webhook_path: n8n.data?.config.webhook_path ?? '/webhook/konu' }
-  const [d, setD, changed] = useDraft(start)
-  const save = () => run('save', async () => {
-    const base = d.base_url.trim().replace(/\/+$/, '')
-    if (base && !base.startsWith('https://')) throw new Error('The n8n address must start with https://')
-    await saveN8n({ enabled: d.enabled, config: { ...n8n.data?.config, base_url: base, webhook_path: d.webhook_path.trim() || '/webhook/konu' } })
-    await qc.invalidateQueries({ queryKey: ['integrations', 'n8n'] })
-  }, 'n8n settings saved')
-  const ping = () => run('ping', async () => {
-    const r = await dispatch('ping')
-    await qc.invalidateQueries({ queryKey: ['integrations', 'n8n'] })
-    await qc.invalidateQueries({ queryKey: ['webhook_events'] })
-    if (r.ok) toast(`n8n answered in ${r.ms} ms`)
-    else throw new Error(r.error ?? 'n8n did not answer')
-  })
-
-  if (n8n.isPending) return <section className="part"><Loading rows={3} /></section>
-  if (n8n.isError) return <section className="part"><Failed what="the n8n settings" retry={() => n8n.refetch()} /></section>
-  const last = n8n.data
-  return (
-    <section className="part panel" aria-labelledby="n8n-h">
-      <h2 id="n8n-h"><Plug size={17} aria-hidden="true" /> n8n connection
-        {last?.last_ok_at && !last.last_error ? <span className="badge" data-status="live">Answered {ago(last.last_ok_at)}</span>
-          : last?.last_error ? <span className="badge" data-status="paused">Problem</span> : <span className="badge">Not checked</span>}
-      </h2>
-      <div className="form-grid">
-        <Field label="n8n address" hint="Your n8n cloud address, without a path.">{(id) => <input id={id} type="url" value={d.base_url} onChange={(e) => setD({ ...d, base_url: e.target.value })} placeholder="https://konuproptech.app.n8n.cloud" />}</Field>
-        <Field label="Webhook path" hint="Where the KONU webhooks live in n8n. Use /webhook-test/konu while testing a workflow in the editor.">{(id) => <input id={id} className="mono" value={d.webhook_path} onChange={(e) => setD({ ...d, webhook_path: e.target.value })} />}</Field>
-        <Switch label="Send calls to n8n" hint="Off: nothing is sent, test calls and publishing still work in the console." checked={d.enabled} onChange={(v) => setD({ ...d, enabled: v })} />
-        <div className="row">
-          <button type="button" className="btn" disabled={busy !== null || changed} onClick={() => void ping()} title={changed ? 'Save first' : undefined}>{busy === 'ping' ? 'Checking…' : 'Check connection'}</button>
-        </div>
-      </div>
-      {last?.last_error && <p className="notice-line bad"><XCircle size={15} aria-hidden="true" /> {last.last_error}</p>}
-      <details className="setup">
-        <summary>How to connect n8n</summary>
-        <ol className="bullets numbered">
-          <li>Pick a long random secret (e.g. run <code>openssl rand -hex 32</code>). Save it in Supabase: <code>npx supabase secrets set N8N_SHARED_SECRET=…</code>, and in n8n as a credential or variable named <code>KONU_SECRET</code>.</li>
-          <li>Deploy the three edge functions: <code>agent-runtime</code>, <code>n8n-events</code> (both with <code>--no-verify-jwt</code>) and <code>dispatch</code>.</li>
-          <li>In n8n, add webhooks for <code>call.start</code>, <code>agent.sync</code> and <code>ping</code> under the path above. Each one checks the <code>X-Konu-Signature</code> header first.</li>
-          <li>When the call starts, n8n fetches the agent from <code>runtime_url</code>. As the call goes on, it posts <code>call.ringing</code>, <code>call.answered</code>, <code>call.ended</code> and <code>call.analyzed</code> to <code>events_url</code>, all signed.</li>
-          <li>Click Check connection. The full contract, with examples, is in <code>dashboard/docs/n8n-contract.md</code>.</li>
-        </ol>
-      </details>
-      <SaveBar show={changed} busy={busy === 'save'} onSave={() => void save()} onReset={() => setD(start)} />
     </section>
   )
 }
@@ -121,12 +66,11 @@ function Numbers() {
 
   return (
     <section className="part panel" aria-labelledby="numbers-h">
-      <div className="row between">
-        <h2 id="numbers-h"><Hash size={17} aria-hidden="true" /> Numbers</h2>
-        <button type="button" className="btn btn-small" onClick={() => setEditing({ e164: '', label: '', kind: 'landline', inbound_enabled: true })}><Plus size={15} aria-hidden="true" />Add a number</button>
-      </div>
+      <SectionHead id="numbers-h" icon={Hash} title="Numbers" count={numbers.data?.length}
+        actions={numbers.data?.length ? <button type="button" className="btn btn-small" onClick={() => setEditing({ e164: '', label: '', kind: 'landline', inbound_enabled: true })}><Plus size={15} aria-hidden="true" />Add a number</button> : null} />
       {numbers.isPending ? <Loading rows={2} /> : numbers.isError ? <Failed what="the numbers" retry={() => numbers.refetch()} />
-        : numbers.data.length === 0 ? <p className="muted">No numbers yet. Add the KONU number your telephony provider gave you, then pick it on an inbound agent's Job tab.</p> : (
+        : numbers.data.length === 0 ? <Empty icon={Hash} title="No numbers yet" text="Add the KONU number your telephony provider gave you, then pick it on an inbound agent's Job tab."
+            action={<button type="button" className="btn btn-primary" onClick={() => setEditing({ e164: '', label: '', kind: 'landline', inbound_enabled: true })}><Plus size={16} aria-hidden="true" />Add a number</button>} /> : (
           <table className="table">
             <thead><tr><th>Name</th><th>Number</th><th>Type</th><th>Answered by</th><th>Incoming</th><th><span className="sr-only">Edit</span></th></tr></thead>
             <tbody>
@@ -158,8 +102,8 @@ function Numbers() {
                 {Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             )}</Field>
-            <Field label="Provider" hint="The telephony provider n8n uses for it (Exotel, Plivo, Twilio…).">{(id) => <input id={id} value={editing.provider ?? ''} onChange={(e) => setEditing({ ...editing, provider: e.target.value || null })} />}</Field>
-            <Field label="Provider reference" hint="Optional: the provider's id for this number, if n8n needs it.">{(id) => <input id={id} className="mono" value={editing.provider_ref ?? ''} onChange={(e) => setEditing({ ...editing, provider_ref: e.target.value || null })} />}</Field>
+            <Field label="Provider" hint="The telephony provider for it (Exotel, Plivo, Twilio…).">{(id) => <input id={id} value={editing.provider ?? ''} onChange={(e) => setEditing({ ...editing, provider: e.target.value || null })} />}</Field>
+            <Field label="Provider reference" hint="Optional: the provider's id for this number.">{(id) => <input id={id} className="mono" value={editing.provider_ref ?? ''} onChange={(e) => setEditing({ ...editing, provider_ref: e.target.value || null })} />}</Field>
             <Switch label="Answer incoming calls" checked={editing.inbound_enabled ?? true} onChange={(v) => setEditing({ ...editing, inbound_enabled: v })} />
           </form>
         </Drawer>
@@ -168,27 +112,13 @@ function Numbers() {
   )
 }
 
-function Events() {
-  const events = useRecentEvents()
+/** Calling engine: Connected / Problem / Not checked. The settings are in Settings → Advanced. */
+function EngineChip() {
+  const e = useN8n()
+  const state = e.data?.last_error ? 'problem' : e.data?.last_ok_at ? 'ok' : 'unknown'
   return (
-    <section className="part panel" aria-labelledby="events-h">
-      <h2 id="events-h">Recent messages with n8n</h2>
-      {events.isPending ? <Loading rows={3} /> : events.isError ? <Failed what="the messages" retry={() => events.refetch()} />
-        : events.data.length === 0 ? <p className="muted">Nothing yet. Messages both ways show here: calls sent to n8n, and what n8n reports back.</p> : (
-          <table className="table">
-            <thead><tr><th>When</th><th>Way</th><th>Message</th><th>Result</th></tr></thead>
-            <tbody>
-              {events.data.map((e) => (
-                <tr key={e.id}>
-                  <td title={showDateTime(e.created_at)}>{ago(e.created_at)}</td>
-                  <td>{e.direction === 'out' ? <span className="way"><ArrowUpRight size={14} aria-hidden="true" />To n8n</span> : <span className="way"><ArrowDownLeft size={14} aria-hidden="true" />From n8n</span>}</td>
-                  <td className="mono">{e.event}{e.attempts > 1 ? ` ×${e.attempts}` : ''}</td>
-                  <td>{e.status === 'failed' ? <span className="bad-text"><XCircle size={14} aria-hidden="true" /> {e.error ?? 'Failed'}</span> : <span className="good-text"><CheckCircle2 size={14} aria-hidden="true" /> {e.status}</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-    </section>
+    <span className="engine-chip" data-state={state} title="Calling engine settings are in Settings → Advanced">
+      <Link to="/settings#advanced"><Plug size={14} aria-hidden="true" /><i aria-hidden="true" />Calling engine: {state === 'ok' ? 'Connected' : state === 'problem' ? 'Problem' : 'Not checked'}</Link>
+    </span>
   )
 }

@@ -1,37 +1,32 @@
 // Home: the command center. What is happening now, how today compares with yesterday, and what needs someone.
-import { AlertTriangle, ArrowRight, Bot, Clock, Flame, Megaphone, MessagesSquare, PhoneMissed, Timer, Zap } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Bot, CheckCircle2, Clock, Flame, Megaphone, MessagesSquare, PhoneCall, PhoneMissed, Timer, Zap } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { CallDrawer, CallsTable } from '../app/calls'
 import { Kpi } from '../app/charts'
 import { LineSlots } from '../app/LiveLines'
+import { SectionHead } from '../app/kit'
 import { Empty, Failed, Loading } from '../app/states'
 import { Theatre } from '../components/Theatre'
-import { useAdmin } from '../lib/auth'
-import { duration, inr, showDay } from '../lib/format'
+import { duration, inr } from '../lib/format'
 import { useLines, useOnline } from '../lib/queries'
 import { delta, rate, useHome } from '../lib/reports'
 import { useCallFeed } from '../lib/results'
 import { Link } from '../lib/router'
 
-const greeting = () => {
-  const h = Number(new Intl.DateTimeFormat('en-IN', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Kolkata' }).format(new Date()))
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
-}
-
-function Attention({ to, icon: Icon, count, text, tone = 'warn' }: { to: string; icon: typeof Clock; count: number; text: ReactNode; tone?: 'warn' | 'bad' }) {
+/** One thing waiting on the admin: what it is, and a button that goes and fixes it. */
+function Attention({ to, icon: Icon, count, text, tone = 'warn', action = 'Open', showCount = true }: { to: string; icon: typeof Clock; count: number; text: ReactNode; tone?: 'warn' | 'bad'; action?: string; showCount?: boolean }) {
   if (!count) return null
   return (
-    <li data-tone={tone}>
-      <Link to={to} className="attention">
-        <Icon size={18} aria-hidden="true" /><b className="num">{count}</b><span>{text}</span><ArrowRight size={16} aria-hidden="true" className="muted" />
-      </Link>
+    <li className="attention-row" data-tone={tone}>
+      <span className="attention-icon" aria-hidden="true"><Icon size={17} /></span>
+      <span className="attention-text">{showCount && <b className="num">{count} </b>}{text}</span>
+      <Link to={to} className="btn btn-small attention-go">{action}<ArrowRight size={15} aria-hidden="true" /></Link>
     </li>
   )
 }
 
 export function HomePage() {
   const online = useOnline()
-  const { email } = useAdmin()
   const home = useHome()
   const lines = useLines()
   const recent = useCallFeed({ days: 1 }, 0)
@@ -43,36 +38,32 @@ export function HomePage() {
     <div className="page">
       <h1 className="sr-only">Home</h1>
       <Theatre />
-      <header className="page-head home-head">
-        <div>
-          <h2 className="greeting">{greeting()}{email ? `, ${email.split('@')[0]}` : ''}</h2>
-          <p>{showDay(new Date())} · India time</p>
-        </div>
-        <div className="head-actions">
-          <Link to="/agents/new" className="btn"><Bot size={16} aria-hidden="true" />New agent</Link>
-          <Link to="/campaigns/new" className="btn btn-primary"><Megaphone size={16} aria-hidden="true" />New campaign</Link>
-        </div>
-      </header>
+      <div className="home-actions">
+        <Link to="/agents/new" className="btn"><Bot size={16} aria-hidden="true" />New agent</Link>
+        <Link to="/campaigns/new" className="btn btn-primary"><Megaphone size={16} aria-hidden="true" />New campaign</Link>
+      </div>
       {!online ? <section className="part"><Empty icon={Zap} title="Not connected" text="Sign in to see today's calls." /></section>
         : home.isPending ? <section className="part"><Loading rows={5} /></section>
         : home.isError || !h ? <section className="part"><Failed what="today's numbers" retry={() => home.refetch()} /></section>
         : (
           <>
-            <section className="part tiles" aria-label="Today so far, against yesterday at this time">
-              <Kpi label="Calls today" value={h.today.calls} change={delta(h.today.calls, h.yesterday.calls)} hint="vs yesterday so far" />
-              <Kpi label="Answered" value={h.today.calls ? `${rate(h.today.answered, h.today.calls)}%` : '—'} hint={`${h.today.answered} people`} change={delta(h.today.answered, h.yesterday.answered)} />
-              <Kpi label="Qualified" value={h.today.qualified} change={delta(h.today.qualified, h.yesterday.qualified)} />
-              <Kpi label="Visits booked" value={h.today.visits} change={delta(h.today.visits, h.yesterday.visits)} />
-              <Kpi label="New leads" value={h.leads_today} change={delta(h.leads_today, h.leads_yesterday)} />
-              <Kpi label="Talk time" value={duration(h.today.seconds)} hint={`${inr(h.today.cost)} spent`} />
+            <section className="part" aria-label="Today so far, against yesterday at this time">
+              <div className="kpi-row">
+                <Kpi label="Calls today" value={h.today.calls} change={delta(h.today.calls, h.yesterday.calls)} vs="vs yesterday" />
+                <Kpi label="Answered" value={`${rate(h.today.answered, h.today.calls)}%`} change={delta(h.today.answered, h.yesterday.answered)} vs="vs yesterday" />
+                <Kpi label="Qualified" value={h.today.qualified} change={delta(h.today.qualified, h.yesterday.qualified)} vs="vs yesterday" />
+                <Kpi label="Visits booked" value={h.today.visits} change={delta(h.today.visits, h.yesterday.visits)} vs="vs yesterday" />
+                <Kpi label="New leads" value={h.leads_today} change={delta(h.leads_today, h.leads_yesterday)} vs="vs yesterday" />
+                <Kpi label="Talk time" value={duration(h.today.seconds)} hint={`${inr(h.today.cost)} spent`} />
+              </div>
             </section>
 
             <div className="two-col home-grid">
               <section className="part panel" aria-labelledby="att-h">
-                <h2 id="att-h"><AlertTriangle size={17} aria-hidden="true" /> Needs you {items ? <span className="muted">{items}</span> : null}</h2>
-                {items === 0 ? <p className="muted">All clear. Nothing is waiting on you right now.</p> : (
+                <SectionHead id="att-h" icon={AlertTriangle} title="Needs you" count={items || null} />
+                {items === 0 ? <p className="all-clear"><CheckCircle2 size={18} aria-hidden="true" />All clear. Nothing is waiting on you right now.</p> : (
                   <ul className="attention-list">
-                    <Attention to="/agents" icon={Bot} count={h.live_agents ? 0 : 1} tone="bad" text="No agent is live: nothing will be called or answered. Publish one and turn on Taking calls." />
+                    <Attention to="/agents" icon={Bot} count={h.live_agents ? 0 : 1} tone="bad" showCount={false} action="Publish an agent" text="No agent is live, so nothing will be called or answered." />
                     <Attention to="/incoming" icon={Clock} count={h.callbacks_late} tone="bad" text={`callback${h.callbacks_late === 1 ? ' is' : 's are'} overdue`} />
                     <Attention to="/leads" icon={Flame} count={h.hot_waiting} text={`hot lead${h.hot_waiting === 1 ? '' : 's'} not called in 2 days`} />
                     <Attention to="/incoming" icon={PhoneMissed} count={h.missed_waiting} text={`caller${h.missed_waiting === 1 ? '' : 's'} who did not get through`} />
@@ -85,7 +76,7 @@ export function HomePage() {
               </section>
 
               <section className="part panel" aria-labelledby="now-h">
-                <h2 id="now-h"><Zap size={17} aria-hidden="true" /> Right now</h2>
+                <SectionHead id="now-h" icon={Zap} title="Right now" />
                 {lines.data ? <LineSlots lines={lines.data} /> : <Loading rows={2} />}
                 <p className="muted small">{h.queue ? <><Link to="/instant" className="link">{h.queue} in the instant queue</Link>. </> : 'Instant queue empty. '}{h.live_agents} agent{h.live_agents === 1 ? '' : 's'} taking calls.</p>
               </section>
@@ -93,7 +84,7 @@ export function HomePage() {
 
             {h.campaigns.length > 0 && (
               <section className="part panel" aria-labelledby="camps-h">
-                <h2 id="camps-h"><Megaphone size={17} aria-hidden="true" /> Campaigns</h2>
+                <SectionHead id="camps-h" icon={Megaphone} title="Campaigns" count={h.campaigns.length} />
                 <ul className="queue">
                   {h.campaigns.map((c) => {
                     const done = c.reached + c.not_reached + c.skipped_dnc
@@ -110,8 +101,8 @@ export function HomePage() {
             )}
 
             <section className="part panel flush-x" aria-labelledby="recent-h">
-              <div className="row between pad-x"><h2 id="recent-h">Latest calls</h2><Link to="/conversations" className="link small">All conversations</Link></div>
-              {recent.isPending ? <Loading rows={3} /> : !recent.data?.rows.length ? <p className="muted pad-x">No calls today yet.</p>
+              <div className="pad-x"><SectionHead id="recent-h" icon={PhoneCall} title="Latest calls" actions={<Link to="/conversations" className="btn btn-small btn-ghost">All conversations<ArrowRight size={15} aria-hidden="true" /></Link>} /></div>
+              {recent.isPending ? <Loading rows={3} /> : !recent.data?.rows.length ? <Empty size="inline" icon={PhoneCall} title="No calls today yet" text="Calls show here as soon as they finish." action={<Link to="/agents" className="btn btn-primary"><PhoneCall size={16} aria-hidden="true" />Make a test call</Link>} />
                 : <CallsTable rows={recent.data.rows.slice(0, 8)} onOpen={setOpenCall} />}
             </section>
           </>

@@ -1,14 +1,19 @@
 // Settings: how KONU Voice behaves everywhere. Calling rules, compliance wording, notifications,
 // caller memory, the do-not-call list, the rules every agent follows, and who can sign in.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Ban, Bell, Brain, Download, Plus, Scale, Search, ShieldCheck, Trash2, Upload, Users } from 'lucide-react'
+import { Ban, Bell, Brain, Download, Palette, Plus, Scale, Search, ShieldCheck, Trash2, Upload, Users, Wrench } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Pager } from '../app/calls'
+import { EngineConnection, EngineEvents } from '../app/Engine'
+import { SectionHead, Why } from '../app/kit'
 import { Empty, Failed, Loading } from '../app/states'
-import { Field, SaveBar, Switch, useAction, useDraft, useToast } from '../app/ui'
+import { ConfirmButton, Field, SaveBar, Switch, useAction, useDraft, useToast } from '../app/ui'
+import { setDisplayName, useStoredName } from '../lib/displayName'
 import { ago, showDateTime } from '../lib/format'
+import { setMotionPref, useMotionPref, type MotionPref } from '../lib/motionPref'
 import { showPhone } from '../lib/phone'
 import { useOnline } from '../lib/queries'
+import { go } from '../lib/router'
 import { downloadCsv } from '../lib/results'
 import { anyE164 } from '../lib/calls'
 import { parseCsv } from '../lib/sheet'
@@ -35,10 +40,31 @@ const NOTIFY: { kind: string; name: string; hint: string }[] = [
 ]
 const hhmm = (t: string | undefined) => (t ?? '').slice(0, 5)
 
+const TABS = [
+  { id: 'calling', name: 'Calling rules' },
+  { id: 'scripts', name: 'Scripts & recordings' },
+  { id: 'notifications', name: 'Notifications' },
+  { id: 'memory', name: 'Caller memory' },
+  { id: 'dnc', name: 'Do-not-call' },
+  { id: 'rules', name: 'Agent rules' },
+  { id: 'access', name: 'Access' },
+  { id: 'appearance', name: 'Appearance' },
+  { id: 'advanced', name: 'Advanced' },
+] as const
+type Tab = (typeof TABS)[number]['id']
+const isTab = (t: string): t is Tab => TABS.some((x) => x.id === t)
+
 export function SettingsPage() {
   const online = useOnline()
+  const [tab, setTab] = useState<Tab>(() => { const h = window.location.hash.slice(1); return isTab(h) ? h : 'calling' })
+  useEffect(() => {
+    const read = () => { const h = window.location.hash.slice(1); if (isTab(h)) setTab(h) }
+    window.addEventListener('hashchange', read)
+    return () => window.removeEventListener('hashchange', read)
+  }, [])
+  const pick = (t: Tab) => { setTab(t); if (import.meta.env.MODE !== 'preview') window.history.replaceState(null, '', `#${t}`) }
   return (
-    <div className="page">
+    <div className="page settings-page">
       <header className="page-head">
         <div>
           <h1>Settings</h1>
@@ -46,18 +72,76 @@ export function SettingsPage() {
         </div>
       </header>
       {!online ? <section className="part"><Empty icon={Scale} title="Not connected" text="Sign in to change settings." /></section> : (
-        <>
-          <General />
-          <DncList />
-          <GlobalRules />
-          <Admins />
-        </>
+        <div className="settings-layout">
+          <nav className="settings-nav" aria-label="Settings sections">
+            <ul>{TABS.map((t) => <li key={t.id}><button type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => pick(t.id)}>{t.name}</button></li>)}</ul>
+          </nav>
+          <div className="settings-body">
+            <General tab={tab} />
+            {tab === 'dnc' && <DncList />}
+            {tab === 'rules' && <GlobalRules />}
+            {tab === 'access' && <Admins />}
+            {tab === 'appearance' && <Appearance />}
+            {tab === 'advanced' && <Advanced />}
+          </div>
+        </div>
       )}
     </div>
   )
 }
 
-function General() {
+const MOTION: { id: MotionPref; name: string; hint: string }[] = [
+  { id: 'system', name: 'Follow this device', hint: 'Gentle when the device asks for less motion, full otherwise.' },
+  { id: 'full', name: 'Full', hint: 'Every animation.' },
+  { id: 'reduced', name: 'Reduced', hint: 'Slower and smaller: fades instead of movement.' },
+  { id: 'off', name: 'Off', hint: 'Nothing moves.' },
+]
+
+function Appearance() {
+  const pref = useMotionPref()
+  const stored = useStoredName()
+  const [name, setName] = useState(stored)
+  return (
+    <section className="part panel" aria-labelledby="look-h">
+      <SectionHead id="look-h" icon={Palette} title="Appearance" />
+      <fieldset className="field">
+        <legend>Motion</legend>
+        <div className="seg seg-wrap" role="radiogroup" aria-label="Motion">
+          {MOTION.map((m) => (
+            <label key={m.id} title={m.hint}><input type="radio" name="motion" checked={pref === m.id} onChange={() => setMotionPref(m.id)} />{m.name}</label>
+          ))}
+        </div>
+        <small className="muted">{MOTION.find((m) => m.id === pref)?.hint} Saved on this device.</small>
+      </fieldset>
+      <form className="field top-gap" onSubmit={(e) => { e.preventDefault(); setDisplayName(name) }}>
+        <label htmlFor="display-name">Your name</label>
+        <div className="row">
+          <input id="display-name" className="grow" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sai" autoComplete="given-name" />
+          <button type="submit" className="btn" disabled={name.trim() === stored}>Save</button>
+        </div>
+        <small className="muted">Home greets you by this name. Saved on this device.</small>
+      </form>
+    </section>
+  )
+}
+
+function Advanced() {
+  return (
+    <>
+      <section className="part panel" aria-labelledby="adv-h">
+        <SectionHead id="adv-h" icon={Wrench} title="Advanced (developer)" />
+        <p className="muted">Settings for KONU's developer. Nothing here needs changing day to day.</p>
+        <details className="advanced-box">
+          <summary>Calling engine connection</summary>
+          <EngineConnection />
+          <EngineEvents />
+        </details>
+      </section>
+    </>
+  )
+}
+
+function General({ tab }: { tab: Tab }) {
   const qc = useQueryClient()
   const toast = useToast()
   const { busy, run } = useAction()
@@ -70,8 +154,9 @@ function General() {
   } : null
   const [d, setD, changed] = useDraft(start)
   const [forget, setForget] = useState('')
-  if (q.isPending || !d) return <section className="part"><Loading rows={6} /></section>
-  if (q.isError) return <section className="part"><Failed what="the settings" retry={() => q.refetch()} /></section>
+  const mine = tab === 'calling' || tab === 'scripts' || tab === 'notifications' || tab === 'memory'
+  if (q.isPending || !d) return mine ? <section className="part"><Loading rows={6} /></section> : null
+  if (q.isError) return mine ? <section className="part"><Failed what="the settings" retry={() => q.refetch()} /></section> : null
   const set = (patch: Partial<NonNullable<typeof d>>) => setD({ ...d, ...patch })
 
   const save = () => run('save', async () => {
@@ -87,7 +172,7 @@ function General() {
 
   return (
     <>
-      <section className="part panel form-grid" aria-labelledby="calling-h">
+      <section className="part panel form-grid" aria-labelledby="calling-h" hidden={tab !== 'calling'}>
         <h2 id="calling-h" className="is-wide"><Scale size={17} aria-hidden="true" /> Calling rules</h2>
         <Field label="Business name" hint="How agents say who they call for.">{(id) => <input id={id} value={d.business_name} onChange={(e) => set({ business_name: e.target.value })} />}</Field>
         <Field label="Default language for new agents">{(id) => (
@@ -97,32 +182,37 @@ function General() {
         <Field label="Until">{(id) => <input id={id} type="time" value={d.end} onChange={(e) => set({ end: e.target.value })} />}</Field>
         <Switch label="No outgoing calls on Sundays" checked={d.no_sundays} onChange={(v) => set({ no_sundays: v })} />
         <Switch label="Call back missed incoming calls" checked={d.missed} onChange={(v) => set({ missed: v })} />
-        <Field label={`Lines in use at once: ${d.lines} of 4`} hint="Inbound and outbound together.">{(id) => <input id={id} type="range" min={1} max={4} value={d.lines} onChange={(e) => set({ lines: Number(e.target.value) })} />}</Field>
+        <Field label="Lines in use at once" hint="Inbound and outbound together.">{(id) => (
+          <div className="range-wrap" style={{ ['--v' as string]: (d.lines - 1) / 3 }}>
+            <input id={id} type="range" min={1} max={4} value={d.lines} onChange={(e) => set({ lines: Number(e.target.value) })} aria-valuetext={`${d.lines} of 4 lines`} />
+            <output htmlFor={id} className="range-badge num" aria-hidden="true">{d.lines}</output>
+          </div>
+        )}</Field>
         <Field label="Quiet hours from" hint="No WhatsApp follow-ups go out in this time.">{(id) => <input id={id} type="time" value={d.quiet_start} onChange={(e) => set({ quiet_start: e.target.value })} />}</Field>
         <Field label="Quiet hours until">{(id) => <input id={id} type="time" value={d.quiet_end} onChange={(e) => set({ quiet_end: e.target.value })} />}</Field>
       </section>
 
-      <section className="part panel form-grid" aria-labelledby="comp-h">
+      <section className="part panel form-grid" aria-labelledby="comp-h" hidden={tab !== 'scripts'}>
         <h2 id="comp-h" className="is-wide"><ShieldCheck size={17} aria-hidden="true" /> What agents must say, and recordings</h2>
         <Field label="Recording notice" wide>{(id) => <input id={id} value={d.consent} onChange={(e) => set({ consent: e.target.value })} />}</Field>
         <Field label="AI disclosure" hint="Said near the start of every call by agents that have AI disclosure on (the default)." wide>{(id) => <input id={id} value={d.disclosure} onChange={(e) => set({ disclosure: e.target.value })} />}</Field>
         <Field label="Keep recording links for (days)" hint="Older calls keep their summary and transcript; the recording link is removed every night.">{(id) => <input id={id} type="number" min={1} max={3650} value={d.retention} onChange={(e) => set({ retention: Number(e.target.value) })} />}</Field>
       </section>
 
-      <section className="part panel" aria-labelledby="notify-h">
+      <section className="part panel" aria-labelledby="notify-h" hidden={tab !== 'notifications'}>
         <h2 id="notify-h"><Bell size={17} aria-hidden="true" /> What reaches the bell</h2>
         <div className="notify-grid">
           {NOTIFY.map((n) => <Switch key={n.kind} label={n.name} hint={n.hint} checked={d.matrix[n.kind] !== false} onChange={(v) => set({ matrix: { ...d.matrix, [n.kind]: v } })} />)}
         </div>
       </section>
 
-      <section className="part panel form-grid" aria-labelledby="memory-h">
+      <section className="part panel form-grid" aria-labelledby="memory-h" hidden={tab !== 'memory'}>
         <h2 id="memory-h" className="is-wide"><Brain size={17} aria-hidden="true" /> Caller memory</h2>
         <Switch label="Remember callers between calls" hint="Agents get a short summary of the last conversation when the same number calls or is called again." checked={d.memory} onChange={(v) => set({ memory: v })} />
         <form className="row" onSubmit={(e) => { e.preventDefault(); const p = anyE164(forget); if (!p) { toast('Enter a valid phone number.', 'bad'); return } void run('forget', async () => { must(await supabase.rpc('forget_caller', { p_phone: p })); setForget('') }, `Forgot ${showPhone(p)}`) }}>
           <label htmlFor="forget" className="sr-only">Forget a caller</label>
           <input id="forget" className="grow" type="tel" value={forget} onChange={(e) => setForget(e.target.value)} placeholder="Forget one caller: phone number" />
-          <button type="submit" className="btn btn-small" disabled={!forget.trim() || busy !== null}>Forget</button>
+          <Why why={!forget.trim() && 'Type a number first'}><button type="submit" className="btn" disabled={!forget.trim() || busy !== null}>Forget</button></Why>
         </form>
       </section>
       <SaveBar show={changed} busy={busy === 'save'} onSave={() => void save()} onReset={() => setD(start)} />
@@ -182,25 +272,22 @@ function DncList() {
 
   return (
     <section className="part panel flush-x" aria-labelledby="dnc-h">
-      <div className="row between pad-x">
-        <h2 id="dnc-h"><Ban size={17} aria-hidden="true" /> Do-not-call list {list.data ? <span className="muted">{list.data.total}</span> : null}</h2>
-        <div className="row">
+      <div className="pad-x"><SectionHead id="dnc-h" icon={Ban} title="Do-not-call list" count={list.data?.total} actions={<>
           <input ref={file} type="file" accept=".csv,.txt,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f) }} />
           <button type="button" className="btn btn-small" disabled={busy !== null} onClick={() => file.current?.click()}><Upload size={14} aria-hidden="true" />{busy === 'upload' ? 'Adding…' : 'Upload CSV'}</button>
-          <button type="button" className="btn btn-small" disabled={busy !== null || !list.data?.total} onClick={() => void exportAll()}><Download size={14} aria-hidden="true" />Export</button>
-        </div>
-      </div>
+          <Why why={!list.data?.total && 'Nothing to export yet'}><button type="button" className="btn btn-small" disabled={busy !== null || !list.data?.total} onClick={() => void exportAll()}><Download size={14} aria-hidden="true" />Export</button></Why>
+        </>} /></div>
       <p className="muted small pad-x">Nobody on this list is ever called: campaigns skip them, queued calls are cancelled, and the database refuses to dial them. People who say stop on a call or on WhatsApp are added automatically.</p>
       <form className="row pad-x" onSubmit={(e) => { e.preventDefault(); void add() }}>
         <label htmlFor="dnc-phone" className="sr-only">Phone number</label>
         <input id="dnc-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone number" className="dnc-phone" />
         <label htmlFor="dnc-reason" className="sr-only">Reason</label>
         <input id="dnc-reason" className="grow" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional)" />
-        <button type="submit" className="btn btn-small btn-primary" disabled={!phone.trim() || busy !== null}><Plus size={14} aria-hidden="true" />Add</button>
+        <Why why={!phone.trim() && 'Type a number first'}><button type="submit" className="btn btn-primary" disabled={!phone.trim() || busy !== null}><Plus size={14} aria-hidden="true" />Add</button></Why>
       </form>
-      <div className="pad-x top-gap"><label className="search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search the list</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by number" /></label></div>
+      {(list.data?.total || term) ? <div className="pad-x top-gap"><label className="search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search the list</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by number" /></label></div> : null}
       {list.isPending ? <Loading rows={3} /> : list.isError ? <Failed what="the list" retry={() => list.refetch()} />
-        : list.data.total === 0 ? <p className="muted pad-x">{term ? 'No number matches.' : 'Nobody on the list yet.'}</p> : (
+        : list.data.total === 0 ? (term ? <p className="muted pad-x top-gap">No number matches.</p> : <Empty size="inline" icon={Ban} title="Nobody on the list yet" text="Numbers added here, uploaded, or that say stop on a call or WhatsApp are never called." />) : (
           <>
             <div className="table-wrap top-gap">
               <table className="table">
@@ -232,20 +319,24 @@ function GlobalRules() {
   const refresh = () => qc.invalidateQueries({ queryKey: ['knowledge'] })
   return (
     <section className="part panel" aria-labelledby="rules-h">
-      <h2 id="rules-h"><Scale size={17} aria-hidden="true" /> Rules every agent follows</h2>
+      <SectionHead id="rules-h" icon={Scale} title="Rules every agent follows" count={rules.data?.length} />
       <p className="muted small">Added to every agent's instructions, on top of its own. Changes reach callers when each agent is next published.</p>
       <form className="row" onSubmit={(e) => { e.preventDefault(); if (text.trim()) void run('add', async () => { must(await supabase.from('knowledge_items').insert({ agent_id: null, type: 'rule', body: text.trim(), source: 'text' })); setText(''); await refresh() }, 'Rule added') }}>
         <label htmlFor="rule-new" className="sr-only">New rule</label>
         <input id="rule-new" className="grow" value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. Never promise a parking slot until the sales team confirms it" />
-        <button type="submit" className="btn btn-small btn-primary" disabled={!text.trim() || busy !== null}>Add</button>
+        <Why why={!text.trim() && 'Type a rule first'}><button type="submit" className="btn btn-primary" disabled={!text.trim() || busy !== null}>Add</button></Why>
       </form>
-      {rules.isPending ? <Loading rows={3} /> : (
+      {rules.isPending ? <Loading rows={3} /> : !rules.data?.length ? <Empty size="inline" icon={Scale} title="No rules yet" text="Add a rule above; every agent follows it from its next publish." /> : (
         <ul className="knowledge top-gap">
           {(rules.data ?? []).map((r) => (
             <li key={r.id} data-off={!r.active || undefined}>
-              <span className="knowledge-body">{r.body}{r.tag && <small className="muted"> · {r.tag}</small>}</span>
-              <Switch label={r.active ? 'On' : 'Off'} checked={r.active} onChange={(v) => void run('t', async () => { must(await supabase.from('knowledge_items').update({ active: v }).eq('id', r.id)); await refresh() })} />
-              <button type="button" className="icon-btn" aria-label="Delete rule" onClick={() => { if (window.confirm('Delete this rule for every agent?')) void run('d', async () => { must(await supabase.from('knowledge_items').delete().eq('id', r.id)); await refresh() }, 'Rule deleted') }}><Trash2 size={16} /></button>
+              <span className="knowledge-body">{r.body}</span>
+              {r.tag && <span className="tag-chip" data-tag={r.tag.toLowerCase()}>{r.tag}</span>}
+              <label className="switch switch-bare" title={r.active ? 'On: agents follow it' : 'Off: agents ignore it'}>
+                <input type="checkbox" checked={r.active} aria-label={`Rule ${r.active ? 'on' : 'off'}: ${r.body}`} onChange={(e) => { const v = e.target.checked; void run('t', async () => { must(await supabase.from('knowledge_items').update({ active: v }).eq('id', r.id)); await refresh() }) }} />
+                <span className="switch-track" aria-hidden="true"><span /></span>
+              </label>
+              <ConfirmButton className="icon-btn icon-danger" confirm="Delete?" onConfirm={() => void run('d', async () => { must(await supabase.from('knowledge_items').delete().eq('id', r.id)); await refresh() }, 'Rule deleted')}><Trash2 size={16} aria-label="Delete rule" /></ConfirmButton>
             </li>
           ))}
         </ul>
@@ -255,12 +346,11 @@ function GlobalRules() {
 }
 
 function Admins() {
-  const q = useQuery({ queryKey: ['allowed_users'], queryFn: async () => must(await supabase.from('allowed_users').select('email, active, created_at')) as { email: string; active: boolean; created_at: string }[] })
   return (
     <section className="part panel" aria-labelledby="admins-h">
-      <h2 id="admins-h"><Users size={17} aria-hidden="true" /> Who can sign in</h2>
-      {q.isPending ? <Loading rows={1} /> : <ul className="bullets">{(q.data ?? []).map((u) => <li key={u.email}>{u.email}{!u.active && ' (switched off)'}</li>)}</ul>}
-      <p className="muted small">KONU Voice has a single admin. The list is kept in the database (<code>allowed_users</code>) and cannot be changed from the console, so nobody can add themselves.</p>
+      <SectionHead id="admins-h" icon={Users} title="Who can sign in" />
+      <p>KONU Voice has one admin. Ask KONU support to add people.</p>
+      <button type="button" className="btn top-gap" onClick={() => go('/guide')}>Open the guide</button>
     </section>
   )
 }
