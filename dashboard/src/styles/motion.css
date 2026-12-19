@@ -1,0 +1,102 @@
+/* The console's motion layer: page changes, content arriving, the sidebar, cards that catch the light,
+   buttons, tables and panels. Everything here is skipped for reduced motion. */
+
+:root {
+  --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --glide: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------------------------------------------------------------- sidebar: a highlight that slides */
+.rail a { isolation: isolate; }
+.rail a[aria-current] { background: transparent; }
+.rail a[aria-current]::before { content: none; }
+.rail-pill { position: absolute; z-index: -1; inset: 0; border-radius: 8px; background: var(--pale); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 14%, transparent); }
+.rail-pill::before { content: ''; position: absolute; left: -10px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--blue); }
+.rail a svg { transition: transform 300ms var(--spring), color 150ms; }
+
+/* ---------------------------------------------------------------- cards that catch the light */
+:is(.tile, .chart-card, .cards > li, .lead-card, .kpis li, .slots li, .attention) { position: relative; }
+:is(.tile, .chart-card, .cards > li, .lead-card, .kpis li, .attention)::after {
+  content: ''; position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 300ms;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--blue) 10%, transparent), transparent 70%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---------------------------------------------------------------- page changes */
+  main#main { view-transition-name: page; }
+  ::view-transition-group(page) { animation-duration: 420ms; }
+  ::view-transition-old(page) { animation: page-out 180ms var(--glide) both; }
+  ::view-transition-new(page) { animation: page-in 460ms var(--glide) both; }
+
+  /* ---------------------------------------------------------------- content arriving, one piece after another */
+  .page-head h1, .page-head h2 { animation: title-in 700ms var(--glide) backwards; }
+  .page-head p { animation: show 600ms 90ms var(--glide) backwards; }
+  .page-head :is(.head-actions, .btn) { animation: show 600ms 160ms var(--glide) backwards; }
+  .page > :is(.part, section, .split, .sheet, .metrics, .views) { animation: arrive 700ms var(--glide) backwards; }
+  .page > :nth-child(2) { animation-delay: 60ms; } .page > :nth-child(3) { animation-delay: 120ms; }
+  .page > :nth-child(4) { animation-delay: 180ms; } .page > :nth-child(5) { animation-delay: 240ms; }
+  .page > :nth-child(n + 6) { animation-delay: 300ms; }
+  .page > .hero { animation: none; }
+
+  .cards > li, .tiles > *, .chart-grid > * { animation: card-in 650ms var(--glide) backwards; }
+  :is(.cards, .tiles, .chart-grid) > :nth-child(2) { animation-delay: 50ms; } :is(.cards, .tiles, .chart-grid) > :nth-child(3) { animation-delay: 100ms; }
+  :is(.cards, .tiles, .chart-grid) > :nth-child(4) { animation-delay: 150ms; } :is(.cards, .tiles, .chart-grid) > :nth-child(5) { animation-delay: 200ms; }
+  :is(.cards, .tiles, .chart-grid) > :nth-child(6) { animation-delay: 250ms; } :is(.cards, .tiles, .chart-grid) > :nth-child(n + 7) { animation-delay: 300ms; }
+
+  .page tbody tr { animation: row-in 500ms var(--glide) backwards; }
+  .page tbody tr:nth-child(2) { animation-delay: 30ms; } .page tbody tr:nth-child(3) { animation-delay: 60ms; } .page tbody tr:nth-child(4) { animation-delay: 90ms; }
+  .page tbody tr:nth-child(5) { animation-delay: 120ms; } .page tbody tr:nth-child(6) { animation-delay: 150ms; } .page tbody tr:nth-child(7) { animation-delay: 180ms; }
+  .page tbody tr:nth-child(8) { animation-delay: 210ms; } .page tbody tr:nth-child(n + 9) { animation-delay: 240ms; }
+
+  .lead-card { animation: card-in 500ms var(--glide) backwards; }
+  .stage-col .lead-card:nth-child(2) { animation-delay: 40ms; } .stage-col .lead-card:nth-child(3) { animation-delay: 80ms; } .stage-col .lead-card:nth-child(n + 4) { animation-delay: 120ms; }
+
+  /* ---------------------------------------------------------------- cards lift towards the pointer */
+  :is(.tile, .chart-card, .cards > li, .kpis li) { transition: transform 450ms var(--glide), box-shadow 450ms var(--glide), border-color 200ms; }
+  .lead-card { transition: transform 300ms var(--glide), box-shadow 300ms var(--glide); }
+  .lead-card[draggable='true']:active { transform: rotate(-2deg) scale(1.03); box-shadow: 0 18px 40px -16px rgb(6 18 31 / 0.35); }
+
+  /* ---------------------------------------------------------------- buttons */
+  .btn { position: relative; overflow: hidden; transition: background-color 120ms, border-color 120ms, transform 250ms var(--spring), box-shadow 250ms var(--glide); }
+  .btn:active:not(:disabled) { transform: scale(0.96); }
+  .btn-primary::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%); transform: translateX(-120%); pointer-events: none; }
+  .btn svg { transition: transform 350ms var(--spring); }
+
+  /* ---------------------------------------------------------------- panels, drawers, popups, empty states */
+  .cp { animation: panel-in 520ms var(--spring); }
+  .cp-wrap { animation: fade 240ms ease-out; }
+  .pop, .cmdk[open] { animation: pop-spring 320ms var(--spring); transform-origin: top right; }
+  .empty-icon { animation: float 4s ease-in-out infinite; }
+  .toast { animation: toast-spring 500ms var(--spring); }
+  .skeleton span { background-size: 200% 100%; }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .rail a:hover svg { transform: translateX(2px) scale(1.08); }
+  :is(.tile, .chart-card, .cards > li, .lead-card, .kpis li, .attention):hover::after { opacity: 1; }
+  :is(.tile, .cards > li):hover { transform: translateY(-3px); box-shadow: 0 16px 34px -18px rgb(23 59 91 / 0.28); }
+  .chart-card:hover { box-shadow: 0 16px 34px -22px rgb(23 59 91 / 0.25); }
+  .lead-card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px -16px rgb(6 18 31 / 0.3); }
+  .btn:not(:disabled):hover { box-shadow: 0 6px 18px -10px rgb(23 59 91 / 0.35); }
+  .btn-primary:not(:disabled):hover::after { transform: translateX(120%); transition: transform 750ms var(--glide); }
+  .btn:not(:disabled):hover svg { transform: translateX(1px) rotate(-8deg) scale(1.1); }
+  .page tbody tr { transition: background-color 150ms; }
+}
+
+/* Scroll-driven reveal for long pages, where the browser supports it */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .page > :is(.part, section):nth-child(n + 4) { animation: arrive linear backwards; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+  }
+}
+
+@keyframes page-out { to { opacity: 0; transform: translateY(-6px) scale(0.995); filter: blur(2px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } }
+@keyframes title-in { from { opacity: 0; transform: translateY(0.5em); clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -20% 0); } }
+@keyframes arrive { from { opacity: 0; transform: translateY(18px); } }
+@keyframes card-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+@keyframes row-in { from { opacity: 0; transform: translateX(-10px); } }
+@keyframes panel-in { from { opacity: 0; transform: translateY(28px) scale(0.96); } }
+@keyframes pop-spring { from { opacity: 0; transform: translateY(-6px) scale(0.96); } }
+@keyframes toast-spring { from { opacity: 0; transform: translateX(40px) scale(0.95); } }
+@keyframes float { 50% { transform: translateY(-5px); } }

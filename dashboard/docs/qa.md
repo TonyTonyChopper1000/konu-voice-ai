@@ -63,13 +63,13 @@ Automated checks: `npm test` (app, 131 tests), `npm run test:db` (database rules
   ```
   The numbers equal Performance → Today (Calls, Answered). Each chart also has a table view to compare.
 
-## 7. The landing page runs at 60 fps and degrades with reduced motion
+## 7. The sign-in screen runs at 60 fps and degrades with reduced motion
 
-- **Measured** (headless Chromium, 1440×900, local build): 60 fps with the p95 frame at 16.8 ms and no long frames,
-  in the hero (greeting, phone call and voice waves running) and while scrolling. LCP about 1 s on desktop and mobile.
-  No horizontal overflow at 390 px.
-- With reduced motion: the greeting stays on నమస్కారం, the waves, timeline and console tilt stand still, and the whole call shows at once.
-- **By hand:** open `/` signed out on a mid-range laptop; then turn on "Reduce motion" in the OS and reload.
+- **Measured** (headless Chromium, production build, 1440×900 and iPhone 13): 59–60 fps with the p95 frame at 16.8 ms,
+  voice ribbons, live-call card and greeting running; LCP about 0.25 s. No horizontal overflow at 390 px, and on a phone
+  the whole form fits on the first screen.
+- With reduced motion: the ribbons stand still, the card shows its first line and the greeting stays on నమస్కారం.
+- **By hand:** open the site signed out on a mid-range laptop and a phone; then turn on "Reduce motion" in the OS and reload.
 
 ## 8. The existing n8n workflow still works
 
