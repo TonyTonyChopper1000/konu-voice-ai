@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
-import { callById } from '../data/day'
 import { matchPath } from '../lib/router'
 import { Analytics } from '../pages/Analytics'
-import { Calls } from '../pages/Calls'
+import { ConversationsPage } from '../pages/Conversations'
+import { IncomingPage } from '../pages/Incoming'
 import { Guide } from '../pages/Guide'
 import { Integrations } from '../pages/Integrations'
-import { Leads } from '../pages/Leads'
+import { LeadsPage } from '../pages/Leads'
 import { Today } from '../pages/Today'
 import { AgentDetailPage } from '../pages/agent/AgentDetail'
 import { AgentsPage } from '../pages/Agents'
@@ -28,9 +28,10 @@ export const ROUTES: Route[] = [
   { pattern: '/agents/:id', title: () => 'Agent', render: (p) => <AgentDetailPage id={p.id} /> },
   { pattern: '/agents/:id/:tab', title: () => 'Agent', render: (p) => <AgentDetailPage id={p.id} tab={p.tab} /> },
 
-  { pattern: '/leads', title: () => 'Leads', legacy: '/leads', render: () => <><SampleNote phase={4} /><Leads /></> },
-  { pattern: '/conversations', title: () => 'Conversations', render: () => <><SampleNote phase={4} /><Calls /></> },
-  { pattern: '/conversations/:id', title: (p) => (callById(p.id) ? `Call with ${callById(p.id)!.name}` : 'Conversation'), render: (p) => <><SampleNote phase={4} /><Calls open={callById(p.id)} /></> },
+  { pattern: '/leads', title: () => 'Leads', render: () => <LeadsPage /> },
+  { pattern: '/leads/:id', title: () => 'Lead', render: (p) => <LeadsPage open={p.id} /> },
+  { pattern: '/conversations', title: () => 'Conversations', render: () => <ConversationsPage /> },
+  { pattern: '/conversations/:id', title: () => 'Conversation', render: (p) => <ConversationsPage open={p.id} /> },
   { pattern: '/performance', title: () => 'Performance', render: () => <><SampleNote phase={6} /><Analytics /></> },
 
   { pattern: '/campaigns', ...planned('Campaigns', 5, 'Dial an uploaded or filtered list on a schedule, with retries.', [
@@ -44,11 +45,7 @@ export const ROUTES: Route[] = [
     'Sources: Meta Lead Ads, website forms, portal emails, manual',
     'Speed to lead, answered, qualified and never reached',
   ]) },
-  { pattern: '/incoming', ...planned('Incoming calls', 4, 'Calls to KONU numbers, answered by your receptionist agent.', [
-    'Which number goes to which agent, and its hours',
-    'All, open and resolved calls',
-    'Messages and callback requests, and missed callers from the last 30 days',
-  ]) },
+  { pattern: '/incoming', title: () => 'Incoming calls', render: () => <IncomingPage /> },
 
   { pattern: '/projects', title: () => 'Projects', render: () => <ProjectsPage /> },
   { pattern: '/projects/:id', title: (p) => (p.id === 'new' ? 'New project' : 'Project'), render: (p) => <ProjectPage id={p.id} /> },

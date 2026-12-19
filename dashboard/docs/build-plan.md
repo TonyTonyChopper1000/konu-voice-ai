@@ -16,8 +16,8 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 | 1 | Database, sign-in lock, console shell (sidebar, top bar, live lines, notifications, ⌘K, themes) | **Done** |
 | 2 | Projects, agents (list, wizard, the 8 tabs), agent compiler | **Done** |
 | 3 | n8n contract: edge functions, signed calls, Realtime, the line guard wired in, test call | **Built**: deploy and wire n8n to finish |
-| 4 | Conversations, Leads (pipeline, drawer), Incoming calls | Next |
-| 5 | Instant leads, Campaigns (lists, scheduler, retries) | |
+| 4 | Conversations, Leads (pipeline, drawer), Incoming calls | **Done** |
+| 5 | Instant leads, Campaigns (lists, scheduler, retries) | Next |
 | 6 | Performance, Usage & cost, Home command center, notifications | |
 | 7 | Integrations, Settings (DNC, caller memory, notifications) | |
 | 8 | Landing page, in-app motion, demo seed data, QA against the acceptance list | |
@@ -56,3 +56,12 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 - **Provider-agnostic:** nothing assumes Exotel, Plivo or Twilio. Once the existing workflow export and the provider are known, the n8n side is wrapped to post these events.
 - **Numbers** accept landlines and toll-free numbers (`any_e164`), so an incoming call to `040…` finds its agent.
 - **Housekeeping:** `konu_housekeeping()` every 5 minutes through pg_cron when it is available (frees stuck lines, forgets old nonces).
+
+## Phase 4 notes
+
+- **Real data only.** Conversations, Leads and Incoming calls read the database. The sample pages they replaced (and their drawers) are gone; Home and Performance still show the sample day until phase 6.
+- **Views** (`…0005_results.sql`): `call_feed` (each call with lead, agent and number names, for server-side search and filters), `lead_stage_counts`, `missed_callers` (inbound calls in the last 30 days that did not get through, and whether anyone reached them since). All run as the reader, so the admin-only rules still apply.
+- **Conversations:** server paging (50 a page), filters (direction, date, answered/missed/live, outcome, agent, needs review, test calls), search by name, phone or summary, CSV export (up to 5,000 rows, formulas neutralised). The call drawer has the recording (private bucket link or the provider's), summary, captured fields, insights, transcript, reviewed and training flags, notes, call now and do-not-call.
+- **Leads:** a pipeline by stage (up to 100 per column, newest first, hot first) or a paged list; add a lead; the drawer edits stage, hot, name, owner, project and next step (times entered in IST), shows calls and the timeline, takes notes, and can call now, open WhatsApp or set do-not-call.
+- **Incoming calls:** which number goes to which agent, callbacks owed (late ones in red), callers who did not get through with one-click call back, and All / Open / Resolved inbound calls (resolved = reviewed).
+- **Call now** everywhere goes through `dispatch`, so DNC, the calling window and the 4-line limit still apply.

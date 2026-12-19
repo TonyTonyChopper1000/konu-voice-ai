@@ -227,6 +227,25 @@ exception when insufficient_privilege then raise notice 'ok: the browser cannot 
 end $$;
 reset role;
 
+-- Phase 4: what the result pages read
+select set_config('t.rc', (select id::text from rc), false);
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+select pg_temp.check((select lead_name = 'Ravi' and agent_name = 'Live receptionist' and phone = '+919833333333' and has_recording from public.call_feed where id = current_setting('t.rc')::uuid), 'call_feed has the names the pages show');
+select pg_temp.check((select count(*) from public.call_feed where lead_name ilike '%rav%') >= 1, 'call_feed can be searched by name');
+select pg_temp.check((select sum(leads) from public.lead_stage_counts) = (select count(*) from public.leads), 'stage counts add up to every lead');
+select pg_temp.check((select tries from public.missed_callers where phone = '+919855555555') = 1, 'a caller who did not get through is a missed caller');
+select pg_temp.check((select not reached_since from public.missed_callers where phone = '+919855555555'), 'and nobody has called them back yet');
+reset role;
+set role service_role;
+create temp table back as select public.start_call('{"agent_id": "00000000-0000-0000-0000-0000000000a3", "phone": "9855555555"}') as r;
+reset role;
+select pg_temp.check((select reached_since from public.missed_callers where phone = '+919855555555'), 'calling them back marks them reached');
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000002", "email": "someone@else.com", "role": "authenticated"}', false);
+set role authenticated;
+select pg_temp.check((select count(*) from public.call_feed) = 0 and (select count(*) from public.missed_callers) = 0 and (select count(*) from public.lead_stage_counts) = 0, 'another account sees nothing in the result views');
+reset role;
+
 -- Realtime
 select pg_temp.check((select count(*) from pg_publication_tables where pubname = 'supabase_realtime') = 5, 'realtime covers the 5 live tables');
 
