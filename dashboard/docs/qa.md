@@ -12,7 +12,7 @@ Automated checks: `npm test` (app, 131 tests), `npm run test:db` (database rules
 - **Proven:** `access_test.sql` signs in as another account and reads every table: nothing comes back,
   and every write is refused. The console's own check (`am_i_admin`) and the Vercel functions (`api/_admin.js`)
   refuse any other email. Live: anonymous calls to `save_integration` and the `integrations` function are refused (401).
-- **By hand:** enter a different email → "That email cannot sign in"; a magic link opened by any other account → "That account cannot use KONU Voice, so it has been signed out";
+- **By hand:** enter a different email → "That email cannot sign in"; a wrong password → "Wrong email or password"; any other Supabase account that does get a session → "That account cannot use KONU Voice, so it has been signed out";
   sign in as aiforkokku@gmail.com → the console opens.
 
 ## 2. Agent from a template to a real inbound call
