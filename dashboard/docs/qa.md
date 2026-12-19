@@ -12,7 +12,7 @@ Automated checks: `npm test` (app, 131 tests), `npm run test:db` (database rules
 - **Proven:** `access_test.sql` signs in as another account and reads every table: nothing comes back,
   and every write is refused. The console's own check (`am_i_admin`) and the Vercel functions (`api/_admin.js`)
   refuse any other email. Live: anonymous calls to `save_integration` and the `integrations` function are refused (401).
-- **By hand:** sign in with a different Google or email account → "Not authorised. That account cannot use this console" and it is signed out;
+- **By hand:** enter a different email → "That email cannot sign in"; a wrong password → "Wrong email or password"; any other Supabase account that does get a session → "That account cannot use KONU Voice, so it has been signed out";
   sign in as aiforkokku@gmail.com → the console opens.
 
 ## 2. Agent from a template to a real inbound call
@@ -66,10 +66,9 @@ Automated checks: `npm test` (app, 131 tests), `npm run test:db` (database rules
 ## 7. The landing page runs at 60 fps and degrades with reduced motion
 
 - **Measured** (headless Chromium, 1440×900, local build): 60 fps with the p95 frame at 16.8 ms and no long frames,
-  in the hero, while scrolling, and with the marquee and orbit running. LCP about 1 s on desktop and mobile.
+  in the hero (greeting, phone call and voice waves running) and while scrolling. LCP about 1 s on desktop and mobile.
   No horizontal overflow at 390 px.
-- With reduced motion: the phone, rings, caret, orbit, marquee, borders and pulses stand still; content shows at
-  once; the marquee becomes a scroll strip.
+- With reduced motion: the greeting stays on నమస్కారం, the waves, timeline and console tilt stand still, and the whole call shows at once.
 - **By hand:** open `/` signed out on a mid-range laptop; then turn on "Reduce motion" in the OS and reload.
 
 ## 8. The existing n8n workflow still works

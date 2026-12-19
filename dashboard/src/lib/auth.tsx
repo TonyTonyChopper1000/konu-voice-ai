@@ -73,9 +73,7 @@ export function useAdmin() {
   return auth
 }
 
-export async function sendMagicLink(email: string) {
-  return supabase.auth.signInWithOtp({ email: email.trim(), options: { emailRedirectTo: window.location.origin, shouldCreateUser: true } })
-}
-export async function signInWithGoogle() {
-  return supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin, queryParams: { prompt: 'select_account' } } })
+/** Email and password, for the account created in Supabase (Authentication → Users). */
+export async function signInWithPassword(email: string, password: string) {
+  return supabase.auth.signInWithPassword({ email: email.trim(), password })
 }

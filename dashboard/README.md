@@ -70,7 +70,7 @@ To let Claude Haiku 5.5 take the rest, add `ANTHROPIC_API_KEY` and `SUPABASE_PUB
 
 ## Landing page
 
-Signed-out visitors at `/` see a showcase of KONU Voice (`src/landing/`) with one action, Sign in, which opens the same admin-only sign-in. It uses Framer Motion (`motion`), loads as its own chunk, and stands still under reduced motion.
+Signed-out visitors at `/` see a showcase of KONU Voice (`src/landing/`) with one action, Sign in, which opens the admin-only sign-in (email and password, the user set in Supabase → Authentication → Users; there is no sign-up, Google or magic link). It uses Framer Motion (`motion`), loads as its own chunk, and stands still under reduced motion.
 
 ## Demo data
 
@@ -113,6 +113,7 @@ Run it from your own machine; it needs the service key, which never goes in the 
 | The public landing page | `src/landing/` |
 | Demo seed data | `scripts/seed-demo.mjs` |
 | The acceptance checklist | `docs/qa.md` |
+| Every key and where it goes (PDF) | `docs/KONU-Voice-keys-checklist.pdf` |
 | The sample day the Guide page explains with | `src/data/`, read by `src/data/day.ts` |
 | The voice-wave hero at the top of Home | `src/components/Theatre.tsx`, `src/lib/voicewave.ts` |
 | The four sample conversations, with English meaning | `src/data/conversations.json` |
