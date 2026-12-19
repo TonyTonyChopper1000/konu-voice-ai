@@ -5,6 +5,7 @@ import { motion } from 'motion/react'
 import { useMotionLevel } from '../lib/motionPref'
 import { useEffect, useState } from 'react'
 import { CallDrawer, CallsTable, CallNow, Pager, when } from '../app/calls'
+import { Why } from '../app/kit'
 import { Empty, Failed, Loading } from '../app/states'
 import { Drawer, Field, Switch, useAction, useToast } from '../app/ui'
 import { useProjects } from '../lib/agents'
@@ -91,7 +92,7 @@ export function LeadsPage({ open }: { open?: string }) {
           <p>{total ? `${total} lead${total === 1 ? '' : 's'}. ` : ''}Every person who called or was called, moving from new to booked. Calls move them forward on their own; you can move them too.</p>
         </div>
         <div className="head-actions">
-          <button type="button" className="btn" disabled={!online || busy !== null} onClick={() => void exportNow()}><Download size={16} aria-hidden="true" />{busy ? 'Exporting…' : 'Export CSV'}</button>
+          <Why why={online && !total && 'No leads to export'}><button type="button" className="btn" disabled={!online || busy !== null || !total} onClick={() => void exportNow()}><Download size={16} aria-hidden="true" />{busy ? 'Exporting…' : 'Export CSV'}</button></Why>
           <button type="button" className="btn btn-primary" disabled={!online} onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" />Add lead</button>
         </div>
       </header>
@@ -114,7 +115,7 @@ export function LeadsPage({ open }: { open?: string }) {
                 <option value="">Anyone</option>{meta.data!.owners.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             )}
-            <label className="check"><input type="checkbox" checked={Boolean(f.hot)} onChange={(e) => set({ hot: e.target.checked })} />Hot only</label>
+            <label className="chip-toggle"><input type="checkbox" checked={Boolean(f.hot)} onChange={(e) => set({ hot: e.target.checked })} /><span aria-hidden="true">🔥</span>Hot only</label>
             {view === 'list' && (
               <select aria-label="Stage" value={f.stage ?? ''} onChange={(e) => set({ stage: e.target.value as LeadStage | '' })}>
                 <option value="">Every stage</option>{STAGES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

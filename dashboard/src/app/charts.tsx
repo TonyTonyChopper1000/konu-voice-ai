@@ -1,6 +1,7 @@
 // Small single-series charts for the reports. One hue (the accent blue, checked against both
 // surfaces), thin marks rounded at the data end, a 2px gap between bars, a tooltip on hover and
 // keyboard focus, and a table view for every chart so no number is behind a hover.
+import { BarChart3, Table2 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { Ticker } from './Ticker'
 
@@ -13,7 +14,10 @@ export function ChartCard({ title, note, rows, columns, children }: { title: str
     <section className="chart-card">
       <header>
         <h3>{title}</h3>
-        <button type="button" className="link small" aria-pressed={table} onClick={() => setTable((t) => !t)}>{table ? 'Chart' : 'Table'}</button>
+        <div className="view-toggle" role="group" aria-label={`${title}: show as`}>
+          <button type="button" aria-pressed={!table} aria-label="Chart" title="Chart" onClick={() => setTable(false)}><BarChart3 size={15} aria-hidden="true" /></button>
+          <button type="button" aria-pressed={table} aria-label="Table" title="Table" onClick={() => setTable(true)}><Table2 size={15} aria-hidden="true" /></button>
+        </div>
       </header>
       {note && <p className="muted small">{note}</p>}
       {table ? (
@@ -25,9 +29,12 @@ export function ChartCard({ title, note, rows, columns, children }: { title: str
 }
 
 /** Vertical bars on one baseline. `format` writes the value for the tooltip and the axis. */
-export function Columns({ data, format = String, height = 160, labelEvery = 1, max: forcedMax }: { data: Point[]; format?: (n: number) => string; height?: number; labelEvery?: number; max?: number }) {
+export function Columns({ data, format = String, height = 160, labelEvery = 1, max: forcedMax, empty }: { data: Point[]; format?: (n: number) => string; height?: number; labelEvery?: number; max?: number; empty?: string }) {
   const id = useId()
   const [hover, setHover] = useState<number | null>(null)
+  // at most 6 labels along the bottom, so they never run into each other
+  labelEvery = Math.max(labelEvery, Math.ceil(data.length / 6))
+  if (empty && data.every((d) => !d.value)) return <div className="columns-empty" style={{ height }}><span>{empty}</span></div>
   const max = forcedMax ?? Math.max(1, ...data.map((d) => d.value))
   const w = 100 / Math.max(1, data.length)
   const tip = hover === null ? null : data[hover]

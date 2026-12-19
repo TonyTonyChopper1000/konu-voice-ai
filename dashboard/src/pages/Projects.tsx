@@ -1,5 +1,5 @@
 // KONU's inventory. Agents learn what they can say about a project from here.
-import { Building2, Camera, FileText, MapPin, Plus, Sparkles, Trash2, Upload } from 'lucide-react'
+import { Building2, CalendarClock, Camera, FileText, MapPin, Plus, Sparkles, Trash2, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Empty, Failed, Loading } from '../app/states'
 import { Field, TagInput, useAction, useToast } from '../app/ui'
@@ -33,24 +33,26 @@ export function ProjectsPage() {
               {projects.data.map((p) => (
                 <li key={p.id}>
                   <Link to={`/projects/${p.id}`} className="card project-card">
+                    <span className="project-cover" aria-hidden="true" style={{ ['--hue' as string]: [...p.name].reduce((n, c) => n + c.charCodeAt(0), 0) % 360 }}><Building2 size={22} /></span>
                     <div className="card-top">
                       <b>{p.name}</b>
                       <span className="badge" data-status={p.status === 'active' ? 'live' : p.status === 'pre_launch' ? 'testing' : undefined}>{STATUS[p.status]}</span>
                     </div>
                     <span className="muted">{[p.developer, p.location].filter(Boolean).join(' · ') || 'No developer or location yet'}</span>
                     <dl className="facts">
-                      <div><dt>Homes</dt><dd>{p.configurations.map((c) => c.bhk).filter(Boolean).join(', ') || '—'}</dd></div>
-                      <div><dt>Price</dt><dd>{p.price_band || '—'}</dd></div>
-                      <div><dt>Possession</dt><dd>{p.possession_date ? new Date(p.possession_date).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : '—'}</dd></div>
+                      <div><dt>Homes</dt><dd>{p.configurations.map((c) => c.bhk).filter(Boolean).join(', ') || <span className="add-details">Add details</span>}</dd></div>
+                      <div><dt>Price</dt><dd>{p.price_band || <span className="add-details">Add details</span>}</dd></div>
+                      <div><dt>Possession</dt><dd>{p.possession_date ? new Date(p.possession_date).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : <span className="add-details">Add details</span>}</dd></div>
                     </dl>
                     <span className="card-foot">
-                      {p.brochure_path ? <span><FileText size={14} aria-hidden="true" /> Brochure</span> : <span className="muted">No brochure</span>}
-                      {p.location_pin?.maps_url || p.location_pin?.lat ? <span><MapPin size={14} aria-hidden="true" /> Pin</span> : null}
-                      <span className="muted">{p.visit_slots.length} visit slot{p.visit_slots.length === 1 ? '' : 's'}</span>
+                      <span className="mini-chip" data-on={Boolean(p.brochure_path) || undefined}><FileText size={13} aria-hidden="true" />{p.brochure_path ? 'Brochure' : 'No brochure'}</span>
+                      {p.location_pin?.maps_url || p.location_pin?.lat ? <span className="mini-chip" data-on><MapPin size={13} aria-hidden="true" />Pin</span> : null}
+                      <span className="mini-chip" data-on={p.visit_slots.length > 0 || undefined}><CalendarClock size={13} aria-hidden="true" />{p.visit_slots.length} visit slot{p.visit_slots.length === 1 ? '' : 's'}</span>
                     </span>
                   </Link>
                 </li>
               ))}
+              <li><Link to="/projects/new" className="card add-card"><Plus size={22} aria-hidden="true" /><b>Add project</b><span className="muted small">Agents talk about it once it is saved.</span></Link></li>
             </ul>
           )}
       </section>

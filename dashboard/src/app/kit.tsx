@@ -1,6 +1,6 @@
 // Shared building blocks for every page: alerts, section headers, info tips, disabled-with-a-reason,
 // a date-range picker and the 404 page.
-import { AlertTriangle, CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Info, MapPinOff, XCircle, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Info, MapPinOff, SlidersHorizontal, XCircle, type LucideIcon } from 'lucide-react'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from '../lib/router'
 import { useDismiss } from './useDismiss'
@@ -135,6 +135,24 @@ export function NotFound() {
         <p>The address may be old, or the page was moved.</p>
         <Link to="/" className="btn btn-primary">Back to Home</Link>
       </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- more filters
+
+/** A "Filters" button with a count, opening the less-used filters, so a filter row never wraps. */
+export function MoreFilters({ count, children }: { count: number; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  useDismiss(open, () => setOpen(false), box, button)
+  return (
+    <div className="pop-wrap">
+      <button ref={button} type="button" className="btn" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <SlidersHorizontal size={16} aria-hidden="true" />Filters{count > 0 && <span className="count-badge num">{count}</span>}
+      </button>
+      {open && <div ref={box} className="pop filter-pop" role="dialog" aria-label="More filters">{children}</div>}
     </div>
   )
 }
