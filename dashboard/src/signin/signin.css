@@ -146,3 +146,28 @@
   .si-greet { font-size: 48px; }
   .si-main { padding-top: 26px; }
 }
+
+/* ---------------------------------------------------------------- polish pass */
+.si-card-wrap { margin-top: clamp(190px, 27vh, 270px); }
+.si-greet { font-size: clamp(56px, 7vw, 104px); }
+.si-hello { gap: var(--si-gap, 24px); }
+.si-input input:focus { border-color: #8a94a3; box-shadow: 0 0 0 2px rgb(244 0 77 / 0.3); transform: none; }
+.si-input:focus-within > svg { color: var(--si-ink); }
+.si-input input[aria-invalid='true'] { border-color: #c8233c; box-shadow: 0 0 0 2px rgb(200 35 60 / 0.25); }
+.si-input:has(input[aria-invalid='true']) > svg { color: #c8233c; }
+.si-submit .spin { animation: si-spin 0.8s linear infinite; }
+@keyframes si-spin { to { transform: rotate(360deg); } }
+.si-main { padding-bottom: 24px; }
+.si-panel { align-self: center; }
+.si-caret { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -0.15em; background: currentColor; animation: si-blink 0.9s step-end infinite; }
+.si-ghost { visibility: hidden; }
+@keyframes si-blink { 50% { opacity: 0; } }
+:root[data-motion='off'] .si-caret { display: none; }
+@media (max-width: 600px) {
+  .si-greet { font-size: 40px; }
+  .si-hello { gap: 0; }
+  .si-stage { min-height: 96px; }
+  .si-brand { padding: 16px 20px 14px; }
+  .si-panel h1 { font-size: 30px; }
+  .si-lead { margin-bottom: 8px; }
+}
