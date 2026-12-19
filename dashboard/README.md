@@ -2,7 +2,7 @@
 
 The control room for KONU's AI voice agents, for incoming calls and outgoing campaigns. n8n places and receives the calls; this console is where agents are set up and where every call, lead and result is kept (Supabase). One workspace, one admin login.
 
-It was built in eight phases (see `docs/build-plan.md`), **all now in:** the database, the sign-in lock, the console shell, Projects, AI agents (list, new-agent wizard, the 8 agent tabs, rehearsal, versions and publishing), the n8n connection (test calls, Numbers & lines, signed edge functions), Conversations, Leads and Incoming calls on real data, Instant leads and Campaigns with a queue the console runs itself, Home, Performance and Usage & cost on live numbers, Integrations and Settings, and (Phase 8) the public landing page, motion through the console, the live question box and demo seed data. `docs/qa.md` walks through the acceptance checks.
+It was built in eight phases (see `docs/build-plan.md`), **all now in:** the database, the sign-in lock, the console shell, Projects, AI agents (list, new-agent wizard, the 8 agent tabs, rehearsal, versions and publishing), the n8n connection (test calls, Numbers & lines, signed edge functions), Conversations, Leads and Incoming calls on real data, Instant leads and Campaigns with a queue the console runs itself, Home, Performance and Usage & cost on live numbers, Integrations and Settings, and (Phase 8) the sign-in screen, motion through the console, the live question box and demo seed data. `docs/qa.md` walks through the acceptance checks.
 
 ## Run it
 
@@ -68,9 +68,9 @@ It works without any key. `src/lib/ask.ts` counts everyday questions (calls, ans
 
 To let Claude Haiku 5.5 take the rest, add `ANTHROPIC_API_KEY` and `SUPABASE_PUBLISHABLE_KEY` (the same value as the `NEXT_PUBLIC_` one) in Vercel and redeploy. `api/ask.js` only answers the signed-in admin, and reads today's numbers, the last 7 days and the latest call summaries from Supabase with the admin's own token, so the same access rules apply.
 
-## Landing page
+## Sign-in
 
-Signed-out visitors at `/` see a showcase of KONU Voice (`src/landing/`) with one action, Sign in, which opens the admin-only sign-in (email and password, the user set in Supabase → Authentication → Users; there is no sign-up, Google or magic link). It uses Framer Motion (`motion`), loads as its own chunk, and stands still under reduced motion.
+Signed-out visitors at any address get the sign-in screen (`src/signin/`): a KONU-red panel with voice ribbons that react as you type, a live-call card speaking Telugu, Hindi and English, and the admin-only form (email and password, the user set in Supabase → Authentication → Users; there is no sign-up, Google or magic link). There is no public landing page. It uses `motion`, holds 60 fps, and stands still under reduced motion.
 
 ## Demo data
 
@@ -110,7 +110,8 @@ Run it from your own machine; it needs the service key, which never goes in the 
 | Colours for light and dark | `src/styles/tokens.css` |
 | Phone numbers (+91), India time and ₹ | `src/lib/phone.ts`, `src/lib/format.ts` |
 | The question box | `src/lib/ask.ts`, `src/lib/dock.ts`, `src/components/Ask.tsx`, `api/ask.js` |
-| The public landing page | `src/landing/` |
+| The sign-in screen | `src/signin/` |
+| Motion through the console | `src/styles/motion.css`, `src/app/useSpotlight.ts` |
 | Demo seed data | `scripts/seed-demo.mjs` |
 | The acceptance checklist | `docs/qa.md` |
 | Every key and where it goes (PDF) | `docs/KONU-Voice-keys-checklist.pdf` |

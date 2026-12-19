@@ -6,7 +6,7 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 
 - **Keep the stack:** Vite, React 19, TypeScript, the app's own router (`src/lib/router.tsx`, now with `:id` parameters), plain CSS with tokens (`src/styles/tokens.css`), lucide icons. No UI kit and no second router.
 - **Added:** `@supabase/supabase-js`, `@tanstack/react-query` (server paging, caching, optimistic updates), `jose` (token checks in `api/`), `vitest`. `motion` arrives with the landing page in phase 8.
-- **The console keeps the ruled-sheet look** from `docs/design-prompt.md`. The landing page (phase 8) is where the cinematic motion goes.
+- **The console keeps the ruled-sheet look** from `docs/design-prompt.md`. The sign-in screen is where the cinematic motion goes; the console has its own quieter motion layer (`src/styles/motion.css`).
 - **Secrets:** the browser holds only the publishable key. Calls to n8n go out from Supabase Edge Functions, so the shared n8n secret never reaches the browser.
 
 ## Phases
@@ -20,7 +20,7 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 | 5 | Instant leads, Campaigns (lists, scheduler, retries) | **Done** |
 | 6 | Performance, Usage & cost, Home command center, notifications | **Done** |
 | 7 | Integrations, Settings (DNC, caller memory, notifications) | **Done** |
-| 8 | Landing page, in-app motion, demo seed data, live question box, QA against the acceptance list | **Done** (QA steps that need real calls: `docs/qa.md`) |
+| 8 | Sign-in screen (the landing page was removed later), in-app motion, demo seed data, live question box, QA against the acceptance list | **Done** (QA steps that need real calls: `docs/qa.md`) |
 
 ## n8n contract (built in phase 3)
 
@@ -95,3 +95,7 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 - **Demo seed:** `scripts/seed-demo.mjs` behind `SEED_DEMO=true`, with `--clear`. Checked by loading its rows into the migrated test database, where `report()` reads them back.
 - Removed the sample-day modules the question box was the last user of (`lib/live`, `lib/focus`, `lib/time`, `lib/motion`, `components/Live`, `components/Together`).
 
+## After phase 8
+
+- **The public landing page is gone.** Signed-out visitors get the sign-in screen at any address (`src/signin/`): voice ribbons that swell as you type and surge while signing in, a glass live-call card cycling Telugu, Hindi and English lines, a greeting in all three, a Caps Lock warning, and a form that shakes on a refused sign-in. The drifting background light is drawn with gradients rather than a blur filter, which keeps it at 60 fps.
+- **Console motion layer** (`src/styles/motion.css`): page changes fade with a short lift (view transitions on `main` only); titles, sections, cards, tiles, table rows and kanban cards arrive one after another; the sidebar highlight slides on a spring; cards lift with a light that follows the pointer (`src/app/useSpotlight.ts`); buttons press in; popups move on springs. The Home voice wave fades at both ends, shows who is speaking, and pauses off screen. All skipped under reduced motion.
