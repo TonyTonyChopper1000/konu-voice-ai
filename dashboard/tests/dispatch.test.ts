@@ -63,6 +63,11 @@ describe('dispatch', () => {
     expect(r.status).toBe(502)
     expect(s.calls.find((c) => c.fn === 'fail_call')?.args).toMatchObject({ p_call: C })
   })
+  it('tick dials what is due', async () => {
+    const s = setup()
+    expect(await (await s.go({ action: 'tick' })).json()).toMatchObject({ ok: true, dialled: 0 })
+    expect(s.calls.some((c) => c.fn === 'pick_dials')).toBe(true)
+  })
   it('ping records the result', async () => {
     const s = setup()
     expect(await (await s.go({ action: 'ping' })).json()).toMatchObject({ ok: true })
@@ -71,22 +76,27 @@ describe('dispatch', () => {
 })
 
 describe('n8n-events', () => {
-  const run = async (body: string, header?: string, data: any = { ok: true, call_id: C }) => {
+  const run = async (body: string, header?: string, data: any = { ok: true, call_id: C }, picks: any[] = []) => {
     const seen = new Set<string>()
-    const got: any[] = []
+    const got: { fn: string; args: any }[] = []
+    const sent: any[] = []
+    const db = Object.assign(fakeDb({ integrations: [{ kind: 'n8n', enabled: true, config: { base_url: 'https://konu.app.n8n.cloud' } }], calls: [] }), {
+      rpc: async (fn: string, args: any) => { got.push({ fn, args }); return { data: fn === 'apply_call_event' ? data : fn === 'pick_dials' ? picks : null, error: null } },
+    })
     const deps = {
-      rpc: async (_fn: string, args: any) => { got.push(args); return { data, error: null } },
-      secret: SECRET, supabaseUrl: 'https://x.supabase.co',
+      db, secret: SECRET, supabaseUrl: 'https://x.supabase.co',
+      fetch: (async (_u: string, init: RequestInit) => { sent.push(JSON.parse(String(init.body))); return new Response('{}', { status: 200 }) }) as unknown as typeof fetch,
       remember: async (n: string) => { if (seen.has(n)) return false; seen.add(n); return true },
     }
     const sig = header ?? await signPayload(SECRET, body)
     const res = await handleEvents(new Request('https://x/functions/v1/n8n-events', { method: 'POST', headers: { 'x-konu-signature': sig }, body }), deps)
-    return { res, got, again: () => handleEvents(new Request('https://x', { method: 'POST', headers: { 'x-konu-signature': sig }, body }), deps) }
+    return { res, got, sent, again: () => handleEvents(new Request('https://x', { method: 'POST', headers: { 'x-konu-signature': sig }, body }), deps) }
   }
   it('applies a signed event', async () => {
     const r = await run('{"event":"call.answered","call_id":"x"}')
     expect(r.res.status).toBe(200)
-    expect(r.got[0]).toEqual({ p: { event: 'call.answered', call_id: 'x' } })
+    expect(r.got[0]).toEqual({ fn: 'apply_call_event', args: { p: { event: 'call.answered', call_id: 'x' } } })
+    expect(r.got.some((g) => g.fn === 'pick_dials')).toBe(false)
   })
   it('refuses a bad signature', async () => expect((await run('{"event":"error"}', await signPayload(SECRET, '{}'))).res.status).toBe(401))
   it('refuses a replay', async () => expect((await (await run('{"event":"error"}')).again()).status).toBe(401))
@@ -94,5 +104,20 @@ describe('n8n-events', () => {
   it('hands an accepted inbound call its runtime address', async () => {
     const r = await run('{"event":"call.ringing","direction":"inbound"}', undefined, { ok: true, accept: true, agent_id: A, agent_version: 4 })
     expect((await r.res.json()).runtime_url).toBe(`https://x.supabase.co/functions/v1/agent-runtime?agent_id=${A}&version=4`)
+  })
+  it('a new lead is dialled at once', async () => {
+    const pick = { ok: true, call_id: C, line_id: 1, agent_id: A, agent_version: 2, lead_id: 'L', phone: '+919811111111', queue_id: 'Q', variables: { name: 'Meera' } }
+    const r = await run('{"event":"lead.created","phone":"9811111111","source":"meta"}', undefined, { ok: true, lead_id: 'L', queued: true }, [pick])
+    expect((await r.res.json()).queue).toEqual({ dialled: 1, failed: 0 })
+    expect(r.sent[0]).toMatchObject({ event: 'call.start', call_id: C, queue_id: 'Q', variables: { name: 'Meera' }, runtime_url: `https://x.supabase.co/functions/v1/agent-runtime?agent_id=${A}&version=2` })
+  })
+  it('a tick dials without recording an event', async () => {
+    const r = await run('{"event":"tick"}', undefined, undefined, [])
+    expect(await r.res.json()).toEqual({ ok: true, dialled: 0, failed: 0 })
+    expect(r.got.map((g) => g.fn)).toEqual(['pick_dials'])
+  })
+  it('a repeated event does not dial again', async () => {
+    const r = await run('{"event":"call.ended","call_id":"x"}', undefined, { ok: true, duplicate: true })
+    expect(r.got.some((g) => g.fn === 'pick_dials')).toBe(false)
   })
 })

@@ -17,8 +17,8 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 | 2 | Projects, agents (list, wizard, the 8 tabs), agent compiler | **Done** |
 | 3 | n8n contract: edge functions, signed calls, Realtime, the line guard wired in, test call | **Built**: deploy and wire n8n to finish |
 | 4 | Conversations, Leads (pipeline, drawer), Incoming calls | **Done** |
-| 5 | Instant leads, Campaigns (lists, scheduler, retries) | Next |
-| 6 | Performance, Usage & cost, Home command center, notifications | |
+| 5 | Instant leads, Campaigns (lists, scheduler, retries) | **Done** |
+| 6 | Performance, Usage & cost, Home command center, notifications | Next |
 | 7 | Integrations, Settings (DNC, caller memory, notifications) | |
 | 8 | Landing page, in-app motion, demo seed data, QA against the acceptance list | |
 
@@ -65,3 +65,10 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 - **Leads:** a pipeline by stage (up to 100 per column, newest first, hot first) or a paged list; add a lead; the drawer edits stage, hot, name, owner, project and next step (times entered in IST), shows calls and the timeline, takes notes, and can call now, open WhatsApp or set do-not-call.
 - **Incoming calls:** which number goes to which agent, callbacks owed (late ones in red), callers who did not get through with one-click call back, and All / Open / Resolved inbound calls (resolved = reviewed).
 - **Call now** everywhere goes through `dispatch`, so DNC, the calling window and the 4-line limit still apply.
+
+## Phase 5 notes
+
+- **The queue lives in the database** (`…0006_queue.sql`): `enqueue_instant` (source → agent, callbacks, sources switched off), `pick_dials` (instant first, callbacks first of all, then campaigns within their window and share of the lines; `FOR UPDATE SKIP LOCKED` so two ticks never take the same item), `after_dial` (done / retry at the next delay / given up; campaign completes and notifies), `launch_campaign`, `stop_campaign`, `create_campaign_list` (E.164, repeats, bad numbers and DNC counted), `create_list_from_leads`, plus the `campaign_progress` and `instant_feed` views.
+- **Event-driven dialler:** `n8n-events` dials after `lead.created`, `call.ended`, `error` and `whatsapp.in`; `tick` (from n8n every 15 minutes, or the console after launching a campaign or a manual retry) picks up whatever came due.
+- **n8n console edition** (`n8n/`): rebuilt from the original workflow's useful parts; its own tables, queue and dispatcher are gone. See `n8n/README.md` for what moved where and the voice-service contract.
+- **Uploads:** CSV (comma, semicolon or tab) or .xlsx, read in the browser; the phone column is guessed from the header or the values; other columns become call variables.

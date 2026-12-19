@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { matchPath } from '../lib/router'
 import { Analytics } from '../pages/Analytics'
+import { CampaignPage, CampaignsPage, NewCampaignPage } from '../pages/Campaigns'
 import { ConversationsPage } from '../pages/Conversations'
 import { IncomingPage } from '../pages/Incoming'
+import { InstantPage } from '../pages/Instant'
 import { Guide } from '../pages/Guide'
 import { Integrations } from '../pages/Integrations'
 import { LeadsPage } from '../pages/Leads'
@@ -34,17 +36,10 @@ export const ROUTES: Route[] = [
   { pattern: '/conversations/:id', title: () => 'Conversation', render: (p) => <ConversationsPage open={p.id} /> },
   { pattern: '/performance', title: () => 'Performance', render: () => <><SampleNote phase={6} /><Analytics /></> },
 
-  { pattern: '/campaigns', ...planned('Campaigns', 5, 'Dial an uploaded or filtered list on a schedule, with retries.', [
-    'Upload CSV or Excel, map the columns, and see bad numbers, duplicates and DNC hits before saving',
-    'Build a list from a lead filter',
-    'Calling window (10:00–19:00 IST by default), retries, attempts and a share of the 4 lines',
-    'Live progress, outcomes, pause and resume, export',
-  ]) },
-  { pattern: '/instant', ...planned('Instant leads', 5, 'Every new lead is called within seconds of arriving.', [
-    'Live activity feed and queue: call now, retry, cancel',
-    'Sources: Meta Lead Ads, website forms, portal emails, manual',
-    'Speed to lead, answered, qualified and never reached',
-  ]) },
+  { pattern: '/campaigns', title: () => 'Campaigns', render: () => <CampaignsPage /> },
+  { pattern: '/campaigns/new', title: () => 'New campaign', render: () => <NewCampaignPage /> },
+  { pattern: '/campaigns/:id', title: () => 'Campaign', render: (p) => <CampaignPage id={p.id} /> },
+  { pattern: '/instant', title: () => 'Instant leads', render: () => <InstantPage /> },
   { pattern: '/incoming', title: () => 'Incoming calls', render: () => <IncomingPage /> },
 
   { pattern: '/projects', title: () => 'Projects', render: () => <ProjectsPage /> },

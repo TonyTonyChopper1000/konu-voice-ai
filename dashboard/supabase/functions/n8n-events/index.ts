@@ -7,7 +7,8 @@ const url = Deno.env.get('SUPABASE_URL')!
 const db = createClient(url, Deno.env.get('SUPABASE_SECRET_KEY') ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
 
 Deno.serve((req) => handleEvents(req, {
-  rpc: (fn, args) => db.rpc(fn, args),
+  db,
+  fetch,
   secret: Deno.env.get('N8N_SHARED_SECRET'),
   supabaseUrl: url,
   remember: async (nonce) => !(await db.from('webhook_nonces').insert({ nonce })).error,

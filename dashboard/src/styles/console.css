@@ -376,3 +376,24 @@ ul.chips li { padding: 4px 10px; border-radius: 7px; background: var(--wash); fo
   .summary-cell { display: none; }
   .timeline-live li { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* ---------------------------------------------------------------- instant leads and campaigns */
+
+.top-gap { margin-top: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.tile { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.tile b { font-size: 24px; letter-spacing: -0.02em; }
+.tile[data-warn] b { color: var(--bad); }
+.progress { display: flex; width: 100%; height: 10px; overflow: hidden; border-radius: 5px; background: var(--wash); }
+.progress i, .legend i { display: block; height: 100%; }
+.progress i[data-k='reached'], .legend i[data-k='reached'] { background: var(--good); }
+.progress i[data-k='not'], .legend i[data-k='not'] { background: var(--grey); }
+.progress i[data-k='dnc'], .legend i[data-k='dnc'] { background: var(--bad); opacity: 0.55; }
+.progress i[data-k='live'], .legend i[data-k='live'] { background: var(--blue); }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 8px; }
+.legend i { display: inline-block; width: 10px; height: 10px; margin-right: -8px; border-radius: 3px; vertical-align: -1px; }
+.dropzone { display: grid; justify-items: center; gap: 6px; width: 100%; padding: 28px 20px; border: 2px dashed var(--line-firm); border-radius: 14px; background: var(--wash); text-align: center; color: var(--ink); cursor: pointer; }
+.dropzone svg { color: var(--deep); }
+.table.preview tr[data-problem] td { color: var(--soft); }
+.table.preview tr[data-problem='invalid'] { background: var(--bad-wash); }
+@media (hover: hover) { .dropzone:hover { border-color: var(--blue); } }

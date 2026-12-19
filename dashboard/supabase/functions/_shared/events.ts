@@ -1,16 +1,17 @@
 // n8n-events: n8n tells the console what happened. Signed with N8N_SHARED_SECRET over the raw body.
 //   POST /functions/v1/n8n-events  {event, call_id? | provider_call_id?, ...}   (see apply_call_event)
+//   {event: 'tick'} dials whatever is due; n8n sends one every few minutes as a safety net.
 // Answers 200 with what changed (for call.ringing on an inbound call: whether to answer, and which
 // agent), 401 for a bad or repeated signature, 422 when the event could not be applied.
+import { dialNext, type N8nDeps } from './n8n.ts'
 import { verifyPayload } from './signature.ts'
 
-export type EventsDeps = {
-  rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: any; error: { message: string } | null }>
-  secret: string | undefined
+export type EventsDeps = N8nDeps & {
   remember: (nonce: string) => Promise<boolean>
-  supabaseUrl: string
-  now?: () => number
 }
+
+/** Events after which there may be a call to make: a new lead, a free line, a WhatsApp "call me". */
+const KEEPS_QUEUE_MOVING = new Set(['lead.created', 'call.ended', 'error', 'whatsapp.in'])
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 
@@ -27,10 +28,15 @@ export async function handleEvents(req: Request, deps: EventsDeps): Promise<Resp
   try { event = JSON.parse(raw) } catch { return json({ error: 'body is not JSON' }, 400) }
   if (!event || typeof event !== 'object' || Array.isArray(event)) return json({ error: 'body must be one event object' }, 400)
 
-  const { data, error } = await deps.rpc('apply_call_event', { p: event })
+  const name = (event as { event?: unknown }).event
+  // tick: n8n's timer. Nothing to record, just dial whatever is due (retries, callbacks, campaigns).
+  if (name === 'tick') return json({ ok: true, ...(await dialNext(deps)) })
+
+  const { data, error } = await deps.db.rpc('apply_call_event', { p: event })
   if (error) return json({ ok: false, error: error.message }, 500)
   if (!data?.ok) return json(data ?? { ok: false }, 422)
   // An inbound call that was accepted: n8n fetches the agent from here next.
   if (data.accept && data.agent_id) data.runtime_url = `${deps.supabaseUrl}/functions/v1/agent-runtime?agent_id=${data.agent_id}&version=${data.agent_version}`
+  if (typeof name === 'string' && KEEPS_QUEUE_MOVING.has(name) && !data.duplicate) data.queue = await dialNext(deps)
   return json(data)
 }

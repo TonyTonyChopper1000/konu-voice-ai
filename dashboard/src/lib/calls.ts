@@ -6,10 +6,10 @@ import { supabase } from './supabase'
 
 const must = <T,>(r: { data: T | null; error: { message: string } | null }): T => { if (r.error) throw new Error(r.error.message); return r.data as T }
 
-export type DispatchResult = { ok: boolean; error?: string; reason?: string; call_id?: string; line_id?: number; status?: number; ms?: number }
+export type DispatchResult = { ok: boolean; error?: string; reason?: string; call_id?: string; line_id?: number; status?: number; ms?: number; dialled?: number; failed?: number }
 
 /** Asks the dispatch edge function to do something. Never throws: the result says what happened. */
-export async function dispatch(action: 'test_call' | 'call' | 'agent_sync' | 'ping', body: Record<string, unknown> = {}): Promise<DispatchResult> {
+export async function dispatch(action: 'test_call' | 'call' | 'agent_sync' | 'ping' | 'tick', body: Record<string, unknown> = {}): Promise<DispatchResult> {
   const { data, error } = await supabase.functions.invoke('dispatch', { body: { action, ...body } })
   if (!error) return data as DispatchResult
   // A non-2xx answer still carries the function's own explanation.
