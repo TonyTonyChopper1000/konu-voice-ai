@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { CallDrawer } from '../app/calls'
 import { Kpi } from '../app/charts'
 import { Alert, SectionHead } from '../app/kit'
+import { SheetSyncsPanel } from '../app/SheetSyncs'
 import { Empty, Failed, Loading } from '../app/states'
 import { Drawer, Field, Switch, useAction } from '../app/ui'
 import { useAgents } from '../lib/agents'
@@ -14,7 +15,7 @@ import { cancelQueued, deleteLeadSource, instantStats, retryNow, saveLeadSource,
 import { go, Link } from '../lib/router'
 
 const STATUS: Record<FeedItem['status'], string> = { pending: 'Waiting', dialling: 'Calling', done: 'Reached', failed: 'Not reached', canceled: 'Cancelled' }
-const REASON: Record<string, string> = { new_lead: 'New lead', callback: 'Callback', whatsapp_reply: 'WhatsApp reply' }
+const REASON: Record<string, string> = { new_lead: 'New lead', callback: 'Callback', whatsapp_reply: 'WhatsApp reply', missed_call: 'Missed call', 'follow_up:post_visit': 'After-visit call', 'follow_up:nurture': 'Nurture call', 'follow_up:manual': 'Follow-up', 'follow_up:price_change': 'Price or new match' }
 const sourceName = (s: string | null) => SOURCE_KINDS.find((k) => k.id === s)?.name ?? (s ? s.replace(/_/g, ' ') : '—')
 
 export function InstantPage() {
@@ -88,6 +89,7 @@ export function InstantPage() {
           </div>
 
           <Sources />
+          <SheetSyncsPanel />
         </>
       )}
       {openCall && <CallDrawer id={openCall} onClose={() => setOpenCall(null)} />}

@@ -11,6 +11,8 @@ export type IntegrationDef = {
   blurb: string; auth: 'api_key' | 'oauth' | 'webhook'; fields: FieldDef[]; how: string; check?: Check; manage?: string
 }
 
+import { sheetsAuth, Sheets, spreadsheetId } from './google.ts'
+
 const GRAPH = 'https://graph.facebook.com/v21.0'
 const enc = encodeURIComponent
 
@@ -177,6 +179,27 @@ export const INTEGRATIONS: IntegrationDef[] = [
     },
   },
   // ---------------------------------------------------------------- calendar and meetings
+  {
+    kind: 'google_sheets', name: 'Google Sheets', category: 'CRM', auth: 'api_key',
+    blurb: 'Read leads and calling lists straight from a sheet, call new rows as they arrive, and write each result back.',
+    fields: [
+      { key: 'service_account_json', label: 'Service account key (JSON)', secret: true, optional: true, placeholder: '{"type": "service_account", …}', hint: 'Google Cloud → IAM → Service accounts → Keys → Add key → JSON, with the Google Sheets API on. Paste the whole file. Then share each sheet with its client_email.' },
+      { key: 'client_id', label: 'Or: OAuth client ID', optional: true, placeholder: '…apps.googleusercontent.com' },
+      { key: 'client_secret', label: 'OAuth client secret', secret: true, optional: true },
+      { key: 'refresh_token', label: 'Refresh token', secret: true, optional: true, hint: 'Scope: spreadsheets.' },
+      { key: 'test_sheet', label: 'A sheet to test with', optional: true, placeholder: 'https://docs.google.com/spreadsheets/d/…' },
+    ],
+    how: 'Signs in to Google, and opens the test sheet when one is given.',
+    check: async (v, f) => {
+      try {
+        const { token, who } = await sheetsAuth(v, f)
+        const id = v.test_sheet ? spreadsheetId(v.test_sheet) : null
+        if (!id) return { ok: true, detail: who ? `Signed in. Share sheets with ${who} as an Editor.` : 'Signed in to Google.' }
+        const t = await new Sheets(token, f, who).tabs(id)
+        return { ok: true, detail: `Opened "${t.title}" (${t.tabs.length} tab${t.tabs.length === 1 ? '' : 's'})${who ? `. Shared with ${who}.` : ''}` }
+      } catch (e) { return { ok: false, detail: e instanceof Error ? e.message : String(e) } }
+    },
+  },
   {
     kind: 'google_calendar', name: 'Google Calendar', category: 'Calendar and meetings', auth: 'oauth',
     blurb: 'Site-visit slots and bookings on the reps\' calendars.',

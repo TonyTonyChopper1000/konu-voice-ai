@@ -4,6 +4,7 @@
 // Answers 200 with what changed (for call.ringing on an inbound call: whether to answer, and which
 // agent), 401 for a bad or repeated signature, 422 when the event could not be applied.
 import { dialNext, type N8nDeps } from './n8n.ts'
+import { runSheetSyncs } from './sheets.ts'
 import { verifyPayload } from './signature.ts'
 
 export type EventsDeps = N8nDeps & {
@@ -29,8 +30,11 @@ export async function handleEvents(req: Request, deps: EventsDeps): Promise<Resp
   if (!event || typeof event !== 'object' || Array.isArray(event)) return json({ error: 'body must be one event object' }, 400)
 
   const name = (event as { event?: unknown }).event
-  // tick: n8n's timer. Nothing to record, just dial whatever is due (retries, callbacks, campaigns).
-  if (name === 'tick') return json({ ok: true, ...(await dialNext(deps)) })
+  // tick: n8n's timer. Nothing to record: read new sheet rows (and write results back), then dial whatever is due.
+  if (name === 'tick') {
+    const sheets = await runSheetSyncs(deps).catch((e) => [{ error: String(e) }])
+    return json({ ok: true, ...(sheets.length ? { sheets } : {}), ...(await dialNext(deps)) })
+  }
 
   const { data, error } = await deps.db.rpc('apply_call_event', { p: event })
   if (error) return json({ ok: false, error: error.message }, 500)

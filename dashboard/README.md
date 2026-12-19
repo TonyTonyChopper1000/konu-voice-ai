@@ -47,6 +47,7 @@ The build asks Sarvam (Bulbul v3) for every line in `src/data/conversations.json
    npx supabase functions deploy n8n-events --no-verify-jwt
    npx supabase functions deploy dispatch
    npx supabase functions deploy integrations
+   npx supabase functions deploy sheets
    ```
 3. In n8n, import `n8n/konu-console-edition.json` and follow `n8n/README.md` (or build your own against `docs/n8n-contract.md`).
 4. In the console, open Numbers & lines: check the n8n address, click Check connection, add your KONU numbers, then try a Test call from an agent.

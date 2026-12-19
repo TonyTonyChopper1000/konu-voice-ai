@@ -16,10 +16,11 @@ import { voiceName } from '../../lib/voices'
 import { fill, LANGUAGE_NAME, type Job, type RuntimePayload } from '../../../supabase/functions/_shared/compile'
 import { TestCall } from '../../app/TestCall'
 import { ActionsTab, JobTab, OutcomesTab, ScriptTab, TrainingTab, VoiceTab } from './AgentTabs'
+import { TestsTab } from './TestsTab'
 
 export const TABS = [
   { id: 'overview', name: 'Overview' }, { id: 'job', name: 'Job' }, { id: 'script', name: 'Script' }, { id: 'training', name: 'Training' },
-  { id: 'actions', name: 'Actions' }, { id: 'outcomes', name: 'Outcomes' }, { id: 'voice', name: 'Voice' }, { id: 'settings', name: 'Settings' },
+  { id: 'actions', name: 'Actions' }, { id: 'outcomes', name: 'Outcomes' }, { id: 'voice', name: 'Voice' }, { id: 'tests', name: 'Tests' }, { id: 'settings', name: 'Settings' },
 ] as const
 export type TabId = (typeof TABS)[number]['id']
 
@@ -48,6 +49,7 @@ export function AgentDetailPage({ id, tab }: { id: string; tab?: string }) {
         {current === 'actions' && <ActionsTab d={d} />}
         {current === 'outcomes' && <OutcomesTab d={d} />}
         {current === 'voice' && <VoiceTab d={d} />}
+        {current === 'tests' && <TestsTab d={d} />}
         {current === 'settings' && <SettingsTab d={d} />}
       </div>
       {rehearse && <Rehearse d={d} onClose={() => setRehearse(false)} />}

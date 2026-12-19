@@ -430,6 +430,99 @@ select pg_temp.check(not exists (select 1 from public.instant_queue q join publi
 select pg_temp.check(not exists (select 1 from public.call_lines where state <> 'idle'), 'every line is free again');
 reset role;
 
+-- Phase 14a: scenario test runs
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+insert into public.scenario_runs (id, agent_id, languages, scenario_ids) values ('00000000-0000-0000-0000-00000000c0de', '00000000-0000-0000-0000-0000000000a3', array['te', 'en'], array[1, 21]);
+create temp table srun as select '00000000-0000-0000-0000-00000000c0de'::uuid as id;
+insert into public.scenario_results (run_id, scenario_id, lang, caller, reply, verdict, pass) values
+  ((select id from srun), 21, 'te', 'నేను పదిహేను అన్నాను', 'సరే, పదిహేను లక్షలు', '{"pass": true, "intent_ok": true, "amount_ok": true, "unit_ok": true, "locality_ok": null}', true),
+  ((select id from srun), 21, 'en', 'I said fifteen', 'Fifty lakhs, got it', '{"pass": false, "intent_ok": true, "amount_ok": false, "unit_ok": true, "locality_ok": null}', false);
+select pg_temp.check((select passed = 1 and graded = 1 and amount_ok = 1 and amount_n = 1 and locality_n = 0 from public.scenario_scores where run_id = (select id from srun) and lang = 'te'), 'scores count passes and checks per language');
+select pg_temp.check((select passed = 0 and amount_ok = 0 from public.scenario_scores where run_id = (select id from srun) and lang = 'en'), 'a wrong amount is counted against its language');
+do $$ begin
+  insert into public.scenario_runs (agent_id, languages, scenario_ids) values ('00000000-0000-0000-0000-0000000000a3', array['ta'], array[1]);
+  raise exception 'FAILED: an unknown language was accepted';
+exception when check_violation then raise notice 'ok: only Telugu, Hindi and English can be tested';
+end $$;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000002", "email": "someone@else.com", "role": "authenticated"}', false);
+select pg_temp.check((select count(*) from public.scenario_results) = 0 and (select count(*) from public.scenario_scores) = 0, 'another account sees no test results');
+reset role;
+
+-- Phase 13: follow-ups
+set role service_role;
+insert into public.agents (id, name, job, status, taking_calls, published_version, current_version)
+  values ('00000000-0000-0000-0000-0000000000f1', 'Follow-up caller', 'instant', 'live', true, 1, 1) on conflict do nothing;
+insert into public.leads (id, phone, name, stage) values ('00000000-0000-0000-0000-00000000f001', '+919877700001', 'Kiran', 'interested');
+update public.leads set stage = 'visit_scheduled', captured = captured || jsonb_build_object('visit_at', (now() + interval '3 days')::text) where id = '00000000-0000-0000-0000-00000000f001';
+select pg_temp.check((select count(*) from public.follow_ups where lead_id = '00000000-0000-0000-0000-00000000f001' and status = 'pending' and channel = 'whatsapp' and kind in ('visit_confirm', 'visit_reminder')) = 2, 'a booked visit plans a WhatsApp confirmation and a reminder');
+select pg_temp.check((select due_at between now() + interval '1 day 23 hours' and now() + interval '2 days 1 hour' from public.follow_ups where lead_id = '00000000-0000-0000-0000-00000000f001' and kind = 'visit_reminder'), 'the reminder is the day before the visit');
+update public.leads set stage = 'visited' where id = '00000000-0000-0000-0000-00000000f001';
+select pg_temp.check((select count(*) from public.follow_ups where lead_id = '00000000-0000-0000-0000-00000000f001' and kind in ('visit_confirm', 'visit_reminder') and status = 'canceled') = 2, 'after the visit its reminders stop');
+select pg_temp.check((select channel = 'call' and extract(hour from due_at at time zone 'Asia/Kolkata') = 11 from public.follow_ups where lead_id = '00000000-0000-0000-0000-00000000f001' and kind = 'post_visit' and status = 'pending'), 'a feedback call is planned for 11:00 IST');
+-- the feedback call comes due: it goes on the queue, and is done when the queue is
+update public.follow_ups set due_at = now() - interval '1 minute' where lead_id = '00000000-0000-0000-0000-00000000f001' and kind = 'post_visit';
+select public.run_follow_ups();
+select pg_temp.check((select status from public.follow_ups where lead_id = '00000000-0000-0000-0000-00000000f001' and kind = 'post_visit') = 'queued', 'a due follow-up call is queued');
+select pg_temp.check(exists (select 1 from public.instant_queue where lead_id = '00000000-0000-0000-0000-00000000f001' and reason = 'follow_up:post_visit' and status = 'pending'), 'it is on the instant queue');
+update public.instant_queue set status = 'done' where lead_id = '00000000-0000-0000-0000-00000000f001' and reason = 'follow_up:post_visit';
+select pg_temp.check((select status from public.follow_ups where lead_id = '00000000-0000-0000-0000-00000000f001' and kind = 'post_visit') = 'done', 'the follow-up is done when the call is');
+-- a callback time is somebody's task; do-not-call stops everything
+update public.leads set next_action = 'Call back about parking', next_action_at = now() + interval '2 hours' where id = '00000000-0000-0000-0000-00000000f001';
+select pg_temp.check((select channel = 'task' from public.follow_ups where lead_id = '00000000-0000-0000-0000-00000000f001' and kind = 'callback' and status = 'pending'), 'a callback time becomes a task');
+update public.leads set dnc = true where id = '00000000-0000-0000-0000-00000000f001';
+select pg_temp.check(not exists (select 1 from public.follow_ups where lead_id = '00000000-0000-0000-0000-00000000f001' and status in ('pending', 'queued')), 'do-not-call cancels every follow-up');
+-- a lead nobody has spoken to for longer than the nurture period gets a call; an overdue task reaches the bell
+insert into public.leads (id, phone, name, stage, last_contacted_at) values ('00000000-0000-0000-0000-00000000f002', '+919877700002', 'Latha', 'contacted', now() - interval '40 days');
+select public.run_follow_ups();
+select pg_temp.check(exists (select 1 from public.follow_ups where lead_id = '00000000-0000-0000-0000-00000000f002' and kind = 'nurture' and status = 'pending'), 'a cold lead gets a nurture call');
+update public.follow_ups set due_at = now() - interval '2 hours', channel = 'task' where lead_id = '00000000-0000-0000-0000-00000000f002' and kind = 'nurture';
+select public.run_follow_ups();
+select pg_temp.check((select count(*) from public.notifications where kind = 'follow_up_overdue' and data ->> 'lead_id' = '00000000-0000-0000-0000-00000000f002') = 1, 'an overdue follow-up reaches the bell once');
+select public.run_follow_ups();
+select pg_temp.check((select count(*) from public.notifications where kind = 'follow_up_overdue' and data ->> 'lead_id' = '00000000-0000-0000-0000-00000000f002') = 1, 'and only once');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+select pg_temp.check((select public.pilot_metrics() ?& array['connected', 'qualified', 'bookings', 'visits_attended', 'opt_outs', 'failed_handovers', 'overdue_callbacks']), 'pilot numbers have every measure');
+select pg_temp.check(public.plan_follow_up('00000000-0000-0000-0000-00000000f002', 'manual', 'task', now() + interval '1 day', 'Send the floor plan') is not null, 'the admin can add a follow-up');
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000002", "email": "someone@else.com", "role": "authenticated"}', false);
+do $$ begin
+  perform public.plan_follow_up('00000000-0000-0000-0000-00000000f002', 'manual', 'task', now(), 'x');
+  raise exception 'FAILED: another account planned a follow-up';
+exception when raise_exception then
+  if sqlerrm like 'FAILED%' then raise; end if;
+  raise notice 'ok: another account cannot plan follow-ups';
+end $$;
+select pg_temp.check((select count(*) from public.follow_ups) = 0, 'another account sees no follow-ups');
+reset role;
+
+-- Phase 11: Google Sheets
+set role service_role;
+insert into public.sheet_syncs (id, title, spreadsheet_id, tab, mode, phone_col, name_col)
+  values ('00000000-0000-0000-0000-0000000005e1', 'Site visit sign-ups', '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789', 'Form responses 1', 'leads_in', 2, 1);
+do $$ begin
+  insert into public.sheet_syncs (title, spreadsheet_id, tab, mode) values ('No phone', '1AbCdEfGhIjKlMnOpQrStUvWxYz9999999999', 'Sheet1', 'leads_in');
+  raise exception 'FAILED: a leads sheet without a phone column was accepted';
+exception when check_violation then raise notice 'ok: a leads sheet needs a phone column';
+end $$;
+select public.apply_call_event(jsonb_build_object('event', 'lead.created', 'phone', '+919877700051', 'name', 'Sheet Lead', 'source', 'sheet', 'ref', 'sheet:00000000-0000-0000-0000-0000000005e1:2', 'call', false));
+insert into public.sheet_rows (sync_id, row_no, lead_id, phone)
+  select '00000000-0000-0000-0000-0000000005e1', 2, id, phone from public.leads where phone = '+919877700051';
+select pg_temp.check((select count(*) from public.sheet_rows_to_write('00000000-0000-0000-0000-0000000005e1')) = 1, 'a new sheet row waits for its result');
+update public.sheet_rows set written_at = now() + interval '1 second' where sync_id = '00000000-0000-0000-0000-0000000005e1';
+select pg_temp.check((select count(*) from public.sheet_rows_to_write('00000000-0000-0000-0000-0000000005e1')) = 0, 'a written row is not written again');
+update public.sheet_rows set written_at = now() - interval '1 minute' where sync_id = '00000000-0000-0000-0000-0000000005e1';
+update public.leads set stage = 'interested' where phone = '+919877700051';
+select pg_temp.check((select stage from public.sheet_rows_to_write('00000000-0000-0000-0000-0000000005e1')) = 'interested', 'a changed lead is written back with its new stage');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+select pg_temp.check((select count(*) from public.sheet_syncs) = 1 and (select count(*) from public.sheet_lead_results) > 0, 'the admin sees sheet syncs and results');
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000002", "email": "someone@else.com", "role": "authenticated"}', false);
+select pg_temp.check((select count(*) from public.sheet_syncs) = 0 and (select count(*) from public.sheet_rows) = 0 and (select count(*) from public.sheet_lead_results) = 0, 'another account sees no sheets or leads in them');
+reset role;
+
 -- Realtime
 select pg_temp.check((select count(*) from pg_publication_tables where pubname = 'supabase_realtime') = 5, 'realtime covers the 5 live tables');
 

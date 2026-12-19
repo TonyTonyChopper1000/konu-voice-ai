@@ -1,4 +1,4 @@
-import { Activity, Blocks, Bot, ChartColumn, Hash, Home, Inbox, LayoutGrid, MessagesSquare, Plus, Rocket, Settings, Users, Wallet, Zap, type LucideIcon } from 'lucide-react'
+import { Activity, Blocks, Bot, CalendarClock, ChartColumn, Hash, Home, Inbox, LayoutGrid, MessagesSquare, Plus, Rocket, Settings, Users, Wallet, Zap, type LucideIcon } from 'lucide-react'
 
 export type NavItem = { to: string; name: string; icon: LucideIcon; keywords?: string }
 export type NavGroup = { id: string; name: string; items: NavItem[] }
@@ -20,6 +20,7 @@ export const GROUPS: NavGroup[] = [
     { to: '/campaigns', name: 'Campaigns', icon: Rocket, keywords: 'outbound lists dialler csv' },
     { to: '/instant', name: 'Instant leads', icon: Zap, keywords: 'auto call speed to lead queue meta' },
     { to: '/incoming', name: 'Incoming calls', icon: Inbox, keywords: 'inbound missed callers messages' },
+    { to: '/follow-ups', name: 'Follow-ups', icon: CalendarClock, keywords: 'callbacks reminders overdue nurture tasks' },
   ] },
   { id: 'workspace', name: 'Workspace', items: [
     { to: '/projects', name: 'Projects', icon: LayoutGrid, keywords: 'inventory knowledge ira moonglade' },

@@ -14,9 +14,13 @@ export type Extracted = {
 type Modes = {
   draft: { in: { description: string; job: string; languages: string[]; template: string | null; projects: { name: string; facts: string[] }[] }; out: Draft }
   edit: { in: { instruction: string; script: DraftScript }; out: Edit }
-  chat: { in: { system_prompt: string; message: string; history: { role: 'user' | 'assistant'; content: string }[] }; out: Turn }
+  chat: { in: { system_prompt: string; message: string; history: { role: 'user' | 'assistant'; content: string }[]; test?: boolean }; out: Turn }
   extract: { in: { image: string; media_type: string; hint?: string }; out: Extracted }
+  say_as: { in: { text: string; language: 'te' | 'hi' | 'en' }; out: { text: string } }
+  judge: { in: { scenario: string; expected: string; checks: string[]; caller: string; reply: string; captured: { key: string; value: string }[]; language: string }; out: Verdict }
 }
+
+export type Verdict = { pass: boolean; intent_ok: boolean | null; amount_ok: boolean | null; unit_ok: boolean | null; locality_ok: boolean | null; notes: string }
 
 /** ok: the answer. off: Claude is not switched on in Vercel, so the console works without it. */
 export type AiResult<T> = { ok: true; data: T } | { ok: false; off: boolean; error: string }

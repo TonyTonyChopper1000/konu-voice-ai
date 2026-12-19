@@ -67,6 +67,7 @@ export const SOURCE_KINDS: { id: string; name: string; hint: string }[] = [
   { id: 'social', name: 'Social', hint: 'Leads from social posts and DMs' },
   { id: 'whatsapp', name: 'WhatsApp', hint: 'A new number writing to your WhatsApp' },
   { id: 'portal', name: 'Property portals', hint: '99acres, MagicBricks, Housing' },
+  { id: 'sheet', name: 'Google Sheets', hint: 'New rows in a connected sheet' },
   { id: 'manual', name: 'Added by hand', hint: 'Leads you add in the console' },
 ]
 
