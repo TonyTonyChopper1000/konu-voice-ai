@@ -487,3 +487,21 @@
 .fail-list li:first-child { border-top: 0; }
 .fail-list li > svg { flex: none; margin-top: 3px; color: var(--bad); }
 .fail-list p { margin-top: 2px; }
+
+/* ---------------------------------------------------------------- Follow-ups */
+.fu-list { display: grid; padding: 0; list-style: none; }
+.fu-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--s3); padding: var(--s3) var(--pad); border-bottom: 1px solid var(--line); }
+.fu-list li[data-late] { background: color-mix(in srgb, var(--bad-wash) 45%, transparent); }
+.fu-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--pale); color: var(--deep); }
+.fu-icon[data-channel='whatsapp'] { background: var(--good-wash); color: var(--good); }
+.fu-icon[data-channel='task'] { background: var(--warn-wash); color: var(--warn); }
+.fu-main { display: grid; gap: 2px; min-width: 0; }
+.fu-main .link { justify-self: start; text-align: left; }
+.fu-due { white-space: nowrap; font-weight: 600; }
+.fu-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); justify-content: flex-end; }
+@media (max-width: 900px) {
+  .fu-list li { grid-template-columns: auto minmax(0, 1fr); }
+  .fu-due { grid-column: 2; }
+  .fu-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+.kpi-row.kpi-seven { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }

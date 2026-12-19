@@ -34,6 +34,7 @@ const NOTIFY: { kind: string; name: string; hint: string }[] = [
   { kind: 'campaign_finished', name: 'Campaign finished', hint: 'Everyone on a campaign was tried.' },
   { kind: 'agent_struggling', name: 'Agent struggling', hint: 'Most of an agent\'s answered calls went badly yesterday.' },
   { kind: 'handover_failed', name: 'Handover did not connect', hint: 'An agent tried to pass a caller to a person and nobody picked up.' },
+  { kind: 'follow_up_overdue', name: 'Follow-up overdue', hint: 'A follow-up is more than an hour late.' },
   { kind: 'n8n_failure', name: 'Automation problem', hint: 'A connected workflow reported an error.' },
   { kind: 'morning_brief', name: 'Morning brief', hint: 'Yesterday\'s numbers at 9:00 IST.' },
   { kind: 'system', name: 'System notes', hint: 'For example a campaign paused because its agent went offline.' },

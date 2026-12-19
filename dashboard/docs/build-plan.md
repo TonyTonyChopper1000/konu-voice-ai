@@ -20,6 +20,7 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 | 5 | Instant leads, Campaigns (lists, scheduler, retries) | **Done** |
 | 6 | Performance, Usage & cost, Home command center, notifications | **Done** |
 | 7 | Integrations, Settings (DNC, caller memory, notifications) | **Done** |
+| 13 | Follow-ups: every lead's next action, automatic follow-up calls, reminders, overdue alerts, pilot numbers | **Done**: WhatsApp reminders are sent once phase 12's sender is in |
 | 14a | Requirement-intake template and the 108-scenario test suite (Agent → Tests) | **Done**: runs need the KONU assistant switched on (ANTHROPIC_API_KEY in Vercel) |
 | 9 | The voice service (`voice/`): outgoing and incoming calls speak, handover to a person, missed-call call-backs | **Built**: needs the Plivo and Sarvam keys and a server to go live |
 | 8 | Sign-in screen (the landing page was removed later), in-app motion, demo seed data, live question box, QA against the acceptance list | **Done** (QA steps that need real calls: `docs/qa.md`) |
@@ -125,3 +126,11 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 - **Requirement intake** (`src/lib/templates.ts`): a new template that follows the KONU intake script (confirm, category, transaction, location, budget, purpose, funding, category details, timeline, follow-up time, close), with its capture fields; every choice accepts "pending", and lead temperature is set hot / warm / cold by rule.
 - **108 scenarios** (`src/data/scenarios.ts`): the spec's 12 groups of 9, each with a caller line, the expected behaviour and the checks that apply (intent, amount, unit, locality).
 - **Agent → Tests**: pick languages and groups and run. Per case the browser makes three short calls to `api/agent-ai`: `say_as` (the line in Telugu, Hindi or English), `chat` (the agent's draft answers, as in Rehearse) and `judge` (an independent grade). Test calls have their own rate allowance. Results go to `scenario_runs` / `scenario_results` (`…0010_scenarios.sql`), scored per language by the `scenario_scores` view against the 95% target, with every failure listed with the reason.
+
+## Phase 13 notes: follow-ups
+
+- **`follow_ups`** (`…0011_follow_ups.sql`): one open follow-up per lead and kind (callback, handover, visit confirmation, visit reminder, after-visit call, nurture, price change, manual), with channel call / WhatsApp / task and a due time.
+- **Planned by the database:** a visit booked → a WhatsApp confirmation now and a reminder the day before; visited → reminders stop and a feedback call the next morning at 11:00 IST; a next step with a time (a callback, a failed handover) → a task; no contact for `nurture_after_days` (30) → a nurture call. Booked, lost or do-not-call → every open follow-up is cancelled, including calls already on the queue.
+- **`run_follow_ups()`** runs with the 5-minute housekeeping: due calls go on the instant queue (reason `follow_up:<kind>`, dialled inside the calling window) and are marked done when the queue item finishes; anything an hour overdue reaches the bell once (`follow_up_overdue`).
+- **`pilot_metrics(day)`**: connected calls, qualified needs, visits booked and attended, opt-outs, failed handovers and overdue callbacks. Weekly cost by campaign is on Usage & cost.
+- **Follow-ups page:** Overdue / Today / Upcoming, with call now, +1 h, tomorrow 11:00, done and cancel; add a follow-up for any lead; today's pilot numbers on top.

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { matchPath } from '../lib/router'
 import { CampaignPage, CampaignsPage, NewCampaignPage } from '../pages/Campaigns'
 import { ConversationsPage } from '../pages/Conversations'
+import { FollowUpsPage } from '../pages/FollowUps'
 import { IncomingPage } from '../pages/Incoming'
 import { InstantPage } from '../pages/Instant'
 import { Guide } from '../pages/Guide'
@@ -38,6 +39,7 @@ export const ROUTES: Route[] = [
   { pattern: '/campaigns/new', title: () => 'New campaign', render: () => <NewCampaignPage /> },
   { pattern: '/campaigns/:id', title: () => 'Campaign', render: (p) => <CampaignPage id={p.id} /> },
   { pattern: '/instant', title: () => 'Instant leads', render: () => <InstantPage /> },
+  { pattern: '/follow-ups', title: () => 'Follow-ups', render: () => <FollowUpsPage /> },
   { pattern: '/incoming', title: () => 'Incoming calls', render: () => <IncomingPage /> },
 
   { pattern: '/projects', title: () => 'Projects', render: () => <ProjectsPage /> },
