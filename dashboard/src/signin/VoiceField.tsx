@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react'
+import { CANVAS, motionLevel } from '../lib/motionPref'
 
 export type Pulse = { current: number }
 
 /**
  * Glowing voice ribbons for the sign-in panel, on a canvas. They breathe on their own, swell for a
  * moment with each key you press (`pulse`), surge while `busy`, and lean towards the pointer.
- * Both ends fade out. Still for reduced motion; paused when the tab is hidden.
+ * Both ends fade out. Slow and small in reduced motion, still when motion is off; paused when the tab is hidden.
  */
 export function VoiceField({ pulse, busy }: { pulse: Pulse; busy: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -15,7 +16,9 @@ export function VoiceField({ pulse, busy }: { pulse: Pulse; busy: boolean }) {
     const canvas = ref.current
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const tune = () => CANVAS[motionLevel()]
+    const still = tune().still
+    let clock = 0, last = 0
     let raf = 0, w = 0, h = 0, dpr = 1, energy = 0.5, lean = 0.5, leanTo = 0.5
     const RIBBONS = [
       { a: 1.0, k: 1.4, speed: 1.0, c: 0.5, s: 0.3, col: '255,255,255', fill: 0.16, line: 0.95, width: 2 },
@@ -32,11 +35,14 @@ export function VoiceField({ pulse, busy }: { pulse: Pulse; busy: boolean }) {
     }
     const point = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); leanTo = Math.min(0.75, Math.max(0.25, (e.clientX - r.left) / (r.width || 1))) }
     const draw = (now: number) => {
-      const t = now / 1000
+      const k = tune()
+      clock += last ? Math.min(0.1, (now - last) / 1000) * (k.still ? 0 : k.speed) : 0
+      last = now
+      const t = clock + 2
       pulse.current *= 0.93
       lean += (leanTo - lean) * 0.04
       const talk = 0.42 + 0.42 * Math.abs(Math.sin(t * 1.1)) * Math.abs(Math.sin(t * 2.7))
-      const want = still ? 0.7 : Math.min(1.5, talk + pulse.current + (busyRef.current ? 0.6 + 0.3 * Math.sin(t * 9) : 0))
+      const want = (k.still ? 0.7 : Math.min(1.5, talk + pulse.current + (busyRef.current ? 0.6 + 0.3 * Math.sin(t * 9) : 0))) * k.amplitude
       energy += (want - energy) * 0.1
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.globalCompositeOperation = 'source-over'

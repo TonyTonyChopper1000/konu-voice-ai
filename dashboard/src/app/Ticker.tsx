@@ -3,6 +3,7 @@
 // and the rest of the text kept. Holds still for reduced motion; screen readers get the final
 // value at once.
 import { useEffect, useRef, useState } from 'react'
+import { motionLevel } from '../lib/motionPref'
 
 const NUM = /-?\d[\d,]*(?:\.\d+)?/
 
@@ -14,7 +15,7 @@ export function splitNumber(text: string): { before: string; n: number; decimals
   return { before: text.slice(0, m.index), n: Number(raw.replace(/,/g, '')), decimals, grouped: raw.includes(','), after: text.slice(m.index + raw.length) }
 }
 
-const still = () => typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const still = () => typeof window === 'undefined' || motionLevel() === 'off'
 
 export function Ticker({ value, ms = 900 }: { value: string | number; ms?: number }) {
   const text = String(value)

@@ -1,10 +1,11 @@
 // The only page a signed-out visitor sees. Email and password of the Supabase user; only the KONU admin
 // account gets in. The brand panel shows what the console runs: an AI agent talking in three languages.
-import { AlertTriangle, Eye, EyeOff, Languages, Lock, Mail, PhoneCall, ShieldCheck, Timer } from 'lucide-react'
-import { AnimatePresence, motion, useAnimate, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
+import { AlertTriangle, Eye, EyeOff, Languages, Loader2, Lock, Mail, PhoneCall, ShieldCheck, Timer } from 'lucide-react'
+import { AnimatePresence, motion, useAnimate, useMotionValue, useSpring, useTransform } from 'motion/react'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { signInWithPassword, useAuth } from '../lib/auth'
 import { ADMIN_EMAIL } from '../lib/env'
+import { useMotionLevel } from '../lib/motionPref'
 import { EASE, Greeting, Magnetic } from './motion'
 import { VoiceField } from './VoiceField'
 import './signin.css'
@@ -18,17 +19,31 @@ const LINES = [
 ]
 
 /** A glass card with the call going on right now: who is talking, a live equaliser and the line they said. */
+/** Letters, keeping Telugu and Devanagari syllables whole. */
+const graphemes = (t: string) => typeof Intl !== 'undefined' && 'Segmenter' in Intl
+  ? [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(t)].map((g) => g.segment) : [...t]
+
 function LiveCard() {
-  const still = useReducedMotion()
+  const level = useMotionLevel()
+  const still = level === 'off'
   const [i, setI] = useState(0)
   const [secs, setSecs] = useState(42)
+  const [typed, setTyped] = useState(0)
+  const line = LINES[i]
+  const parts = graphemes(line.said)
   useEffect(() => {
     if (still) return
-    const a = setInterval(() => setI((n) => (n + 1) % LINES.length), 3400)
+    const a = setInterval(() => setI((n) => (n + 1) % LINES.length), 4200)
     const b = setInterval(() => setSecs((s) => s + 1), 1000)
     return () => { clearInterval(a); clearInterval(b) }
   }, [still])
-  const line = LINES[i]
+  // the line types itself out (full motion); reduced and off show it whole
+  useEffect(() => {
+    if (level !== 'full') { setTyped(parts.length); return }
+    setTyped(0)
+    const t = setInterval(() => setTyped((n) => { if (n >= parts.length) { clearInterval(t); return n } return n + 1 }), 45)
+    return () => clearInterval(t)
+  }, [i, level, parts.length])
   return (
     <div className="si-card" aria-hidden="true">
       <div className="si-card-top">
@@ -40,7 +55,7 @@ function LiveCard() {
       <div className="si-card-line">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={i} initial={{ opacity: 0, y: 12, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -10, filter: 'blur(6px)' }} transition={{ duration: 0.45, ease: EASE }}>
-            <p lang={line.lang}>{line.said}</p>
+            <p lang={line.lang}>{parts.slice(0, typed).join('')}{typed < parts.length && <span className="si-caret" />}<span className="si-ghost">{parts.slice(typed).join('')}</span></p>
             <small>{line.en}</small>
           </motion.div>
         </AnimatePresence>
@@ -65,7 +80,8 @@ export function SignIn() {
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const refused = auth.status === 'signed_out' && auth.refused
-  const still = useReducedMotion()
+  const level = useMotionLevel()
+  const still = level === 'off'
   const pulse = useRef(0)
   const [formScope, animateForm] = useAnimate()
 
@@ -82,8 +98,8 @@ export function SignIn() {
 
   useEffect(() => { document.title = 'Sign in · KONU Voice' }, [])
   useEffect(() => {
-    if (problem && !still && formScope.current) void animateForm(formScope.current, { x: [0, -12, 10, -7, 4, 0] }, { duration: 0.45 })
-  }, [problem, still, animateForm, formScope])
+    if (problem && level === 'full' && formScope.current) void animateForm(formScope.current, { x: [0, -12, 10, -7, 4, 0] }, { duration: 0.45 })
+  }, [problem, level, animateForm, formScope])
 
   const nudge = () => { pulse.current = Math.min(0.9, pulse.current + 0.35) }
   const keys = (e: KeyboardEvent<HTMLInputElement>) => setCaps(e.getModifierState?.('CapsLock') ?? false)
@@ -91,13 +107,14 @@ export function SignIn() {
   const send = async (e: FormEvent) => {
     e.preventDefault()
     setProblem('')
+    if (!email.trim() || !password) { setProblem(!email.trim() && !password ? 'Enter your email and password.' : !email.trim() ? 'Enter your email.' : 'Enter your password.'); return }
     if (email.trim().toLowerCase() !== ADMIN_EMAIL) { setProblem('That email cannot sign in. KONU Voice is for the KONU admin account only.'); return }
     setBusy(true)
     const { error } = await signInWithPassword(email, password)
     setBusy(false)
     if (!error) return
     if (/invalid login credentials/i.test(error.message)) setProblem('Wrong email or password.')
-    else if (/not confirmed/i.test(error.message)) setProblem('This account is not confirmed yet. Confirm it in Supabase → Authentication → Users.')
+    else if (/not confirmed/i.test(error.message)) setProblem('This account is not active yet. Contact your KONU admin.')
     else if (/rate|too many/i.test(error.message)) setProblem('Too many attempts. Wait a minute and try again.')
     else setProblem(`Could not sign in: ${error.message}`)
   }
@@ -153,13 +170,13 @@ export function SignIn() {
                 <motion.label htmlFor="signin-email" {...step(4)}>Email</motion.label>
                 <motion.div className="si-input" {...step(5)}>
                   <Mail size={18} aria-hidden="true" />
-                  <input id="signin-email" type="email" autoComplete="username" inputMode="email" required autoFocus placeholder="you@konu.in"
+                  <input id="signin-email" type="email" autoComplete="username" inputMode="email" required autoFocus placeholder="you@konu.in" aria-invalid={Boolean(problem) && !email.trim() || /email/i.test(problem) && !busy || undefined}
                     value={email} onChange={(e) => { setEmail(e.target.value); nudge() }} />
                 </motion.div>
                 <motion.label htmlFor="signin-password" {...step(6)}>Password</motion.label>
                 <motion.div className="si-input" {...step(7)}>
                   <Lock size={18} aria-hidden="true" />
-                  <input id="signin-password" type={show ? 'text' : 'password'} autoComplete="current-password" required
+                  <input id="signin-password" type={show ? 'text' : 'password'} autoComplete="current-password" required aria-invalid={Boolean(problem) && !password || /password/i.test(problem) && !busy || undefined}
                     value={password} onChange={(e) => { setPassword(e.target.value); nudge() }} onKeyDown={keys} onKeyUp={keys} onBlur={() => setCaps(false)} aria-describedby={caps ? 'signin-caps' : undefined} />
                   <button type="button" className="si-eye" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}>
                     <AnimatePresence mode="wait" initial={false}>
@@ -177,8 +194,8 @@ export function SignIn() {
                   )}
                 </AnimatePresence>
                 <motion.div {...step(8)}>
-                  <Magnetic type="submit" className="si-submit" disabled={busy || !email.trim() || !password} pull={0.18}>
-                    {busy ? <><span className="si-busy" aria-hidden="true"><i /><i /><i /><i /></span>Signing in…</> : <>Sign in <span className="si-arrow" aria-hidden="true">→</span></>}
+                  <Magnetic type="submit" className="si-submit" disabled={busy} pull={0.18}>
+                    {busy ? <><Loader2 size={18} className="spin" aria-hidden="true" />Signing in…</> : <>Sign in <span className="si-arrow" aria-hidden="true">→</span></>}
                   </Magnetic>
                 </motion.div>
               </form>
@@ -186,7 +203,7 @@ export function SignIn() {
           <AnimatePresence>
             {problem && <motion.p key={problem} className="si-msg is-bad" role="alert" initial={{ opacity: 0, height: 0, y: -6 }} animate={{ opacity: 1, height: 'auto', y: 0 }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3, ease: EASE }}>{problem}</motion.p>}
           </AnimatePresence>
-          <motion.p className="si-help" {...step(9)}>Forgot the password? Set a new one in Supabase → Authentication → Users.</motion.p>
+          <motion.p className="si-help" {...step(9)}>Forgot your password? Contact your KONU admin.</motion.p>
         </div>
         <motion.footer className="si-foot" {...step(10)}>KONU Voice is for the KONU (Kokku Proptech) team, Hyderabad.</motion.footer>
       </main>

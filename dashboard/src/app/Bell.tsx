@@ -32,9 +32,9 @@ export function Bell() {
             {unread.length > 0 && <button type="button" className="quiet" onClick={() => read(unread.map((n) => n.id))}><CheckCheck size={15} aria-hidden="true" />Mark all read</button>}
           </header>
           {!online ? <p className="pop-note">The local preview is not connected to the database.</p>
-            : notes.isPending ? <p className="pop-note">Loading…</p>
+            : notes.isPending ? <div className="skeleton"><span /><span /></div>
             : notes.isError ? <p className="pop-note">Could not load notifications.</p>
-            : list.length === 0 ? <p className="pop-note">Nothing yet. Hot leads, booked visits and callback requests will show here.</p>
+            : list.length === 0 ? <div className="pop-empty"><span className="empty-icon" aria-hidden="true"><CheckCheck size={20} /></span><b>You're all caught up</b><span className="muted small">Hot leads, booked visits and callback requests show here.</span></div>
             : (
               <ul className="notes">
                 {list.map((n) => (

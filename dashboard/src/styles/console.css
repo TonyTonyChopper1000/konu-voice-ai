@@ -259,9 +259,7 @@ ul.chips li { padding: 4px 10px; border-radius: 7px; background: var(--wash); fo
   .grid-table { display: block; overflow-x: auto; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .save-bar, .toast, .switch-track span { animation: none; transition: none; }
-}
+
 
 .pin { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; }
 @media (max-width: 860px) { .pin { grid-template-columns: minmax(0, 1fr); } }
@@ -288,7 +286,6 @@ ul.chips li { padding: 4px 10px; border-radius: 7px; background: var(--wash); fo
 .bullets.numbered { list-style: decimal; }
 .panel code { padding: 1px 5px; border-radius: 5px; background: var(--wash); font-size: 13px; }
 .panel h2 .badge { margin-left: 4px; }
-@media (prefers-reduced-motion: reduce) { .call-steps li[data-now] span, .spin { animation: none; } }
 
 /* ---------------------------------------------------------------- conversations, leads, incoming */
 
@@ -465,12 +462,11 @@ th.right, td.right { text-align: right; }
 .player-wave i { flex: 1; min-width: 2px; border-radius: 2px; background: var(--line-firm); transform-origin: center; transition: background-color 120ms; }
 .player-wave i[data-done] { background: var(--blue); }
 
-@media (prefers-reduced-motion: no-preference) {
-  .toast { animation: toast-in 280ms var(--out); }
-  .player[data-playing] .player-wave i { animation: bar 0.9s ease-in-out infinite alternate; }
-  .slots li:not([data-state='idle']) { animation: row-pulse 2.4s ease-in-out infinite; }
-  .badge[data-status='live'] { animation: beat 1.6s ease-out infinite; }
-}
+.toast { animation: toast-in 280ms var(--out); }
+.player[data-playing] .player-wave i { animation: bar 0.9s ease-in-out infinite alternate; }
+.slots li:not([data-state='idle']) { animation: row-pulse 2.4s ease-in-out infinite; }
+.badge[data-status='live'] { animation: beat 1.6s ease-out infinite; }
+
 @keyframes toast-in { from { opacity: 0; transform: translateX(24px); } }
 @keyframes bar { from { transform: scaleY(0.6); } to { transform: scaleY(1.05); } }
 @keyframes row-pulse { 50% { background: var(--good-wash, var(--wash)); } }

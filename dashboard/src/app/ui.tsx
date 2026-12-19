@@ -166,8 +166,8 @@ export function SaveBar({ show, busy, onSave, onReset }: { show: boolean; busy: 
   if (!show) return null
   return (
     <div className="save-bar" role="region" aria-label="Unsaved changes">
-      <span>Unsaved changes</span>
-      {onReset && <button type="button" className="btn btn-small" onClick={onReset}>Undo</button>}
+      <span>You have unsaved changes</span>
+      {onReset && <button type="button" className="btn btn-small" onClick={onReset}>Discard</button>}
       <button type="button" className="btn btn-small btn-primary" disabled={busy} onClick={onSave}>{busy ? 'Saving…' : 'Save'}</button>
     </div>
   )

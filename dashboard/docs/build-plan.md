@@ -109,3 +109,12 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 - **Console:** Integrations → *KONU voice service* (address + key, with a live check); Settings → *Call back missed incoming calls*, and the *Handover did not connect* notification.
 - **Tested:** 42 service tests (whole calls against fakes: barge-in, tools, booking, handover and its fallback, language switch, failures), the database checks, and a load test: 24 calls pushed at once, never more than 4 at a time, every call reported. The service adds about 2 ms to each turn, on top of the speech and model APIs.
 - **Not yet tested against Plivo and Sarvam:** no keys were available. The first real test call is the acceptance step (`docs/qa.md` §9).
+
+## UI polish pass (before the client demo)
+
+- **Motion is reduced, not removed.** `html[data-motion]` is `full`, `reduced` or `off`, from Settings → Appearance (stored on the device) or, by default, the device's own setting. A device that asks for less motion gets the gentle mode (fades, loops 3× slower, canvases at a quarter speed with no sparks), not a frozen screen. Off stops everything. `src/lib/motionPref.ts`, `src/styles/motion.css`.
+- **One set of tokens and shared parts** (`src/styles/polish.css`, `src/app/kit.tsx`): spacing scale, page padding 32/24/16, 40px filter controls, 28/34 page titles, tabular numbers; Alert, SectionHead, InfoTip, Why (disabled with a reason), DateRange, MoreFilters, NotFound; KPI cards always three rows; empty states centred in the rest of the screen.
+- **No internal names in the UI:** no n8n, Supabase, Claude, Vault or `allowed_users`. The calling-engine connection moved from Numbers & lines to Settings → Advanced (collapsed); Numbers & lines shows a status chip.
+- **Shell:** Ask is an overlay drawer; top bar controls 36px; avatar menu with name, Guide, Settings, theme, Sign out; sidebar footer with the signed-in user; icon rail with tooltips at 1025–1280px; on phones a logo in the top bar and a bottom tab bar.
+- **Pages:** Settings in tabs (Calling rules, Scripts & recordings, Notifications, Caller memory, Do-not-call, Agent rules, Access, Appearance, Advanced) with the save bar; Integrations with brand marks (Simple Icons where available, brand-coloured monograms otherwise), search and category tabs; date-range picker on Performance and Usage; Home hero bound to the real lines.
+- **Checked:** every page at 1440, 1024, 768 and 390, light and dark, no horizontal scroll; axe-core finds no WCAG A/AA or best-practice problems on Home (light, dark, phone) and Sign-in.

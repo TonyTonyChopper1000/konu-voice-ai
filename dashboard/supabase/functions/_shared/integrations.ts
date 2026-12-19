@@ -131,7 +131,7 @@ export const INTEGRATIONS: IntegrationDef[] = [
   // ---------------------------------------------------------------- messaging and email
   {
     kind: 'whatsapp', name: 'WhatsApp Business', category: 'Messaging and email', auth: 'api_key',
-    blurb: 'Pre-call messages, brochures, visit reminders and replies (through n8n).',
+    blurb: 'Pre-call messages, brochures, visit reminders and replies.',
     fields: [{ key: 'phone_number_id', label: 'Phone number ID' }, { key: 'access_token', label: 'Permanent access token', secret: true }, { key: 'business_account_id', label: 'WhatsApp business account ID', optional: true }],
     how: 'Reads the number and its verified name.',
     check: async (v, f) => {
@@ -221,7 +221,7 @@ export const INTEGRATIONS: IntegrationDef[] = [
   // ---------------------------------------------------------------- calling and voice
   {
     kind: 'exotel', name: 'Exotel', category: 'Calling and voice', auth: 'api_key',
-    blurb: 'Indian numbers and calls (used by the voice service through n8n).',
+    blurb: 'Indian numbers and calls, used by the voice service.',
     fields: [{ key: 'account_sid', label: 'Account SID' }, { key: 'api_key', label: 'API key' }, { key: 'api_token', label: 'API token', secret: true }, { key: 'subdomain', label: 'API host', placeholder: 'api.exotel.com', hint: 'api.exotel.com (Singapore) or api.in.exotel.com (Mumbai).' }],
     how: 'Reads the account.',
     check: async (v, f) => {
@@ -246,8 +246,8 @@ export const INTEGRATIONS: IntegrationDef[] = [
     kind: 'voice_service', name: 'KONU voice service', category: 'Calling and voice', auth: 'api_key',
     blurb: 'The server that speaks on the phone: it places and answers calls for the agents.',
     fields: [
-      { key: 'url', label: 'Address', placeholder: 'https://voice.konu.in', hint: 'The same address n8n starts calls on.' },
-      { key: 'api_key', label: 'Voice service key', secret: true, hint: 'VOICE_API_KEY on the server (also the Header Auth key in n8n).' },
+      { key: 'url', label: 'Address', placeholder: 'https://voice.konu.in', hint: 'The address of the voice server.' },
+      { key: 'api_key', label: 'Voice service key', secret: true, hint: 'VOICE_API_KEY on the voice server.' },
     ],
     how: 'Asks the service whether it is up and how many lines are in use.',
     check: async (v, f) => {
@@ -279,8 +279,8 @@ export const INTEGRATIONS: IntegrationDef[] = [
   },
   // ---------------------------------------------------------------- AI and automation
   {
-    kind: 'anthropic', name: 'Claude (Anthropic)', category: 'AI and automation', auth: 'api_key',
-    blurb: 'The key n8n uses for call summaries and WhatsApp replies. (The console\'s own agent builder key lives in Vercel.)',
+    kind: 'anthropic', name: 'Anthropic AI', category: 'AI and automation', auth: 'api_key',
+    blurb: 'Writes call summaries and reads WhatsApp replies for the agents.',
     fields: [{ key: 'api_key', label: 'API key', secret: true, placeholder: 'sk-ant-…' }],
     how: 'Lists the models the key can use.',
     check: async (v, f) => {
@@ -290,8 +290,8 @@ export const INTEGRATIONS: IntegrationDef[] = [
     },
   },
   {
-    kind: 'n8n', name: 'n8n', category: 'AI and automation', auth: 'webhook', fields: [],
-    blurb: 'Places and answers the calls. Set up and checked on Numbers & lines.', how: 'Numbers & lines → Check connection.', manage: '/numbers',
+    kind: 'n8n', name: 'Calling engine', category: 'AI and automation', auth: 'webhook', fields: [],
+    blurb: 'Places and answers the calls. Set up in Settings → Advanced.', how: 'Settings → Advanced → Check connection.', manage: '/settings#advanced',
   },
 ]
 

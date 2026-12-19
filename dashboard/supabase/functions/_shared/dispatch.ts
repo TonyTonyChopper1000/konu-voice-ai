@@ -42,7 +42,7 @@ export async function handleDispatch(req: Request, deps: DispatchDeps): Promise<
   const body = await req.json().catch(() => null) as Record<string, any> | null
   const action = body?.action
   const n8n = await n8nConfig(deps.db)
-  if (!n8n) return json({ error: 'Set the n8n address on the Numbers & lines page first.' }, 409)
+  if (!n8n) return json({ error: 'Set the calling engine address in Settings → Advanced first.' }, 409)
 
   if (action === 'ping') {
     const r = await post(deps, n8n, 'ping', {}, null)

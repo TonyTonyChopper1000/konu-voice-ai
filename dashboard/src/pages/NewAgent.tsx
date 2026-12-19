@@ -1,6 +1,7 @@
 // New agent in three steps: what it should do, who it works for, then a draft to check and save.
-import { ArrowLeft, ArrowRight, Bot, Mic, Sparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bot, Check, Megaphone, Mic, PhoneIncoming, Sparkles, Zap, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
+import { Why } from '../app/kit'
 import { Empty } from '../app/states'
 import { Field, useAction } from '../app/ui'
 import { agentAi, type Draft } from '../lib/agentAi'
@@ -12,6 +13,9 @@ import { go, Link } from '../lib/router'
 import { TEMPLATES, templateById, templateFields, variablesOf, type Template } from '../lib/templates'
 import { PROVIDERS, VOICES } from '../lib/voices'
 import { LANGUAGE_NAME, projectFacts, type Job } from '../../supabase/functions/_shared/compile'
+
+const JOB_TAG: Record<Job, string> = { inbound: 'Inbound', instant: 'Instant', campaign: 'Campaign' }
+const JOB_ICON: Record<Job, LucideIcon> = { inbound: PhoneIncoming, instant: Zap, campaign: Megaphone }
 
 type Plan = { template: string | null; description: string; job: Job; project_ids: string[]; primary_language: string; languages: string[]; provider: string; voice_id: string }
 type Result = { draft: Omit<NewAgent, 'template' | 'job' | 'primary_language' | 'languages' | 'voice' | 'project_ids'>; by: 'claude' | 'template'; note?: string }
@@ -69,7 +73,7 @@ export function NewAgentPage() {
       projects: named.map((p) => ({ name: p.name, facts: projectFacts(p) })),
     })
     if (res.ok) setResult({ draft: fromClaude(res.data), by: 'claude' })
-    else setResult({ draft: fromTemplate(fallback, plan.description, defaults.data ?? []), by: 'template', note: res.off ? 'Claude is off, so this is the template as it is. You can edit everything after saving.' : `Claude could not write it (${res.error}). This is the template instead.` })
+    else setResult({ draft: fromTemplate(fallback, plan.description, defaults.data ?? []), by: 'template', note: res.off ? 'The KONU assistant is off, so this is the template as it is. You can edit everything after saving.' : `The KONU assistant could not write it (${res.error}). This is the template instead.` })
     setStep(3)
   })
 
@@ -95,10 +99,13 @@ export function NewAgentPage() {
           <h1>New agent</h1>
           <p>It starts as a draft and takes no calls until you publish it.</p>
         </div>
-        <ol className="steps" aria-label="Steps">
-          {['What it does', 'Who it works for', 'Check and save'].map((s, i) => <li key={s} aria-current={step === i + 1 ? 'step' : undefined} data-done={step > i + 1 || undefined}><span>{i + 1}</span>{s}</li>)}
-        </ol>
       </header>
+      <div className="stepper-wrap">
+        <ol className="stepper" aria-label="Steps">
+          {['What it does', 'Who it works for', 'Check and save'].map((s, i) => <li key={s} aria-current={step === i + 1 ? 'step' : undefined} data-done={step > i + 1 || undefined}><span className="num">{step > i + 1 ? <Check size={14} aria-hidden="true" /> : i + 1}</span><b>{s}</b></li>)}
+        </ol>
+        <div className="stepper-mobile" aria-hidden="true"><span>Step {step} of 3</span><i style={{ width: `${(step / 3) * 100}%` }} /></div>
+      </div>
 
       {step === 1 && (
         <section className="part wizard">
@@ -106,9 +113,13 @@ export function NewAgentPage() {
           <ul className="template-grid">
             {TEMPLATES.map((t) => (
               <li key={t.id}>
-                <button type="button" className="card template" aria-pressed={plan.template === t.id} onClick={() => pick(t)}>
+                <button type="button" className="card template" data-job={t.job} aria-pressed={plan.template === t.id} onClick={() => pick(t)}>
+                  <span className="template-top">
+                    <span className="template-icon" aria-hidden="true">{(() => { const I = JOB_ICON[t.job]; return <I size={18} /> })()}</span>
+                    <span className="job-tag" data-job={t.job}>{JOB_TAG[t.job]}</span>
+                    {plan.template === t.id && <span className="template-check" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>}
+                  </span>
                   <b>{t.title}</b>
-                  <span className="badge">{JOB_NAME[t.job]}</span>
                   <span className="muted">{t.blurb}</span>
                 </button>
               </li>
@@ -117,14 +128,15 @@ export function NewAgentPage() {
           <Field label="Or describe it in your own words" hint="Who calls or is called, for which project, and what a good call ends with." wide>
             {(id) => (
               <div className="with-mic">
-                <textarea id={id} rows={4} value={plan.description} onChange={(e) => set({ description: e.target.value })} placeholder="Call people who filled the Facebook form for IRA Moonglade, answer their questions in Telugu, and book a site visit this weekend." />
+                <textarea id={id} rows={4} maxLength={600} value={plan.description} onChange={(e) => set({ description: e.target.value })} placeholder="For example: call people who filled the Facebook form for IRA Moonglade, answer their questions in Telugu, and book a site visit this weekend." />
                 {mic.can && <button type="button" className="icon-btn" aria-pressed={mic.on} aria-label={mic.on ? 'Stop listening' : 'Speak instead'} onClick={mic.toggle}><Mic size={18} /></button>}
               </div>
             )}
           </Field>
+          <p className="char-hint muted small num">{plan.description.length} / 600</p>
           {mic.problem && <p className="warn-text">{mic.problem}</p>}
-          <div className="row end">
-            <button type="button" className="btn btn-primary" disabled={!plan.description.trim() && !plan.template} onClick={() => setStep(2)}>Next<ArrowRight size={16} aria-hidden="true" /></button>
+          <div className="row end wizard-foot">
+            <Why why={!plan.description.trim() && !plan.template && 'Pick a template or describe the agent first'}><button type="button" className="btn btn-primary" disabled={!plan.description.trim() && !plan.template} onClick={() => setStep(2)}>Next<ArrowRight size={16} aria-hidden="true" /></button></Why>
           </div>
         </section>
       )}
@@ -173,7 +185,7 @@ export function NewAgentPage() {
               </select>
             ) : <input id={id} value={plan.voice_id} onChange={(e) => set({ voice_id: e.target.value })} placeholder="Voice id" />
           }}</Field>
-          <div className="is-wide row between">
+          <div className="is-wide row between wizard-foot">
             <button type="button" className="btn" onClick={() => setStep(1)}><ArrowLeft size={16} aria-hidden="true" />Back</button>
             <button type="button" className="btn btn-primary" disabled={busy !== null} onClick={() => void generate()}><Sparkles size={16} aria-hidden="true" />{busy === 'gen' ? 'Writing the agent…' : 'Write the agent'}</button>
           </div>
@@ -182,7 +194,7 @@ export function NewAgentPage() {
 
       {step === 3 && result && (
         <section className="part wizard">
-          {result.note ? <p className="notice-line">{result.note}</p> : <p className="notice-line good"><Sparkles size={15} aria-hidden="true" /> Written by Claude from your description. Check it, then save.</p>}
+          {result.note ? <p className="notice-line">{result.note}</p> : <p className="notice-line good"><Sparkles size={15} aria-hidden="true" /> Written by the KONU assistant from your description. Check it, then save.</p>}
           <div className="form-grid">
             <Field label="Name">{(id) => <input id={id} value={result.draft.name} onChange={(e) => setResult({ ...result, draft: { ...result.draft, name: e.target.value } })} />}</Field>
             <Field label="Role">{(id) => <input id={id} value={result.draft.role} onChange={(e) => setResult({ ...result, draft: { ...result.draft, role: e.target.value } })} />}</Field>
@@ -205,7 +217,7 @@ export function NewAgentPage() {
               <p className="muted small">The shared KONU rules (no final prices, no guaranteed returns) always apply on top.</p>
             </div>
           </div>
-          <div className="row between">
+          <div className="row between wizard-foot">
             <button type="button" className="btn" onClick={() => setStep(2)}><ArrowLeft size={16} aria-hidden="true" />Back</button>
             <div className="row">
               <button type="button" className="btn" disabled={busy !== null} onClick={() => void generate()}>Write again</button>

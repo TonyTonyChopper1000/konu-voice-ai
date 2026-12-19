@@ -2,6 +2,7 @@
 import { BarChart3, Download } from 'lucide-react'
 import { useState } from 'react'
 import { Bars, ChartCard, Columns, Kpi } from '../app/charts'
+import { DateRange, Why } from '../app/kit'
 import { Empty, Failed, Loading } from '../app/states'
 import { duration, inr } from '../lib/format'
 import { useOnline } from '../lib/queries'
@@ -15,22 +16,21 @@ const dayLabel = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00+05:30`).toL
 const sourceName = (s: string) => SOURCE_KINDS.find((k) => k.id === s)?.name ?? s.replace(/_/g, ' ')
 
 /** Today / 7 / 30 / 90 days, or two dates. One row, above everything it scopes. */
+const SHORT: Record<string, string> = { today: 'Today', '7d': '7D', '30d': '30D', '90d': '90D' }
+
 export function PeriodPicker({ period, onChange }: { period: Period; onChange: (p: Period) => void }) {
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
+  const [range, setRange] = useState<{ from: string; to: string } | null>(null)
   return (
-    <div className="toolbar">
+    <div className="toolbar period-bar">
       <div className="tabs" role="tablist" aria-label="Period">
-        {PRESETS.map((id) => <button key={id} type="button" role="tab" aria-selected={period.id === id} onClick={() => onChange(presetPeriod(id))}>{presetPeriod(id).name}</button>)}
+        {PRESETS.map((id) => (
+          <button key={id} type="button" role="tab" aria-selected={period.id === id} aria-label={presetPeriod(id).name} onClick={() => onChange(presetPeriod(id))}>
+            <span className="long">{presetPeriod(id).name}</span><span className="short" aria-hidden="true">{SHORT[id]}</span>
+          </button>
+        ))}
       </div>
-      <form className="row" onSubmit={(e) => { e.preventDefault(); if (from && to && from <= to) onChange(customPeriod(from, to)) }}>
-        <label className="sr-only" htmlFor="p-from">From</label>
-        <input id="p-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="date-in" />
-        <span className="muted">to</span>
-        <label className="sr-only" htmlFor="p-to">To</label>
-        <input id="p-to" type="date" value={to} onChange={(e) => setTo(e.target.value)} className="date-in" />
-        <button type="submit" className="btn btn-small" disabled={!from || !to || from > to}>Show</button>
-      </form>
+      <DateRange from={period.id === 'custom' ? range?.from : undefined} to={period.id === 'custom' ? range?.to : undefined} active={period.id === 'custom'}
+        onApply={(from, to) => { setRange({ from, to }); onChange(customPeriod(from, to)) }} />
     </div>
   )
 }
@@ -55,23 +55,24 @@ export function PerformancePage() {
           <h1>Performance</h1>
           <p>How many people the agents reached, what came of it, and which agent, hour and lead source works best. Test calls are left out.</p>
         </div>
-        <button type="button" className="btn" disabled={!r?.daily.length} onClick={exportNow}><Download size={16} aria-hidden="true" />Export CSV</button>
+        <Why why={online && !t?.calls && 'No calls in this period to export'}><button type="button" className="btn" disabled={!r?.daily.length || !t?.calls} onClick={exportNow}><Download size={16} aria-hidden="true" />Export CSV</button></Why>
       </header>
       {!online ? <section className="part"><Empty icon={BarChart3} title="Not connected" text="Sign in to see performance." /></section> : (
         <>
           <PeriodPicker period={period} onChange={setPeriod} />
           {report.isPending ? <section className="part"><Loading rows={6} /></section> : report.isError ? <section className="part"><Failed what="the numbers" retry={() => report.refetch()} /></section> : !r || !t || !p ? null : (
             <div className="report" data-stale={report.isFetching || undefined}>
-              <section className="part tiles" aria-label={`${period.name}, against the period before`}>
-                <Kpi label="Calls" value={t.calls} change={delta(t.calls, p.calls)} hint={t.inbound ? `${t.inbound} incoming` : undefined} />
+              <section className="part" aria-label={`${period.name}, against the period before`}><div className="kpi-row">
+                <Kpi label="Calls" value={t.calls} change={delta(t.calls, p.calls)} vs="vs before" hint={t.inbound ? `${t.inbound} incoming` : undefined} />
                 <Kpi label="Answered" value={`${rate(t.answered, t.calls)}%`} hint={`${t.answered} people`} change={delta(t.answered, p.answered)} />
                 <Kpi label="Interested or better" value={t.interested} change={delta(t.interested, p.interested)} />
                 <Kpi label="Qualified" value={t.qualified} change={delta(t.qualified, p.qualified)} hint={t.answered ? `${rate(t.qualified, t.answered)}% of answered` : undefined} />
                 <Kpi label="Site visits booked" value={t.visits} change={delta(t.visits, p.visits)} />
                 <Kpi label="New leads" value={t.leads} change={delta(t.leads, p.leads)} />
-              </section>
+              </div></section>
               {t.calls === 0 && t.leads === 0 ? (
-                <section className="part"><Empty icon={BarChart3} title="No calls in this period" text="Numbers appear as soon as calls are made. Try a longer period." /></section>
+                <section className="part"><div className="ghost-chart" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ height: `${28 + ((i * 37) % 60)}%` }} />)}</div>
+                  <Empty size="inline" icon={BarChart3} title="No calls in this period" text="Numbers appear as soon as calls are made. Try a longer period." /></section>
               ) : (
                 <>
                   <section className="part chart-grid">

@@ -1,6 +1,7 @@
 // Small single-series charts for the reports. One hue (the accent blue, checked against both
 // surfaces), thin marks rounded at the data end, a 2px gap between bars, a tooltip on hover and
 // keyboard focus, and a table view for every chart so no number is behind a hover.
+import { BarChart3, Table2 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { Ticker } from './Ticker'
 
@@ -13,7 +14,10 @@ export function ChartCard({ title, note, rows, columns, children }: { title: str
     <section className="chart-card">
       <header>
         <h3>{title}</h3>
-        <button type="button" className="link small" aria-pressed={table} onClick={() => setTable((t) => !t)}>{table ? 'Chart' : 'Table'}</button>
+        <div className="view-toggle" role="group" aria-label={`${title}: show as`}>
+          <button type="button" aria-pressed={!table} aria-label="Chart" title="Chart" onClick={() => setTable(false)}><BarChart3 size={15} aria-hidden="true" /></button>
+          <button type="button" aria-pressed={table} aria-label="Table" title="Table" onClick={() => setTable(true)}><Table2 size={15} aria-hidden="true" /></button>
+        </div>
       </header>
       {note && <p className="muted small">{note}</p>}
       {table ? (
@@ -25,9 +29,12 @@ export function ChartCard({ title, note, rows, columns, children }: { title: str
 }
 
 /** Vertical bars on one baseline. `format` writes the value for the tooltip and the axis. */
-export function Columns({ data, format = String, height = 160, labelEvery = 1, max: forcedMax }: { data: Point[]; format?: (n: number) => string; height?: number; labelEvery?: number; max?: number }) {
+export function Columns({ data, format = String, height = 160, labelEvery = 1, max: forcedMax, empty }: { data: Point[]; format?: (n: number) => string; height?: number; labelEvery?: number; max?: number; empty?: string }) {
   const id = useId()
   const [hover, setHover] = useState<number | null>(null)
+  // at most 6 labels along the bottom, so they never run into each other
+  labelEvery = Math.max(labelEvery, Math.ceil(data.length / 6))
+  if (empty && data.every((d) => !d.value)) return <div className="columns-empty" style={{ height }}><span>{empty}</span></div>
   const max = forcedMax ?? Math.max(1, ...data.map((d) => d.value))
   const w = 100 / Math.max(1, data.length)
   const tip = hover === null ? null : data[hover]
@@ -69,15 +76,22 @@ export function Bars({ data, format = String, max: forcedMax }: { data: (Point &
   )
 }
 
-/** A headline number with its change against the period before. */
-export function Kpi({ label, value, hint, change, goodWhenUp = true }: { label: string; value: string | number; hint?: string; change?: { text: string; up: boolean } | null; goodWhenUp?: boolean }) {
+/**
+ * A headline number. Always three rows (label, value, sub-line) so a row of them lines up. `vs` names what the
+ * change compares against ("vs yesterday"); with no earlier number the change reads +0. `pending` shows "—" with a
+ * tooltip, for ratios that need a first call before they mean anything.
+ */
+export function Kpi({ label, value, hint, change, goodWhenUp = true, vs, pending }: { label: string; value: string | number; hint?: string; change?: { text: string; up: boolean } | null; goodWhenUp?: boolean; vs?: string; pending?: string }) {
+  const shown = change ?? (vs ? { text: '+0', up: true, flat: true } : null)
+  const flat = !change
   return (
-    <div className="tile">
-      <span className="muted small">{label}</span>
-      <b className="num"><Ticker value={value} /></b>
-      <small className="muted">
-        {change && <span className={change.up === goodWhenUp ? 'good-text' : 'bad-text'}>{change.up ? '▲' : '▼'} {change.text}</span>}
-        {change && hint ? ' · ' : ''}{hint}
+    <div className="tile kpi">
+      <span className="kpi-label">{label}</span>
+      {pending ? <b className="num kpi-value" title={pending} aria-label={`${label}: no data yet. ${pending}`}>—</b> : <b className="num kpi-value"><Ticker value={value} /></b>}
+      <small className="kpi-sub">
+        {shown && <span className={flat ? 'muted' : shown.up === goodWhenUp ? 'good-text' : 'bad-text'}>{flat ? '' : shown.up ? '▲ ' : '▼ '}{shown.text}{vs ? ` ${vs}` : ''}</span>}
+        {shown && hint ? <span className="muted"> · </span> : ''}{hint && <span className="muted">{hint}</span>}
+        {!shown && !hint && '\u00a0'}
       </small>
     </div>
   )

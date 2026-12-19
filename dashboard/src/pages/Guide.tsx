@@ -34,7 +34,7 @@ export function Guide() {
 
         <section className="part guide-sample" id="sample">
           <header><h2>About the sample data</h2></header>
-          <p>Nothing here is a real call yet. The people, prices, visits and numbers are made up to show how the dashboard looks in use. Claude Haiku 5.5 wrote the four call summaries from the sample conversations.</p>
+          <p>Nothing here is a real call yet. The people, prices, visits and numbers are made up to show how the dashboard looks in use. The KONU assistant wrote the four call summaries from the sample conversations.</p>
           {VOICES === 'sarvam'
             ? <p>The voices in the recordings are from Sarvam.</p>
             : <p>The voices in the recordings are open-source stand-ins: Piper for Telugu, trained on AI4Bharat and OpenSLR 66 speech, and Kokoro for Hindi. Sarvam voices replace them once a Sarvam key is added.</p>}

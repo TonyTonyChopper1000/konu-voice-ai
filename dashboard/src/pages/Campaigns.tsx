@@ -1,5 +1,5 @@
 // Campaigns: dial a list on a schedule, with retries, inside a calling window and a share of the 4 lines.
-import { ArrowLeft, ArrowRight, Download, FileSpreadsheet, Megaphone, Pause, Play, Plus, Square, Upload } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bot, Check, Clock, Download, FileSpreadsheet, Megaphone, Pause, Play, Plus, Square, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { CallDrawer, Pager, when } from '../app/calls'
 import { Empty, Failed, Loading } from '../app/states'
@@ -150,10 +150,17 @@ export function NewCampaignPage() {
           <p className="crumb"><Link to="/campaigns">Campaigns</Link></p>
           <h1>New campaign</h1>
         </div>
-        <ol className="steps" aria-label="Steps">
-          {['Who to call', 'How', 'Start'].map((s, i) => <li key={s} aria-current={step === i + 1 ? 'step' : undefined} data-done={step > i + 1 || undefined}><span>{i + 1}</span>{s}</li>)}
-        </ol>
       </header>
+      <div className="stepper-wrap">
+        <ol className="stepper stepper-illustrated" aria-label="Steps">
+          {([['Upload list', Upload], ['Pick agent', Bot], ['Set window', Clock]] as const).map(([name, Icon], i) => (
+            <li key={name} aria-current={step === i + 1 ? 'step' : undefined} data-done={step > i + 1 || undefined}>
+              <span>{step > i + 1 ? <Check size={15} aria-hidden="true" /> : <Icon size={15} aria-hidden="true" />}</span><b>{i + 1}. {name}</b>
+            </li>
+          ))}
+        </ol>
+        <div className="stepper-mobile" aria-hidden="true"><span>Step {step} of 3</span><i style={{ width: `${(step / 3) * 100}%` }} /></div>
+      </div>
 
       {step === 1 && (
         <section className="part wizard">

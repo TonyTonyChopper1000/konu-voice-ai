@@ -2,6 +2,7 @@
 import { Download, MessagesSquare, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { CallDrawer, CallsTable, Pager, STATUS_NAME } from '../app/calls'
+import { MoreFilters, Why } from '../app/kit'
 import { Empty, Failed, Loading } from '../app/states'
 import { useAction } from '../app/ui'
 import { useAgents, useOutcomes } from '../lib/agents'
@@ -38,7 +39,7 @@ export function ConversationsPage({ open }: { open?: string }) {
           <h1>Conversations</h1>
           <p>Every call your agents made or answered, with the recording, what was said and what it led to.</p>
         </div>
-        <button type="button" className="btn" disabled={!online || busy !== null || !feed.data?.total} onClick={() => void exportNow()}><Download size={16} aria-hidden="true" />{busy ? 'Exporting…' : 'Export CSV'}</button>
+        <Why why={online && !feed.data?.total && 'No calls to export'}><button type="button" className="btn" disabled={!online || busy !== null || !feed.data?.total} onClick={() => void exportNow()}><Download size={16} aria-hidden="true" />{busy ? 'Exporting…' : 'Export CSV'}</button></Why>
       </header>
       {!online ? <section className="part"><Empty icon={MessagesSquare} title="Not connected" text="Sign in to see conversations." /></section> : (
         <>
@@ -64,12 +65,14 @@ export function ConversationsPage({ open }: { open?: string }) {
               <option value="">Every agent</option>
               {(agents.data ?? []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
-            <label className="check"><input type="checkbox" checked={Boolean(f.needsReview)} onChange={(e) => set({ needsReview: e.target.checked })} />Needs review</label>
-            <label className="check"><input type="checkbox" checked={Boolean(f.tests)} onChange={(e) => set({ tests: e.target.checked })} />Show test calls</label>
+            <MoreFilters count={Number(Boolean(f.needsReview)) + Number(Boolean(f.tests))}>
+              <label className="check"><input type="checkbox" checked={Boolean(f.needsReview)} onChange={(e) => set({ needsReview: e.target.checked })} />Needs review</label>
+              <label className="check"><input type="checkbox" checked={Boolean(f.tests)} onChange={(e) => set({ tests: e.target.checked })} />Show test calls</label>
+            </MoreFilters>
           </div>
           <section className="part flush">
             {feed.isPending ? <Loading rows={6} /> : feed.isError ? <Failed what="the calls" retry={() => feed.refetch()} />
-              : feed.data.total === 0 ? <Empty icon={MessagesSquare} title={f.q || f.outcome || f.status || f.agent || f.needsReview ? 'No call matches' : 'No calls yet'} text={f.q || f.outcome || f.status || f.agent || f.needsReview ? 'Try a wider date range or clear the filters.' : 'Calls appear here as soon as n8n reports them. Try a test call from an agent.'} />
+              : feed.data.total === 0 ? <Empty icon={MessagesSquare} title={f.q || f.outcome || f.status || f.agent || f.needsReview ? 'No call matches' : 'No calls yet'} text={f.q || f.outcome || f.status || f.agent || f.needsReview ? 'Try a wider date range or clear the filters.' : 'Calls appear here as soon as they finish. Try a test call from an agent.'} />
               : (
                 <>
                   <p className="result-count muted">{feed.data.total} call{feed.data.total === 1 ? '' : 's'}{feed.isFetching ? ' · updating…' : ''}</p>

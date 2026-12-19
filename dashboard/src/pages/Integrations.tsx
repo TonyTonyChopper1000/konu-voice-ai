@@ -1,8 +1,10 @@
 // Integrations: connect KONU's tools. Keys go to Supabase Vault (the console can write them,
 // never read them back) and the connection is checked on the server with the provider itself.
-import { CheckCircle2, CircleDashed, KeyRound, Plug, ShieldCheck, XCircle } from 'lucide-react'
+import { CheckCircle2, CircleDashed, KeyRound, Plug, Search, ShieldCheck, XCircle } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { BrandLogo } from '../app/BrandLogo'
+import { Alert } from '../app/kit'
 import { Empty, Failed, Loading } from '../app/states'
 import { ConfirmButton, Drawer, Field, useAction } from '../app/ui'
 import { ago } from '../lib/format'
@@ -34,7 +36,7 @@ async function check(kind: string): Promise<CheckResult> {
   const res = (error as { context?: Response }).context
   const body = res ? await res.clone().json().catch(() => null) : null
   if (body?.detail || body?.error) return { ok: false, detail: body.detail ?? body.error }
-  return { ok: false, detail: res?.status === 404 ? 'The integrations edge function is not deployed yet.' : 'The check could not run. Is the integrations edge function deployed?' }
+  return { ok: false, detail: res?.status === 404 ? 'The connection checker is not set up yet. Ask KONU support.' : 'The check could not run. Try again in a minute.' }
 }
 
 type State = 'connected' | 'saved' | 'problem' | 'off'
@@ -55,8 +57,12 @@ export function IntegrationsPage() {
   const online = useOnline()
   const rows = useIntegrations()
   const [open, setOpen] = useState<IntegrationDef | null>(null)
+  const [q, setQ] = useState('')
+  const [cat, setCat] = useState<string>('All')
   const map = rows.data
   const connected = map ? INTEGRATIONS.filter((d) => stateOf(d, map.get(d.kind)) === 'connected').length : 0
+  const term = q.trim().toLowerCase()
+  const shown = INTEGRATIONS.filter((d) => (cat === 'All' || d.category === cat) && (!term || `${d.name} ${d.blurb} ${d.category}`.toLowerCase().includes(term)))
 
   return (
     <div className="page">
@@ -65,39 +71,53 @@ export function IntegrationsPage() {
           <h1>Integrations</h1>
           <p>Connect KONU's ads, social pages, mail, calendars, CRM and calling. Click Enable, paste the keys, and the connection is checked with the service straight away.</p>
         </div>
-        {map && <span className="badge" data-status={connected ? 'live' : undefined}>{connected} connected</span>}
+        {map && <span className="count-pill num" data-on={connected > 0 || undefined}><i aria-hidden="true" />{connected} of {INTEGRATIONS.length} connected</span>}
       </header>
-      <p className="notice-line pad-x top-gap"><ShieldCheck size={15} aria-hidden="true" /> Keys are stored encrypted in Supabase Vault. This page can save them but never shows them again; only the server uses them.</p>
       {!online ? <section className="part"><Empty icon={Plug} title="Not connected" text="Sign in to manage integrations." /></section>
         : rows.isPending ? <section className="part"><Loading rows={6} /></section>
         : rows.isError ? <section className="part"><Failed what="the integrations" retry={() => rows.refetch()} /></section>
-        : CATEGORIES.map((cat) => (
-          <section key={cat} className="part" aria-labelledby={`cat-${cat}`}>
-            <h2 id={`cat-${cat}`} className="cat-title">{cat}</h2>
-            <ul className="cards integrations">
-              {INTEGRATIONS.filter((d) => d.category === cat).map((d) => {
-                const r = map!.get(d.kind)
-                const st = stateOf(d, r)
-                const B = BADGE[st]
-                return (
-                  <li key={d.kind}>
-                    <article className="card integ" data-state={st}>
-                      <div className="card-top"><span className="integ-logo" aria-hidden="true">{d.name.slice(0, 1)}</span><b>{d.name}</b>
-                        <span className="badge" data-status={B.attr}><B.icon size={12} aria-hidden="true" /> {B.text}</span></div>
-                      <p className="muted small">{d.blurb}</p>
-                      {st === 'connected' && r?.last_ok_at && <p className="small good-text">Checked {ago(r.last_ok_at)}</p>}
-                      {st === 'problem' && <p className="small bad-text">{r?.last_error}</p>}
-                      <div className="card-actions">
-                        {d.manage ? <Link to={d.manage} className="btn btn-small">Open {d.manage === '/numbers' ? 'Numbers & lines' : ''}</Link>
-                          : <button type="button" className={st === 'off' ? 'btn btn-small btn-primary' : 'btn btn-small'} onClick={() => setOpen(d)}>{st === 'off' ? <><KeyRound size={14} aria-hidden="true" />Enable</> : 'Manage'}</button>}
-                      </div>
-                    </article>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-        ))}
+        : (
+          <>
+            <div className="part integ-top">
+              <Alert tone="info" icon={ShieldCheck}>Keys are stored encrypted. They can be saved here but never shown again.</Alert>
+              <div className="toolbar flush">
+                <label className="search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search integrations</span><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search integrations" /></label>
+                <div className="tabs scroll-tabs" role="tablist" aria-label="Category">
+                  {['All', ...CATEGORIES].map((c) => <button key={c} type="button" role="tab" aria-selected={cat === c} onClick={() => setCat(c)}>{c}</button>)}
+                </div>
+              </div>
+            </div>
+            <section className="part" aria-label="Integrations">
+              {shown.length === 0 ? <Empty size="inline" icon={Search} title="No integration matches" text="Try another word, or pick All." action={<button type="button" className="btn" onClick={() => { setQ(''); setCat('All') }}>Show all</button>} /> : (
+                <ul className="cards integrations">
+                  {shown.map((d) => {
+                    const r = map!.get(d.kind)
+                    const st = stateOf(d, r)
+                    const B = BADGE[st]
+                    return (
+                      <li key={d.kind}>
+                        <article className="card integ" data-state={st}>
+                          <div className="integ-head">
+                            <BrandLogo kind={d.kind} name={d.name} />
+                            <div className="integ-name"><b>{d.name}</b><span className="status-chip" data-state={st}><i aria-hidden="true" />{B.text}</span></div>
+                          </div>
+                          <p className="muted small">{d.blurb}</p>
+                          {st === 'connected' && r?.last_ok_at && <p className="small good-text">Checked {ago(r.last_ok_at)}</p>}
+                          {st === 'problem' && <p className="small bad-text">{r?.last_error}</p>}
+                          <div className="card-actions">
+                            {d.manage ? <Link to={d.manage} className="btn btn-small">Open settings</Link>
+                              : st === 'off' ? <button type="button" className="btn btn-small btn-primary" onClick={() => setOpen(d)}><KeyRound size={14} aria-hidden="true" />Enable</button>
+                              : <button type="button" className="btn btn-small" onClick={() => setOpen(d)}>{st === 'problem' ? 'Fix' : 'Manage'}</button>}
+                          </div>
+                        </article>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
       {open && map && <Connect def={open} row={map.get(open.kind)} onClose={() => setOpen(null)} />}
     </div>
   )

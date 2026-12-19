@@ -8,7 +8,7 @@ import { showPhone, toE164 } from '../lib/phone'
 import { Drawer, Field } from './ui'
 
 const STEPS = [
-  { id: 'queued', name: 'Sent to n8n' },
+  { id: 'queued', name: 'Sent to the calling engine' },
   { id: 'ringing', name: 'Ringing' },
   { id: 'in_progress', name: 'Talking' },
   { id: 'completed', name: 'Ended' },
@@ -65,7 +65,7 @@ export function TestCall({ agent, onClose }: { agent: Pick<AgentFull, 'id' | 'na
           {c && Object.keys(c.extracted ?? {}).length > 0 && (
             <dl className="kv">{Object.entries(c.extracted).map(([k, v]) => <div key={k}><dt>{k.replace(/_/g, ' ')}</dt><dd>{String(v)}</dd></div>)}</dl>
           )}
-          {c && !bad && c.status !== 'completed' && <p className="muted small">The steps update as n8n reports them.</p>}
+          {c && !bad && c.status !== 'completed' && <p className="muted small">The steps update as the call goes on.</p>}
           <div className="row">
             <button type="button" className="btn" onClick={() => { setCallId(null); setError('') }}>Call again</button>
             <button type="button" className="btn" onClick={onClose}>Close</button>

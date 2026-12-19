@@ -1,7 +1,9 @@
 // Instant leads: every new lead is called within a minute, while their interest is fresh.
-import { Plus, RotateCcw, Timer, Trash2, X, Zap } from 'lucide-react'
+import { History, Inbox, Plus, Radio, RotateCcw, Timer, Trash2, X, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { CallDrawer } from '../app/calls'
+import { Kpi } from '../app/charts'
+import { Alert, SectionHead } from '../app/kit'
 import { Empty, Failed, Loading } from '../app/states'
 import { Drawer, Field, Switch, useAction } from '../app/ui'
 import { useAgents } from '../lib/agents'
@@ -37,27 +39,32 @@ export function InstantPage() {
       {!online ? <section className="part"><Empty icon={Zap} title="Not connected" text="Sign in to see instant leads." /></section> : (
         <>
           {agents.data && liveInstant.length === 0 && (
-            <p className="notice-line bad pad-x top-gap">No instant caller is live, so new leads are saved but not called. <Link to="/agents/new" className="link">Create one</Link> from the "New-lead instant caller" template, or publish an existing one.</p>
+            <Alert tone="danger" title="No instant caller is live" action={<Link to="/agents/new" className="btn btn-primary"><Plus size={16} aria-hidden="true" />Create instant caller</Link>}>
+              New leads are saved but not called. Create one from the "New-lead instant caller" template, or publish an existing one.
+            </Alert>
           )}
-          <section className="part tiles" aria-label="Today">
-            <Tile label="New leads today" value={stats.leads} />
-            <Tile label={`Called within ${target}s`} value={stats.dialled ? `${Math.round((stats.within / stats.dialled) * 100)}%` : '—'} hint={`${stats.within} of ${stats.dialled}`} />
-            <Tile label="Typical speed" value={stats.median === null ? '—' : duration(stats.median)} hint="median, first dial" />
-            <Tile label="Answered" value={stats.answered} />
-            <Tile label="Qualified" value={stats.qualified} />
-            <Tile label="Never reached" value={stats.neverReached} warn={stats.neverReached > 0} />
+          <section className="part" aria-label="Today">
+            <div className="kpi-row">
+              <Kpi label="New leads today" value={stats.leads} />
+              <Kpi label={`Called within ${target}s`} value={`${stats.dialled ? Math.round((stats.within / stats.dialled) * 100) : 0}%`} hint={`${stats.within} of ${stats.dialled}`} />
+              <Kpi label="Typical speed" value={stats.median === null ? '' : duration(stats.median)} pending={stats.median === null ? 'Shows after the first call' : undefined} hint="median, first dial" />
+              <Kpi label="Answered" value={stats.answered} />
+              <Kpi label="Qualified" value={stats.qualified} />
+              <Kpi label="Never reached" value={stats.neverReached} />
+            </div>
           </section>
 
-          <section className="part panel" aria-labelledby="queue-h">
-            <h2 id="queue-h"><Timer size={17} aria-hidden="true" /> In the queue <span className="muted">{queue.length}</span></h2>
+          <div className="part card-pair">
+          <section className="card-box" aria-labelledby="queue-h">
+            <SectionHead id="queue-h" icon={Timer} title="In the queue" count={queue.length} />
             {feed.isPending ? <Loading rows={3} /> : feed.isError ? <Failed what="the queue" retry={() => feed.refetch()} />
-              : queue.length === 0 ? <p className="muted">Nobody waiting. New leads are called as soon as they arrive; retries and callbacks wait here for their time.</p>
+              : queue.length === 0 ? <Empty size="inline" icon={Inbox} title="Nobody waiting" text="New leads are called as soon as they arrive; retries and callbacks wait here for their time." />
               : <QueueList rows={queue} />}
           </section>
 
-          <section className="part panel flush-x" aria-labelledby="recent-h">
-            <h2 id="recent-h" className="pad-x">Last 7 days</h2>
-            {feed.isPending ? <Loading rows={4} /> : recent.length === 0 ? <p className="muted pad-x">No instant leads yet. They arrive through n8n from Meta, Google, the website and WhatsApp.</p> : (
+          <section className="card-box flush" aria-labelledby="recent-h">
+            <div className="card-box-head"><SectionHead id="recent-h" icon={History} title="Last 7 days" count={recent.length} /></div>
+            {feed.isPending ? <Loading rows={4} /> : recent.length === 0 ? <Empty size="inline" icon={History} title="No instant leads yet" text="They arrive from Meta, Google, the website and WhatsApp." /> : (
               <div className="table-wrap">
                 <table className="table">
                   <thead><tr><th>Arrived</th><th>Who</th><th>Source</th><th>Agent</th><th>Speed</th><th>Tries</th><th>Result</th></tr></thead>
@@ -78,6 +85,7 @@ export function InstantPage() {
               </div>
             )}
           </section>
+          </div>
 
           <Sources />
         </>
@@ -85,10 +93,6 @@ export function InstantPage() {
       {openCall && <CallDrawer id={openCall} onClose={() => setOpenCall(null)} />}
     </div>
   )
-}
-
-function Tile({ label, value, hint, warn }: { label: string; value: string | number; hint?: string; warn?: boolean }) {
-  return <div className="tile" data-warn={warn || undefined}><span className="muted small">{label}</span><b className="num">{value}</b>{hint && <small className="muted">{hint}</small>}</div>
 }
 
 function QueueList({ rows }: { rows: FeedItem[] }) {
@@ -127,12 +131,14 @@ function Sources() {
   const live = (agents.data ?? []).filter((a) => a.status !== 'archived')
   return (
     <section className="part panel" aria-labelledby="sources-h">
-      <div className="row between">
-        <h2 id="sources-h">Lead sources</h2>
-        <button type="button" className="btn btn-small" onClick={() => setEditing({ kind: 'meta', name: 'Meta lead ads', enabled: true, agent_id: null })}><Plus size={15} aria-hidden="true" />Add source</button>
+      <div className="intro-row">
+        <div>
+          <SectionHead id="sources-h" icon={Radio} title="Lead sources" count={sources.data?.length} />
+          <p className="muted">Leads arrive from Meta and Google lead forms, the website and WhatsApp. Choose which agent calls each source; without one, any live instant caller that takes that source does.</p>
+        </div>
+        <button type="button" className="btn" onClick={() => setEditing({ kind: 'meta', name: 'Meta lead ads', enabled: true, agent_id: null })}><Plus size={15} aria-hidden="true" />Add source</button>
       </div>
-      <p className="muted small">Leads arrive through n8n (Meta and Google lead forms, the website, WhatsApp). Choose which agent calls each source; without one, any live instant caller that takes that source does.</p>
-      {sources.isPending ? <Loading rows={2} /> : (sources.data ?? []).length === 0 ? <p className="muted">No sources set. Leads from every source go to your live instant caller.</p> : (
+      {sources.isPending ? <Loading rows={2} /> : (sources.data ?? []).length === 0 ? <p className="muted top-gap">No sources set yet, so leads from every source go to your live instant caller.</p> : (
         <ul className="queue">
           {sources.data!.map((s) => (
             <li key={s.id} data-done={!s.enabled || undefined}>

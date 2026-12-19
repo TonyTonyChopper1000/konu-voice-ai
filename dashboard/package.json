@@ -26,6 +26,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "read-excel-file": "^9.3.29",
+    "simple-icons": "^16.41.0",
     "three": "^0.187.0",
     "zod": "^4.6.7"
   },

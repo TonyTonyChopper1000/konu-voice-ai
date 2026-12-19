@@ -3,6 +3,7 @@
 import { Check, Hash, PhoneIncoming, PhoneMissed, Timer } from 'lucide-react'
 import { useState } from 'react'
 import { CallDrawer, CallNow, CallsTable, Pager, when } from '../app/calls'
+import { SectionHead } from '../app/kit'
 import { Empty, Failed, Loading } from '../app/states'
 import { useAction } from '../app/ui'
 import { STATUS_NAME } from '../lib/db'
@@ -34,7 +35,7 @@ export function IncomingPage() {
       {!online ? <section className="part"><Empty icon={PhoneIncoming} title="Not connected" text="Sign in to see incoming calls." /></section> : (
         <>
           <Routing />
-          <div className="two-col">
+          <div className="part card-pair even">
             <Callbacks />
             <MissedCallers />
           </div>
@@ -50,9 +51,9 @@ function Routing() {
   const numbers = useNumberList()
   return (
     <section className="part panel" aria-labelledby="routing-h">
-      <div className="row between"><h2 id="routing-h"><Hash size={17} aria-hidden="true" /> Who answers which number</h2><Link to="/numbers" className="link small">Manage numbers</Link></div>
+      <SectionHead id="routing-h" icon={Hash} title="Who answers which number" actions={<Link to="/numbers" className="btn btn-small">Manage numbers</Link>} />
       {numbers.isPending ? <Loading rows={2} /> : numbers.isError ? <Failed what="the numbers" retry={() => numbers.refetch()} />
-        : numbers.data.length === 0 ? <p className="muted">No KONU numbers yet. Add one on <Link to="/numbers" className="link">Numbers & lines</Link>, then choose it on an inbound agent's Job tab.</p> : (
+        : numbers.data.length === 0 ? <Empty size="inline" icon={Hash} title="No KONU numbers yet" text="Add one on Numbers & lines, then choose it on an inbound agent's Job tab." action={<Link to="/numbers" className="btn btn-primary">Add a number</Link>} /> : (
           <ul className="routing">
             {numbers.data.map((n) => {
               const a = n.agents[0]
@@ -81,15 +82,13 @@ function InboundCalls({ onOpen }: { onOpen: (id: string) => void }) {
   const feed = useCallFeed(f, page)
   return (
     <section className="part panel flush-x" aria-labelledby="inbound-h">
-      <div className="row between pad-x">
-        <h2 id="inbound-h"><PhoneIncoming size={17} aria-hidden="true" /> Calls in the last 30 days</h2>
+      <div className="pad-x"><SectionHead id="inbound-h" icon={PhoneIncoming} title="Calls in the last 30 days" count={feed.data?.total} actions={
         <div className="tabs" role="tablist" aria-label="Show">
           {TABS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => { setTab(t.id); setPage(0) }}>{t.name}</button>)}
-        </div>
-      </div>
+        </div>} /></div>
       {TABS.find((t) => t.id === tab)!.hint && <p className="muted small pad-x">{TABS.find((t) => t.id === tab)!.hint}</p>}
       {feed.isPending ? <Loading rows={4} /> : feed.isError ? <Failed what="the calls" retry={() => feed.refetch()} />
-        : feed.data.total === 0 ? <p className="muted pad-x">{tab === 'open' ? 'Nothing open. Every incoming call has been reviewed.' : 'No incoming calls yet.'}</p>
+        : feed.data.total === 0 ? <Empty size="inline" icon={tab === 'open' ? Check : PhoneIncoming} title={tab === 'open' ? 'Nothing open' : 'No incoming calls yet'} text={tab === 'open' ? 'Every incoming call has been reviewed.' : 'Calls to KONU numbers show here once an agent answers them.'} />
         : <><CallsTable rows={feed.data.rows} onOpen={onOpen} /><Pager page={page} total={feed.data.total} size={PAGE} onPage={setPage} /></>}
     </section>
   )
@@ -101,10 +100,10 @@ function Callbacks() {
   const { run } = useAction()
   const due = (cbs.data ?? []).filter((l) => l.next_action_at)
   return (
-    <section className="part panel" aria-labelledby="cb-h">
-      <h2 id="cb-h"><Timer size={17} aria-hidden="true" /> Callbacks owed <span className="muted">{due.length}</span></h2>
+    <section className="card-box" aria-labelledby="cb-h">
+      <SectionHead id="cb-h" icon={Timer} title="Callbacks owed" count={due.length} />
       {cbs.isPending ? <Loading rows={3} /> : cbs.isError ? <Failed what="the callbacks" retry={() => cbs.refetch()} />
-        : due.length === 0 ? <p className="muted">No callbacks owed. When a caller asks to be called back, they appear here with the time they asked for.</p> : (
+        : due.length === 0 ? <Empty size="inline" icon={Timer} title="No callbacks owed" text="When a caller asks to be called back, they appear here with the time they asked for." /> : (
           <ul className="queue">
             {due.map((l) => {
               const late = Date.parse(l.next_action_at!) < Date.now()
@@ -132,13 +131,11 @@ function MissedCallers() {
   const rows = (missed.data ?? []).filter((m) => showReached || !m.reached_since)
   const waiting = (missed.data ?? []).filter((m) => !m.reached_since).length
   return (
-    <section className="part panel" aria-labelledby="missed-h">
-      <div className="row between">
-        <h2 id="missed-h"><PhoneMissed size={17} aria-hidden="true" /> Did not get through <span className="muted">{waiting}</span></h2>
-        <label className="check small"><input type="checkbox" checked={showReached} onChange={(e) => setShowReached(e.target.checked)} />Include reached</label>
-      </div>
+    <section className="card-box" aria-labelledby="missed-h">
+      <SectionHead id="missed-h" icon={PhoneMissed} title="Did not get through" count={waiting} tip="Counted when a call rang out, the line was busy, or no agent was set for the number."
+        actions={<label className="check small"><input type="checkbox" checked={showReached} onChange={(e) => setShowReached(e.target.checked)} />Include reached</label>} />
       {missed.isPending ? <Loading rows={3} /> : missed.isError ? <Failed what="the missed callers" retry={() => missed.refetch()} />
-        : rows.length === 0 ? <p className="muted">Nobody is waiting. Callers from the last 30 days who rang when no line or agent was free show up here until someone reaches them.</p> : (
+        : rows.length === 0 ? <Empty size="inline" icon={PhoneMissed} title="Nobody is waiting" text="Callers from the last 30 days who rang when no line or agent was free show here until someone reaches them." /> : (
           <ul className="queue">
             {rows.map((m) => (
               <li key={m.phone} data-done={m.reached_since || undefined}>
@@ -151,7 +148,6 @@ function MissedCallers() {
             ))}
           </ul>
         )}
-      <p className="muted small">Counted when a call rang out, the line was busy, or no agent was set for the number.</p>
     </section>
   )
 }

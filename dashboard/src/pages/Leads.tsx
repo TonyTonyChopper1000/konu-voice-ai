@@ -1,9 +1,11 @@
 // Leads: a pipeline by stage, or a list. Open one for everything about them.
 import { Ban, Download, Flame, LayoutGrid, List, MessageCircle, Plus, Search, Users } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
+import { useMotionLevel } from '../lib/motionPref'
 import { useEffect, useState } from 'react'
 import { CallDrawer, CallsTable, CallNow, Pager, when } from '../app/calls'
+import { Why } from '../app/kit'
 import { Empty, Failed, Loading } from '../app/states'
 import { Drawer, Field, Switch, useAction, useToast } from '../app/ui'
 import { useProjects } from '../lib/agents'
@@ -52,7 +54,7 @@ export function LeadsPage({ open }: { open?: string }) {
   const openLead = (id: string) => go(`/leads/${id}`, true)
   const qc = useQueryClient()
   const toast = useToast()
-  const still = useReducedMotion()
+  const still = useMotionLevel() === 'off'
   const [over, setOver] = useState<LeadStage | null>(null)
   // Drag a card to another column: moved at once on screen, then saved; put back if saving fails.
   const moveLead = async (id: string, from: LeadStage, to: LeadStage) => {
@@ -90,7 +92,7 @@ export function LeadsPage({ open }: { open?: string }) {
           <p>{total ? `${total} lead${total === 1 ? '' : 's'}. ` : ''}Every person who called or was called, moving from new to booked. Calls move them forward on their own; you can move them too.</p>
         </div>
         <div className="head-actions">
-          <button type="button" className="btn" disabled={!online || busy !== null} onClick={() => void exportNow()}><Download size={16} aria-hidden="true" />{busy ? 'Exporting…' : 'Export CSV'}</button>
+          <Why why={online && !total && 'No leads to export'}><button type="button" className="btn" disabled={!online || busy !== null || !total} onClick={() => void exportNow()}><Download size={16} aria-hidden="true" />{busy ? 'Exporting…' : 'Export CSV'}</button></Why>
           <button type="button" className="btn btn-primary" disabled={!online} onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" />Add lead</button>
         </div>
       </header>
@@ -113,7 +115,7 @@ export function LeadsPage({ open }: { open?: string }) {
                 <option value="">Anyone</option>{meta.data!.owners.map((o) => <option key={o} value={o}>{o}</option>)}
               </select>
             )}
-            <label className="check"><input type="checkbox" checked={Boolean(f.hot)} onChange={(e) => set({ hot: e.target.checked })} />Hot only</label>
+            <label className="chip-toggle"><input type="checkbox" checked={Boolean(f.hot)} onChange={(e) => set({ hot: e.target.checked })} /><span aria-hidden="true">🔥</span>Hot only</label>
             {view === 'list' && (
               <select aria-label="Stage" value={f.stage ?? ''} onChange={(e) => set({ stage: e.target.value as LeadStage | '' })}>
                 <option value="">Every stage</option>{STAGES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -124,7 +126,7 @@ export function LeadsPage({ open }: { open?: string }) {
           {view === 'board' ? (
             <section className="part flush">
               {board.isPending ? <Loading rows={5} /> : board.isError ? <Failed what="the leads" retry={() => board.refetch()} />
-                : total === 0 && !filtered ? <Empty icon={Users} title="No leads yet" text="Leads arrive from calls, from n8n (Meta and website forms), or you can add one." action={<button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>Add lead</button>} />
+                : total === 0 && !filtered ? <Empty icon={Users} title="No leads yet" text="Leads arrive from calls, Meta and Google ads, and your website forms. You can also add one." action={<button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>Add lead</button>} />
                 : (
                   <>
                     <div className="pipeline" role="list">

@@ -41,9 +41,9 @@ export async function post(deps: N8nDeps, n8n: N8n, event: string, payload: Reco
     const text = await res.text()
     try { reply = text ? JSON.parse(text) : null } catch { reply = text.slice(0, 300) }
     ok = res.ok
-    if (!ok) error = `n8n answered ${res.status}${typeof reply === 'string' && reply ? `: ${reply}` : reply?.message ? `: ${reply.message}` : ''}`
+    if (!ok) error = `The calling engine answered ${res.status}${typeof reply === 'string' && reply ? `: ${reply}` : reply?.message ? `: ${reply.message}` : ''}`
   } catch (e) {
-    error = `n8n could not be reached: ${(e as Error).message}`
+    error = `The calling engine could not be reached: ${(e as Error).message}`
   }
   await deps.db.rpc('log_outbound', { p_event: event, p_call: callId, p_payload: JSON.parse(body), p_ok: ok, p_error: error })
   return { ok, status, reply, error, ms: Date.now() - started }
@@ -67,7 +67,7 @@ export function callStart(deps: Pick<N8nDeps, 'supabaseUrl'>, started: Record<st
 export async function sendCall(deps: N8nDeps, n8n: N8n, started: Record<string, any>, extra: Record<string, unknown> = {}) {
   const r = await post(deps, n8n, 'call.start', callStart(deps, started, extra), started.call_id)
   if (!r.ok) {
-    await deps.db.rpc('fail_call', { p_call: started.call_id, p_reason: r.error ?? 'n8n failed' })
+    await deps.db.rpc('fail_call', { p_call: started.call_id, p_reason: r.error ?? 'calling engine failed' })
     return { ok: false as const, error: r.error }
   }
   const pcid = r.reply && typeof r.reply === 'object' && typeof r.reply.provider_call_id === 'string' ? r.reply.provider_call_id : null
@@ -78,7 +78,7 @@ export async function sendCall(deps: N8nDeps, n8n: N8n, started: Record<string, 
 /** Dials whatever is due (instant leads, callbacks, campaigns) while lines are free. Never throws. */
 export async function dialNext(deps: N8nDeps, n8n?: N8n | null): Promise<{ dialled: number; failed: number; error?: string }> {
   const where = n8n ?? await n8nConfig(deps.db)
-  if (!where || !deps.secret) return { dialled: 0, failed: 0, error: 'n8n is not set up' }
+  if (!where || !deps.secret) return { dialled: 0, failed: 0, error: 'the calling engine is not set up' }
   const { data, error } = await deps.db.rpc('pick_dials', { p_limit: 4 })
   if (error) return { dialled: 0, failed: 0, error: error.message }
   let dialled = 0
