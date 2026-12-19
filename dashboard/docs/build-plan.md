@@ -20,6 +20,7 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 | 5 | Instant leads, Campaigns (lists, scheduler, retries) | **Done** |
 | 6 | Performance, Usage & cost, Home command center, notifications | **Done** |
 | 7 | Integrations, Settings (DNC, caller memory, notifications) | **Done** |
+| 14a | Requirement-intake template and the 108-scenario test suite (Agent → Tests) | **Done**: runs need the KONU assistant switched on (ANTHROPIC_API_KEY in Vercel) |
 | 9 | The voice service (`voice/`): outgoing and incoming calls speak, handover to a person, missed-call call-backs | **Built**: needs the Plivo and Sarvam keys and a server to go live |
 | 8 | Sign-in screen (the landing page was removed later), in-app motion, demo seed data, live question box, QA against the acceptance list | **Done** (QA steps that need real calls: `docs/qa.md`) |
 
@@ -118,3 +119,9 @@ The full brief is the "KONU Voice Agent Console" build prompt. This file is the 
 - **Shell:** Ask is an overlay drawer; top bar controls 36px; avatar menu with name, Guide, Settings, theme, Sign out; sidebar footer with the signed-in user; icon rail with tooltips at 1025–1280px; on phones a logo in the top bar and a bottom tab bar.
 - **Pages:** Settings in tabs (Calling rules, Scripts & recordings, Notifications, Caller memory, Do-not-call, Agent rules, Access, Appearance, Advanced) with the save bar; Integrations with brand marks (Simple Icons where available, brand-coloured monograms otherwise), search and category tabs; date-range picker on Performance and Usage; Home hero bound to the real lines.
 - **Checked:** every page at 1440, 1024, 768 and 390, light and dark, no horizontal scroll; axe-core finds no WCAG A/AA or best-practice problems on Home (light, dark, phone) and Sign-in.
+
+## Phase 14a notes: intake template and scenario tests
+
+- **Requirement intake** (`src/lib/templates.ts`): a new template that follows the KONU intake script (confirm, category, transaction, location, budget, purpose, funding, category details, timeline, follow-up time, close), with its capture fields; every choice accepts "pending", and lead temperature is set hot / warm / cold by rule.
+- **108 scenarios** (`src/data/scenarios.ts`): the spec's 12 groups of 9, each with a caller line, the expected behaviour and the checks that apply (intent, amount, unit, locality).
+- **Agent → Tests**: pick languages and groups and run. Per case the browser makes three short calls to `api/agent-ai`: `say_as` (the line in Telugu, Hindi or English), `chat` (the agent's draft answers, as in Rehearse) and `judge` (an independent grade). Test calls have their own rate allowance. Results go to `scenario_runs` / `scenario_results` (`…0010_scenarios.sql`), scored per language by the `scenario_scores` view against the 95% target, with every failure listed with the reason.

@@ -430,6 +430,25 @@ select pg_temp.check(not exists (select 1 from public.instant_queue q join publi
 select pg_temp.check(not exists (select 1 from public.call_lines where state <> 'idle'), 'every line is free again');
 reset role;
 
+-- Phase 14a: scenario test runs
+set role authenticated;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000001", "email": "aiforkokku@gmail.com", "role": "authenticated"}', false);
+insert into public.scenario_runs (id, agent_id, languages, scenario_ids) values ('00000000-0000-0000-0000-00000000c0de', '00000000-0000-0000-0000-0000000000a3', array['te', 'en'], array[1, 21]);
+create temp table srun as select '00000000-0000-0000-0000-00000000c0de'::uuid as id;
+insert into public.scenario_results (run_id, scenario_id, lang, caller, reply, verdict, pass) values
+  ((select id from srun), 21, 'te', 'నేను పదిహేను అన్నాను', 'సరే, పదిహేను లక్షలు', '{"pass": true, "intent_ok": true, "amount_ok": true, "unit_ok": true, "locality_ok": null}', true),
+  ((select id from srun), 21, 'en', 'I said fifteen', 'Fifty lakhs, got it', '{"pass": false, "intent_ok": true, "amount_ok": false, "unit_ok": true, "locality_ok": null}', false);
+select pg_temp.check((select passed = 1 and graded = 1 and amount_ok = 1 and amount_n = 1 and locality_n = 0 from public.scenario_scores where run_id = (select id from srun) and lang = 'te'), 'scores count passes and checks per language');
+select pg_temp.check((select passed = 0 and amount_ok = 0 from public.scenario_scores where run_id = (select id from srun) and lang = 'en'), 'a wrong amount is counted against its language');
+do $$ begin
+  insert into public.scenario_runs (agent_id, languages, scenario_ids) values ('00000000-0000-0000-0000-0000000000a3', array['ta'], array[1]);
+  raise exception 'FAILED: an unknown language was accepted';
+exception when check_violation then raise notice 'ok: only Telugu, Hindi and English can be tested';
+end $$;
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000000002", "email": "someone@else.com", "role": "authenticated"}', false);
+select pg_temp.check((select count(*) from public.scenario_results) = 0 and (select count(*) from public.scenario_scores) = 0, 'another account sees no test results');
+reset role;
+
 -- Realtime
 select pg_temp.check((select count(*) from pg_publication_tables where pubname = 'supabase_realtime') = 5, 'realtime covers the 5 live tables');
 

@@ -92,6 +92,11 @@ Automated checks: `npm test` (app, 131 tests), `npm run test:db` (database rules
   7. Make 4 calls busy and call the number: the caller hears the busy message, and Instant leads shows a call-back queued.
 - Report live calling and transfers as **untested** until this has been done.
 
+## 10. Scenario tests (phase 14a)
+
+- **Automated:** `src/data/scenarios.test.ts` (108 cases, 12 × 9), the template test, the endpoint tests for `say_as` / `judge`, and the Phase 14a block in `access_test.sql`.
+- **By hand** (needs `ANTHROPIC_API_KEY` in Vercel): create an agent from *Requirement intake*, open Tests, run one group in all three languages, then all 108. Target: 95% per language on intent, amount, unit and locality. Fix the script or training for any failure, publish, and run again.
+
 ## Demo data for looking around
 
 `SEED_DEMO=true … npm run seed:demo` adds marked demo rows; `-- --clear` removes them. See the README.

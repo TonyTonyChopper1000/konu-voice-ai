@@ -471,3 +471,19 @@
 .add-card { display: grid; place-items: center; align-content: center; gap: var(--s1); min-height: 220px; border: 1.5px dashed var(--line-firm); background: transparent; color: var(--deep); text-align: center; }
 @media (hover: hover) { .add-card:hover { border-color: var(--accent); background: var(--pale); } }
 .stepper-illustrated li > span { width: 34px; height: 34px; }
+
+/* ---------------------------------------------------------------- Agent → Tests */
+.tests-pick { display: grid; gap: var(--s4); }
+.tests-pick legend { margin-bottom: var(--s2); font-weight: 650; }
+.tests-pick .row { gap: var(--s2); }
+.tests-pick .chip-toggle:has(input:checked) { border-color: var(--accent); background: var(--pale); color: var(--deep); }
+.tests-progress { display: inline-flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.tests-bar { display: block; width: 180px; height: 6px; border-radius: 6px; background: var(--wash); overflow: hidden; }
+.tests-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 300ms var(--out); }
+.lang-score[data-ok] { border-color: color-mix(in srgb, var(--good) 40%, var(--line)); }
+.lang-score[data-ok] .kpi-value { color: var(--good); }
+.fail-list { display: grid; gap: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--r-card); }
+.fail-list li { display: flex; gap: var(--s3); padding: var(--s3) var(--s4); border-top: 1px solid var(--line); }
+.fail-list li:first-child { border-top: 0; }
+.fail-list li > svg { flex: none; margin-top: 3px; color: var(--bad); }
+.fail-list p { margin-top: 2px; }
